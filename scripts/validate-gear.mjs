@@ -1,0 +1,12 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { gearManifest, gearMesh } from '../src/equipment/package.js';
+import { createEngine } from '../src/core/engine.js';
+const filename=process.argv[2];
+if(!filename)throw Error('Usage: node scripts/validate-gear.mjs equipment.fitgear.json');
+const source=fs.readFileSync(filename);
+if(source.length>65536)throw Error('Manifest exceeds 64 KB');
+const manifest=gearManifest(JSON.parse(source.toString('utf8')),createEngine().anchors.anchors);
+const bytes=fs.readFileSync(path.join(path.dirname(filename),manifest.file));
+const mesh=gearMesh(manifest,bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength));
+console.log(JSON.stringify({id:manifest.id,revision:manifest.revision,anchor:manifest.anchor,dimensionsMm:mesh.dims,triangles:mesh.count,parts:mesh.parts.length,bytes:bytes.length},null,2));

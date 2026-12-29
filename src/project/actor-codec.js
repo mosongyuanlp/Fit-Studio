@@ -119,7 +119,8 @@ function createAssets(ctx) {
           scale: o.scale,
           stretch: o.stretch,
           tint: !!o.tint,
-          color: o.color
+          color: o.color,
+          ...(typeof o.gearId==='string'&&/^[a-z][a-z0-9_.-]{2,79}$/.test(o.gearId)&&Number.isInteger(o.gearRevision)&&o.gearRevision>0?{gearId:o.gearId,gearRevision:o.gearRevision}:{})
         });
       }
     }

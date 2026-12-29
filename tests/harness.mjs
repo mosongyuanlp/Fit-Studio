@@ -24,6 +24,7 @@ export function loadUI(htmlPath, context = new Proxy({}, {get:()=>()=>1}), hash=
     get options(){return this.children.flatMap(x=>x.tagName==='optgroup'?x.children:[x])}
     scrollIntoView(){}
     getContext(){return context}
+    toBlob(fn){fn(new Blob(['mock PNG'],{type:'image/png'}))}
     click(){if(this.tagName==='a'){downloads.push(this.download);return}
       assert.equal(typeof this.onclick,'function',this.id||'Button');this.onclick({target:this})}
   }

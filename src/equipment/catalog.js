@@ -1,59 +1,12 @@
+import { equipmentEntries } from './items/index.js';
 import { defaults, defaultsKit } from '../core/defaults.js';
 
-const wardrobe = {
-  upper: ['上装', {
-    active: '运动上衣',
-    tee: '短袖 T 恤',
-    jacket: '工装夹克',
-    wet: '湿式潜水服',
-    dry: '干式潜水服',
-    haz: '防化服',
-    latex: '高光胶衣'
-  }],
-  lower: ['下装', {
-    active: '运动裤',
-    cargo: '工装裤',
-    wet: '湿式潜水裤',
-    dry: '干式潜水裤',
-    haz: '防化裤',
-    latex: '胶裤'
-  }],
-  head: ['头套', {
-    none: '露出头发',
-    hood: '连体头套'
-  }],
-  mask: ['面部', {
-    none: '不戴面罩',
-    pro: 'Scott Promask',
-    dual: '双罐半面罩',
-    sakura: 'Sakura 面镜',
-    twin: '双窗面镜',
-    ocean: '潜水全面罩'
-  }],
-  air: ['呼吸', {
-    none: '无配件',
-    filter: '侧置滤毒罐',
-    ldv: 'SCBA 调节器',
-    snorkel: '浮潜呼吸管',
-    sas: 'SAS 二级头',
-    full: '全面罩供气阀'
-  }],
-  pack: ['背负', {
-    none: '无背负',
-    scba: 'SCBA 背架',
-    bcd: 'BCD 与气瓶'
-  }],
-  hands: ['手套', {
-    none: '无手套',
-    neoprene: '短潜水手套',
-    rubber: '长橡胶手套'
-  }],
-  feet: ['鞋靴', {
-    boots: '训练鞋',
-    high: '高筒胶靴',
-    fins: '开放式脚蹼'
-  }]
-};
+// Derive all wardrobe labels and compatibility from the individual entries.
+const wardrobe = {};
+for(const item of equipmentEntries){
+  if(item.slot==='prop')continue;
+  (wardrobe[item.slot]??=[item.category,{}])[1][item.key]=item.label;
+}
 const looks = {
   daily: ['日常', 'tee', 'cargo', 'none', 'none', 'none', 'none', 'none', 'boots', '#407683', '#303e52', '#ffbf6a', '#e8b1b6'],
   fit: ['运动', 'active', 'active', 'none', 'none', 'none', 'none', 'none', 'boots', '#285469', '#24384d', '#80dccc', '#efb8bc'],
@@ -64,13 +17,7 @@ const looks = {
   chemical: ['防化', 'haz', 'haz', 'hood', 'pro', 'filter', 'none', 'rubber', 'high', '#f0ac20', '#f0ac20', '#272d35', '#efb64e'],
   gloss: ['胶衣', 'latex', 'latex', 'none', 'none', 'none', 'none', 'rubber', 'high', '#4e293b', '#4e293b', '#d59d81', '#dc6e94']
 };
-const routes = {
-  filter: ['pro'],
-  ldv: ['pro'],
-  full: ['ocean'],
-  snorkel: ['none', 'sakura', 'twin'],
-  sas: ['none', 'sakura', 'twin']
-};
+const routes=Object.fromEntries(equipmentEntries.filter(e=>e.slot==='air'&&e.compatibility.mask).map(e=>[e.key,e.compatibility.mask]));
 function syncMode(s) {
   let c = s.kit;
   s.mode = c.mask === 'pro' ? c.air === 'ldv' ? s.mode === 'loose' ? 'loose' : 'scba' : c.air === 'filter' ? 'filter' : 'bare' : c.pack === 'scba' ? 'pack' : 'none';

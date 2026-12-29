@@ -46,7 +46,7 @@ node scripts/check.mjs --verify
 | --- | --- |
 | 了解版本与变化 | [开发摘要](docs/SUMMARY.md) · [更新记录](CHANGELOG.md) |
 | 学会穿戴与摆位 | [使用手册](docs/USER_GUIDE.md) |
-| 手动开发并新增装备 | [开发指南](docs/DEVELOPMENT.md) · [扩展示例](docs/EXTENDING.md) |
+| 手动开发并新增装备 | [开发指南](docs/DEVELOPMENT.md) · [扩展示例](docs/EXTENDING.md) · [装备模型标准](docs/GEAR_STANDARD.md) |
 | 了解模块和算法 | [技术交底](docs/ARCHITECTURE.md) · [技术实现方式](docs/IMPLEMENTATION.md) |
 | 保护旧项目与导入导出 | [格式约定](docs/FORMAT.md) · [测试与排错](docs/TESTING.md) |
 | 看当前进度与接班任务 | [开发进度](docs/PROGRESS.md) · [开发交接](docs/HANDOFF.md) |

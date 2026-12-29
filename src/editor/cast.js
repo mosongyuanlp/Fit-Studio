@@ -94,6 +94,7 @@ export function createCast(app) {
     $('addQuick').disabled=app.doc.actors.length>=ACTOR_LIMIT;
     $('sceneShortcut').textContent=scene?'编辑此人':'多人同框';
     app.composition.sync();
+    app.references.syncGear();
     if(!scene)return;
     $('projectTitle').value=app.doc.title;
     $('actorName').value=current().name;

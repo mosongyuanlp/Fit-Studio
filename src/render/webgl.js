@@ -317,7 +317,7 @@ void main(){
     partWorld,
     setCamera,
     upload,
-    dispose(){gl.getExtension('WEBGL_lose_context')?.loseContext()}
+    dispose(){gl.getExtension('WEBGL_lose_context')?.loseContext?.()}
   };
 }
 

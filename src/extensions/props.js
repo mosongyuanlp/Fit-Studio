@@ -1,10 +1,12 @@
+import { prop_radio } from '../equipment/items/prop_radio.js';
+import { prop_fieldCase } from '../equipment/items/prop_fieldCase.js';
 import { X, Y, O } from '../core/math.js';
 
 // Model in local millimetres. The origin meets the named attachment point.
 // Generated geometry passes through the same mesh loader as an imported GLB.
 export const props = [
   {
-    id: 'radio', label: '对讲机', anchor: 'Chest', offset: [-66, 31, -1],
+    id:prop_radio.key,label:prop_radio.label,anchor:prop_radio.anchors[0],offset:prop_radio.defaults.offset,
     draw({box, cyl, material}) {
       material('Display', '#8ac6a6', .22);
       box('Carbon', [0,0,8], [54,108,31], 5, .43);

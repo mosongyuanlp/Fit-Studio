@@ -64,3 +64,22 @@ test('camera UI supports save, apply, duplicate, rename, undo and ground change'
   assert.equal(app.doc.actors[0].position[1],0);
   assert.equal(app.doc.ground.y,250);
 });
+
+test('PNG and reference export UI keeps live project and camera unchanged',()=>{
+  const {app,$,downloads}=loadUI('dist/FitStudio_V5.html');
+  const before=JSON.stringify(app.doc),camera=JSON.stringify(app.renderer.viewState);
+  $('pngSize').value='1080';$('pngRatio').value='1';
+  $('picture').click();
+  $('refViews').click();
+  $('refCard').click();
+  $('gearList').click();
+  $('gearSingle').click();
+  $('gearGLB').click();
+  assert.equal(downloads.length,7);
+  assert.equal(downloads.filter(x=>x.endsWith('.png')).length,5);
+  assert(downloads.some(x=>x.endsWith('.json')));
+  assert(downloads.some(x=>x.endsWith('.glb')));
+  assert.equal(JSON.stringify(app.doc),before);
+  assert.equal(JSON.stringify(app.renderer.viewState),camera);
+  assert.equal(app.history.historyList.length,0);
+});

@@ -1,3 +1,6 @@
+import { prop_lamp } from '../equipment/items/prop_lamp.js';
+import { prop_watch } from '../equipment/items/prop_watch.js';
+import { gearManifest, gearMesh } from '../equipment/package.js';
 import { verifyProps, MAX_ASSET_BYTES } from '../project/limits.js';
 import { props } from '../extensions/props.js';
 import { $, all, fillList, on } from './dom.js';
@@ -110,8 +113,8 @@ function createExtras(app) {
       app.tools.note(e.message);
     }
   }
-  on('sample', () => installSample('Brow', '头灯.glb'));
-  on('watch', () => installSample('Wrist_L', '腕表.glb'));
+  on('sample', () => installSample(prop_lamp.anchors[0], prop_lamp.label+'.glb'));
+  on('watch', () => installSample(prop_watch.anchors[0], prop_watch.label+'.glb'));
   for(const prop of props){
     const b=document.createElement('button');
     b.textContent='＋ '+prop.label;
@@ -137,7 +140,23 @@ function createExtras(app) {
       n = 0;
     app.history.record();
     let err = '';
-    for (let f of files) try {
+    const consumed=new Set();
+    // Packages are local data: a manifest and the exact GLB selected together.
+    for (let f of files.filter(f=>f.name.toLowerCase().endsWith('.fitgear.json'))) try {
+      need(f.size<=65536,'装备说明文件超过 64 KB');
+      const manifest=gearManifest(JSON.parse(await f.text()),app.engine.anchors.anchors);
+      const matches=files.filter(x=>x.name===manifest.file);
+      need(matches.length===1,'请选择装备说明和同名 GLB 模型');
+      const modelFile=matches[0];consumed.add(modelFile);
+      need(modelFile.size<=24000000,'文件超过 24 MB');
+      const o=installMesh(gearMesh(manifest,await modelFile.arrayBuffer()),manifest.anchor);
+      o.center=false;o.scale=manifest.scale;
+      o.gearId=manifest.id;o.gearRevision=manifest.revision;
+      app.state.offsets[o.id]=manifest.offset;
+      app.state.angles[o.id]=manifest.rotation;
+      n++;
+    } catch(e) {err=f.name+' · '+e.message;break}
+    if(!err)for (let f of files.filter(f=>!consumed.has(f)&&!f.name.toLowerCase().endsWith('.fitgear.json'))) try {
       need(f.size <= 24000000, '文件超过 24 MB');
       let mesh = assetOf(await f.arrayBuffer(), f.name);
       installMesh(mesh, anchor);

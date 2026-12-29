@@ -166,7 +166,7 @@
 <div class=row>
 <h2>加装装备</h2><button class=tiny id=clean>卸下呼吸装备</button>
 </div>
-<div class="row gap"><select id=anchorNew aria-label=导入挂点></select><button id=importBtn class=accent>导入模型</button><input type=file multiple hidden id=importFile accept=".obj,.glb">
+<div class="row gap"><select id=anchorNew aria-label=导入挂点></select><button id=importBtn class=accent>导入模型/装备包</button><input type=file multiple hidden id=importFile accept=".obj,.glb,.json">
 </div>
 <p class=hint>先选挂点，再导入本地静态 GLB 或 OBJ。可多选。GLB 保留纯色材质，OBJ 默认毫米。每件上限 24 MB。保存项目会嵌入模型。</p>
 <div class="choices gap" id=propButtons><button class=grow id=sample>＋ 头灯</button><button class=grow id=watch>＋ 腕表</button>
@@ -326,7 +326,7 @@
 <p>调整头带时先选择后脑固定片，再选各带中点。选中控制点后拖动彩点，切换正面与侧面调整深度。位移沿上级物体的局部坐标，单位为毫米。角度为局部欧拉角。</p>
 <p>点击「取下调节器」可放到手边。调节器和滤毒罐共用侧接口。贴合后再调整软管的三个位置。软管按控制点弯曲，无碰撞检测。</p>
 <p>保存项目可保留体型、发型、姿势、挂点与导入的模型。测量线不会随三维模型导出。GLB 会输出当前可见的装备，保留部件层级，单位为米。请通过右侧菜单选择导出人物、装备或两者。勾选「带骨骼」时，请在姿态模式调整 CTRL_ 开头的控制骨骼。仅用于角色造型。</p></details>
-<footer><button id=save>保存项目</button><button id=load>载入项目</button><button id=picture>导出 PNG</button><select id=pngSize aria-label="PNG 长边"><option value=2200>2200 px</option><option value=1080>1080 px</option><option value=4096>4096 px</option></select><select id=pngRatio aria-label="PNG 比例"><option value=current>当前比例</option><option value=1>1:1</option><option value=1.5>3:2</option><option value=0.6666667>2:3</option><option value=1.7777778>16:9</option></select><label><input type=checkbox id=pngTransparent>透明</label><label><input type=checkbox id=pngGround checked>地面</label><label><input type=checkbox id=pngGrid checked>网格</label><button id=refViews>人物三视图</button><button id=refCard>人物卡</button><label><input id=refBare type=checkbox>基础体型</label><label><input id=refSplit type=checkbox>三张分图</label><button id=wave>导出当前造型 OBJ ＋ MTL（毫米）</button><input type=file hidden id=file accept=".json"></footer>
+<footer><button id=save>保存项目</button><button id=load>载入项目</button><button id=picture>导出 PNG</button><select id=pngSize aria-label="PNG 长边"><option value=2200>2200 px</option><option value=1080>1080 px</option><option value=4096>4096 px</option></select><select id=pngRatio aria-label="PNG 比例"><option value=current>当前比例</option><option value=1>1:1</option><option value=1.5>3:2</option><option value=0.6666667>2:3</option><option value=1.7777778>16:9</option></select><label><input type=checkbox id=pngTransparent>透明</label><label><input type=checkbox id=pngGround checked>地面</label><label><input type=checkbox id=pngGrid checked>网格</label><button id=refViews>人物三视图</button><button id=refCard>人物卡</button><label><input id=refBare type=checkbox>基础体型</label><label><input id=refSplit type=checkbox>三张分图</label><button id=gearList>装备图鉴＋JSON</button><label><input id=gearAll type=checkbox>整场装备</label><select id=gearItemPick aria-label="单件装备"></select><button id=gearSingle>单件装备图</button><button id=gearGLB>单件 GLB</button><button id=wave>导出当前造型 OBJ ＋ MTL（毫米）</button><input type=file hidden id=file accept=".json"></footer>
 </aside>
 </main>
 

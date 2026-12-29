@@ -474,7 +474,7 @@ footer select{max-width:100px}
 <div class=row>
 <h2>加装装备</h2><button class=tiny id=clean>卸下呼吸装备</button>
 </div>
-<div class="row gap"><select id=anchorNew aria-label=导入挂点></select><button id=importBtn class=accent>导入模型</button><input type=file multiple hidden id=importFile accept=".obj,.glb">
+<div class="row gap"><select id=anchorNew aria-label=导入挂点></select><button id=importBtn class=accent>导入模型/装备包</button><input type=file multiple hidden id=importFile accept=".obj,.glb,.json">
 </div>
 <p class=hint>先选挂点，再导入本地静态 GLB 或 OBJ。可多选。GLB 保留纯色材质，OBJ 默认毫米。每件上限 24 MB。保存项目会嵌入模型。</p>
 <div class="choices gap" id=propButtons><button class=grow id=sample>＋ 头灯</button><button class=grow id=watch>＋ 腕表</button>
@@ -634,7 +634,7 @@ footer select{max-width:100px}
 <p>调整头带时先选择后脑固定片，再选各带中点。选中控制点后拖动彩点，切换正面与侧面调整深度。位移沿上级物体的局部坐标，单位为毫米。角度为局部欧拉角。</p>
 <p>点击「取下调节器」可放到手边。调节器和滤毒罐共用侧接口。贴合后再调整软管的三个位置。软管按控制点弯曲，无碰撞检测。</p>
 <p>保存项目可保留体型、发型、姿势、挂点与导入的模型。测量线不会随三维模型导出。GLB 会输出当前可见的装备，保留部件层级，单位为米。请通过右侧菜单选择导出人物、装备或两者。勾选「带骨骼」时，请在姿态模式调整 CTRL_ 开头的控制骨骼。仅用于角色造型。</p></details>
-<footer><button id=save>保存项目</button><button id=load>载入项目</button><button id=picture>导出 PNG</button><select id=pngSize aria-label="PNG 长边"><option value=2200>2200 px</option><option value=1080>1080 px</option><option value=4096>4096 px</option></select><select id=pngRatio aria-label="PNG 比例"><option value=current>当前比例</option><option value=1>1:1</option><option value=1.5>3:2</option><option value=0.6666667>2:3</option><option value=1.7777778>16:9</option></select><label><input type=checkbox id=pngTransparent>透明</label><label><input type=checkbox id=pngGround checked>地面</label><label><input type=checkbox id=pngGrid checked>网格</label><button id=refViews>人物三视图</button><button id=refCard>人物卡</button><label><input id=refBare type=checkbox>基础体型</label><label><input id=refSplit type=checkbox>三张分图</label><button id=wave>导出当前造型 OBJ ＋ MTL（毫米）</button><input type=file hidden id=file accept=".json"></footer>
+<footer><button id=save>保存项目</button><button id=load>载入项目</button><button id=picture>导出 PNG</button><select id=pngSize aria-label="PNG 长边"><option value=2200>2200 px</option><option value=1080>1080 px</option><option value=4096>4096 px</option></select><select id=pngRatio aria-label="PNG 比例"><option value=current>当前比例</option><option value=1>1:1</option><option value=1.5>3:2</option><option value=0.6666667>2:3</option><option value=1.7777778>16:9</option></select><label><input type=checkbox id=pngTransparent>透明</label><label><input type=checkbox id=pngGround checked>地面</label><label><input type=checkbox id=pngGrid checked>网格</label><button id=refViews>人物三视图</button><button id=refCard>人物卡</button><label><input id=refBare type=checkbox>基础体型</label><label><input id=refSplit type=checkbox>三张分图</label><button id=gearList>装备图鉴＋JSON</button><label><input id=gearAll type=checkbox>整场装备</label><select id=gearItemPick aria-label="单件装备"></select><button id=gearSingle>单件装备图</button><button id=gearGLB>单件 GLB</button><button id=wave>导出当前造型 OBJ ＋ MTL（毫米）</button><input type=file hidden id=file accept=".json"></footer>
 </aside>
 </main>
 
@@ -1436,7 +1436,7 @@ void main(){
     partWorld,
     setCamera,
     upload,
-    dispose(){gl.getExtension('WEBGL_lose_context')?.loseContext()}
+    dispose(){gl.getExtension('WEBGL_lose_context')?.loseContext?.()}
   };
 }
 
@@ -4635,64 +4635,1885 @@ function createAnchors(ctx) {
 
 return { createAnchors };
 })();
-// src/equipment/catalog.js
+// src/equipment/items/upper_active.js
 const _unit24 = (() => {
+// Stable equipment entry. Shared parametric geometry is selected by this entry.
+const upper_active = {
+  "id": "upper.active",
+  "slot": "upper",
+  "key": "active",
+  "label": "运动上衣",
+  "category": "上装",
+  "version": 1,
+  "empty": false,
+  "source": {
+    "type": "procedural",
+    "module": "src/equipment/clothes.js"
+  },
+  "anchors": [
+    "Chest"
+  ],
+  "compatibility": {},
+  "defaults": {
+    "scale": 100,
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ]
+  },
+  "selection": {
+    "prefixes": [
+      "Spine",
+      "Arm_",
+      "Elbow_"
+    ],
+    "exclude": [
+      "PM_Skin",
+      "PM_Lid",
+      "Gauntlet"
+    ]
+  },
+  "thumbnail": null
+};
+
+return { upper_active };
+})();
+// src/equipment/items/upper_tee.js
+const _unit25 = (() => {
+// Stable equipment entry. Shared parametric geometry is selected by this entry.
+const upper_tee = {
+  "id": "upper.tee",
+  "slot": "upper",
+  "key": "tee",
+  "label": "短袖 T 恤",
+  "category": "上装",
+  "version": 1,
+  "empty": false,
+  "source": {
+    "type": "procedural",
+    "module": "src/equipment/clothes.js"
+  },
+  "anchors": [
+    "Chest"
+  ],
+  "compatibility": {},
+  "defaults": {
+    "scale": 100,
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ]
+  },
+  "selection": {
+    "prefixes": [
+      "Spine",
+      "Arm_",
+      "Elbow_"
+    ],
+    "exclude": [
+      "PM_Skin",
+      "PM_Lid",
+      "Gauntlet"
+    ]
+  },
+  "thumbnail": null
+};
+
+return { upper_tee };
+})();
+// src/equipment/items/upper_jacket.js
+const _unit26 = (() => {
+// Stable equipment entry. Shared parametric geometry is selected by this entry.
+const upper_jacket = {
+  "id": "upper.jacket",
+  "slot": "upper",
+  "key": "jacket",
+  "label": "工装夹克",
+  "category": "上装",
+  "version": 1,
+  "empty": false,
+  "source": {
+    "type": "procedural",
+    "module": "src/equipment/clothes.js"
+  },
+  "anchors": [
+    "Chest"
+  ],
+  "compatibility": {},
+  "defaults": {
+    "scale": 100,
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ]
+  },
+  "selection": {
+    "prefixes": [
+      "Spine",
+      "Arm_",
+      "Elbow_"
+    ],
+    "exclude": [
+      "PM_Skin",
+      "PM_Lid",
+      "Gauntlet"
+    ]
+  },
+  "thumbnail": null
+};
+
+return { upper_jacket };
+})();
+// src/equipment/items/upper_wet.js
+const _unit27 = (() => {
+// Stable equipment entry. Shared parametric geometry is selected by this entry.
+const upper_wet = {
+  "id": "upper.wet",
+  "slot": "upper",
+  "key": "wet",
+  "label": "湿式潜水服",
+  "category": "上装",
+  "version": 1,
+  "empty": false,
+  "source": {
+    "type": "procedural",
+    "module": "src/equipment/clothes.js"
+  },
+  "anchors": [
+    "Chest"
+  ],
+  "compatibility": {},
+  "defaults": {
+    "scale": 100,
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ]
+  },
+  "selection": {
+    "prefixes": [
+      "Spine",
+      "Arm_",
+      "Elbow_"
+    ],
+    "exclude": [
+      "PM_Skin",
+      "PM_Lid",
+      "Gauntlet"
+    ]
+  },
+  "thumbnail": null
+};
+
+return { upper_wet };
+})();
+// src/equipment/items/upper_dry.js
+const _unit28 = (() => {
+// Stable equipment entry. Shared parametric geometry is selected by this entry.
+const upper_dry = {
+  "id": "upper.dry",
+  "slot": "upper",
+  "key": "dry",
+  "label": "干式潜水服",
+  "category": "上装",
+  "version": 1,
+  "empty": false,
+  "source": {
+    "type": "procedural",
+    "module": "src/equipment/clothes.js"
+  },
+  "anchors": [
+    "Chest"
+  ],
+  "compatibility": {},
+  "defaults": {
+    "scale": 100,
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ]
+  },
+  "selection": {
+    "prefixes": [
+      "Spine",
+      "Arm_",
+      "Elbow_"
+    ],
+    "exclude": [
+      "PM_Skin",
+      "PM_Lid",
+      "Gauntlet"
+    ]
+  },
+  "thumbnail": null
+};
+
+return { upper_dry };
+})();
+// src/equipment/items/upper_haz.js
+const _unit29 = (() => {
+// Stable equipment entry. Shared parametric geometry is selected by this entry.
+const upper_haz = {
+  "id": "upper.haz",
+  "slot": "upper",
+  "key": "haz",
+  "label": "防化服",
+  "category": "上装",
+  "version": 1,
+  "empty": false,
+  "source": {
+    "type": "procedural",
+    "module": "src/equipment/clothes.js"
+  },
+  "anchors": [
+    "Chest"
+  ],
+  "compatibility": {},
+  "defaults": {
+    "scale": 100,
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ]
+  },
+  "selection": {
+    "prefixes": [
+      "Spine",
+      "Arm_",
+      "Elbow_"
+    ],
+    "exclude": [
+      "PM_Skin",
+      "PM_Lid",
+      "Gauntlet"
+    ]
+  },
+  "thumbnail": null
+};
+
+return { upper_haz };
+})();
+// src/equipment/items/upper_latex.js
+const _unit30 = (() => {
+// Stable equipment entry. Shared parametric geometry is selected by this entry.
+const upper_latex = {
+  "id": "upper.latex",
+  "slot": "upper",
+  "key": "latex",
+  "label": "高光胶衣",
+  "category": "上装",
+  "version": 1,
+  "empty": false,
+  "source": {
+    "type": "procedural",
+    "module": "src/equipment/clothes.js"
+  },
+  "anchors": [
+    "Chest"
+  ],
+  "compatibility": {},
+  "defaults": {
+    "scale": 100,
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ]
+  },
+  "selection": {
+    "prefixes": [
+      "Spine",
+      "Arm_",
+      "Elbow_"
+    ],
+    "exclude": [
+      "PM_Skin",
+      "PM_Lid",
+      "Gauntlet"
+    ]
+  },
+  "thumbnail": null
+};
+
+return { upper_latex };
+})();
+// src/equipment/items/lower_active.js
+const _unit31 = (() => {
+// Stable equipment entry. Shared parametric geometry is selected by this entry.
+const lower_active = {
+  "id": "lower.active",
+  "slot": "lower",
+  "key": "active",
+  "label": "运动裤",
+  "category": "下装",
+  "version": 1,
+  "empty": false,
+  "source": {
+    "type": "procedural",
+    "module": "src/equipment/clothes.js"
+  },
+  "anchors": [
+    "Pelvis"
+  ],
+  "compatibility": {},
+  "defaults": {
+    "scale": 100,
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ]
+  },
+  "selection": {
+    "prefixes": [
+      "Pelvis",
+      "Thigh_",
+      "Knee_"
+    ],
+    "exclude": [
+      "FootRubber",
+      "SuitLip",
+      "PM_Skin"
+    ]
+  },
+  "thumbnail": null
+};
+
+return { lower_active };
+})();
+// src/equipment/items/lower_cargo.js
+const _unit32 = (() => {
+// Stable equipment entry. Shared parametric geometry is selected by this entry.
+const lower_cargo = {
+  "id": "lower.cargo",
+  "slot": "lower",
+  "key": "cargo",
+  "label": "工装裤",
+  "category": "下装",
+  "version": 1,
+  "empty": false,
+  "source": {
+    "type": "procedural",
+    "module": "src/equipment/clothes.js"
+  },
+  "anchors": [
+    "Pelvis"
+  ],
+  "compatibility": {},
+  "defaults": {
+    "scale": 100,
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ]
+  },
+  "selection": {
+    "prefixes": [
+      "Pelvis",
+      "Thigh_",
+      "Knee_"
+    ],
+    "exclude": [
+      "FootRubber",
+      "SuitLip",
+      "PM_Skin"
+    ]
+  },
+  "thumbnail": null
+};
+
+return { lower_cargo };
+})();
+// src/equipment/items/lower_wet.js
+const _unit33 = (() => {
+// Stable equipment entry. Shared parametric geometry is selected by this entry.
+const lower_wet = {
+  "id": "lower.wet",
+  "slot": "lower",
+  "key": "wet",
+  "label": "湿式潜水裤",
+  "category": "下装",
+  "version": 1,
+  "empty": false,
+  "source": {
+    "type": "procedural",
+    "module": "src/equipment/clothes.js"
+  },
+  "anchors": [
+    "Pelvis"
+  ],
+  "compatibility": {},
+  "defaults": {
+    "scale": 100,
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ]
+  },
+  "selection": {
+    "prefixes": [
+      "Pelvis",
+      "Thigh_",
+      "Knee_"
+    ],
+    "exclude": [
+      "FootRubber",
+      "SuitLip",
+      "PM_Skin"
+    ]
+  },
+  "thumbnail": null
+};
+
+return { lower_wet };
+})();
+// src/equipment/items/lower_dry.js
+const _unit34 = (() => {
+// Stable equipment entry. Shared parametric geometry is selected by this entry.
+const lower_dry = {
+  "id": "lower.dry",
+  "slot": "lower",
+  "key": "dry",
+  "label": "干式潜水裤",
+  "category": "下装",
+  "version": 1,
+  "empty": false,
+  "source": {
+    "type": "procedural",
+    "module": "src/equipment/clothes.js"
+  },
+  "anchors": [
+    "Pelvis"
+  ],
+  "compatibility": {},
+  "defaults": {
+    "scale": 100,
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ]
+  },
+  "selection": {
+    "prefixes": [
+      "Pelvis",
+      "Thigh_",
+      "Knee_"
+    ],
+    "exclude": [
+      "FootRubber",
+      "SuitLip",
+      "PM_Skin"
+    ]
+  },
+  "thumbnail": null
+};
+
+return { lower_dry };
+})();
+// src/equipment/items/lower_haz.js
+const _unit35 = (() => {
+// Stable equipment entry. Shared parametric geometry is selected by this entry.
+const lower_haz = {
+  "id": "lower.haz",
+  "slot": "lower",
+  "key": "haz",
+  "label": "防化裤",
+  "category": "下装",
+  "version": 1,
+  "empty": false,
+  "source": {
+    "type": "procedural",
+    "module": "src/equipment/clothes.js"
+  },
+  "anchors": [
+    "Pelvis"
+  ],
+  "compatibility": {},
+  "defaults": {
+    "scale": 100,
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ]
+  },
+  "selection": {
+    "prefixes": [
+      "Pelvis",
+      "Thigh_",
+      "Knee_"
+    ],
+    "exclude": [
+      "FootRubber",
+      "SuitLip",
+      "PM_Skin"
+    ]
+  },
+  "thumbnail": null
+};
+
+return { lower_haz };
+})();
+// src/equipment/items/lower_latex.js
+const _unit36 = (() => {
+// Stable equipment entry. Shared parametric geometry is selected by this entry.
+const lower_latex = {
+  "id": "lower.latex",
+  "slot": "lower",
+  "key": "latex",
+  "label": "胶裤",
+  "category": "下装",
+  "version": 1,
+  "empty": false,
+  "source": {
+    "type": "procedural",
+    "module": "src/equipment/clothes.js"
+  },
+  "anchors": [
+    "Pelvis"
+  ],
+  "compatibility": {},
+  "defaults": {
+    "scale": 100,
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ]
+  },
+  "selection": {
+    "prefixes": [
+      "Pelvis",
+      "Thigh_",
+      "Knee_"
+    ],
+    "exclude": [
+      "FootRubber",
+      "SuitLip",
+      "PM_Skin"
+    ]
+  },
+  "thumbnail": null
+};
+
+return { lower_latex };
+})();
+// src/equipment/items/head_none.js
+const _unit37 = (() => {
+// Stable equipment entry. Shared parametric geometry is selected by this entry.
+const head_none = {
+  "id": "head.none",
+  "slot": "head",
+  "key": "none",
+  "label": "露出头发",
+  "category": "头套",
+  "version": 1,
+  "empty": true,
+  "source": {
+    "type": "procedural",
+    "module": "src/equipment/clothes.js"
+  },
+  "anchors": [
+    "Head"
+  ],
+  "compatibility": {},
+  "defaults": {
+    "scale": 100,
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ]
+  },
+  "selection": {},
+  "thumbnail": null
+};
+
+return { head_none };
+})();
+// src/equipment/items/head_hood.js
+const _unit38 = (() => {
+// Stable equipment entry. Shared parametric geometry is selected by this entry.
+const head_hood = {
+  "id": "head.hood",
+  "slot": "head",
+  "key": "hood",
+  "label": "连体头套",
+  "category": "头套",
+  "version": 1,
+  "empty": false,
+  "source": {
+    "type": "procedural",
+    "module": "src/equipment/clothes.js"
+  },
+  "anchors": [
+    "Head"
+  ],
+  "compatibility": {},
+  "defaults": {
+    "scale": 100,
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ]
+  },
+  "selection": {
+    "prefixes": [
+      "Hood"
+    ]
+  },
+  "thumbnail": null
+};
+
+return { head_hood };
+})();
+// src/equipment/items/mask_none.js
+const _unit39 = (() => {
+// Stable equipment entry. Shared parametric geometry is selected by this entry.
+const mask_none = {
+  "id": "mask.none",
+  "slot": "mask",
+  "key": "none",
+  "label": "不戴面罩",
+  "category": "面部",
+  "version": 1,
+  "empty": true,
+  "source": {
+    "type": "procedural",
+    "module": "src/equipment/dive.js"
+  },
+  "anchors": [
+    "Eyes"
+  ],
+  "compatibility": {},
+  "defaults": {
+    "scale": 100,
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ]
+  },
+  "selection": {},
+  "thumbnail": null
+};
+
+return { mask_none };
+})();
+// src/equipment/items/mask_pro.js
+const _unit40 = (() => {
+// Stable equipment entry. Shared parametric geometry is selected by this entry.
+const mask_pro = {
+  "id": "mask.pro",
+  "slot": "mask",
+  "key": "pro",
+  "label": "Scott Promask",
+  "category": "面部",
+  "version": 1,
+  "empty": false,
+  "source": {
+    "type": "procedural",
+    "module": "src/equipment/respirator.js"
+  },
+  "anchors": [
+    "Eyes"
+  ],
+  "compatibility": {},
+  "defaults": {
+    "scale": 100,
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ]
+  },
+  "selection": {
+    "root": "HEAD_PM",
+    "excludeRoots": [
+      "Primary",
+      "Snorkel",
+      "LDV",
+      "FILTER"
+    ]
+  },
+  "thumbnail": null
+};
+
+return { mask_pro };
+})();
+// src/equipment/items/mask_dual.js
+const _unit41 = (() => {
+// Stable equipment entry. Shared parametric geometry is selected by this entry.
+const mask_dual = {
+  "id": "mask.dual",
+  "slot": "mask",
+  "key": "dual",
+  "label": "双罐半面罩",
+  "category": "面部",
+  "version": 1,
+  "empty": false,
+  "source": {
+    "type": "procedural",
+    "module": "src/equipment/dive.js"
+  },
+  "anchors": [
+    "Eyes"
+  ],
+  "compatibility": {},
+  "defaults": {
+    "scale": 100,
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ]
+  },
+  "selection": {
+    "root": "HEAD_PM",
+    "excludeRoots": [
+      "Primary",
+      "Snorkel",
+      "LDV",
+      "FILTER"
+    ]
+  },
+  "thumbnail": null
+};
+
+return { mask_dual };
+})();
+// src/equipment/items/mask_sakura.js
+const _unit42 = (() => {
+// Stable equipment entry. Shared parametric geometry is selected by this entry.
+const mask_sakura = {
+  "id": "mask.sakura",
+  "slot": "mask",
+  "key": "sakura",
+  "label": "Sakura 面镜",
+  "category": "面部",
+  "version": 1,
+  "empty": false,
+  "source": {
+    "type": "procedural",
+    "module": "src/equipment/dive.js",
+    "asset": "assets/models/Sakura.glb"
+  },
+  "anchors": [
+    "Eyes"
+  ],
+  "compatibility": {},
+  "defaults": {
+    "scale": 100,
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ]
+  },
+  "selection": {
+    "root": "HEAD_PM",
+    "excludeRoots": [
+      "Primary",
+      "Snorkel",
+      "LDV",
+      "FILTER"
+    ]
+  },
+  "thumbnail": null
+};
+
+return { mask_sakura };
+})();
+// src/equipment/items/mask_twin.js
+const _unit43 = (() => {
+// Stable equipment entry. Shared parametric geometry is selected by this entry.
+const mask_twin = {
+  "id": "mask.twin",
+  "slot": "mask",
+  "key": "twin",
+  "label": "双窗面镜",
+  "category": "面部",
+  "version": 1,
+  "empty": false,
+  "source": {
+    "type": "procedural",
+    "module": "src/equipment/dive.js"
+  },
+  "anchors": [
+    "Eyes"
+  ],
+  "compatibility": {},
+  "defaults": {
+    "scale": 100,
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ]
+  },
+  "selection": {
+    "root": "HEAD_PM",
+    "excludeRoots": [
+      "Primary",
+      "Snorkel",
+      "LDV",
+      "FILTER"
+    ]
+  },
+  "thumbnail": null
+};
+
+return { mask_twin };
+})();
+// src/equipment/items/mask_ocean.js
+const _unit44 = (() => {
+// Stable equipment entry. Shared parametric geometry is selected by this entry.
+const mask_ocean = {
+  "id": "mask.ocean",
+  "slot": "mask",
+  "key": "ocean",
+  "label": "潜水全面罩",
+  "category": "面部",
+  "version": 1,
+  "empty": false,
+  "source": {
+    "type": "procedural",
+    "module": "src/equipment/dive.js"
+  },
+  "anchors": [
+    "Eyes"
+  ],
+  "compatibility": {},
+  "defaults": {
+    "scale": 100,
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ]
+  },
+  "selection": {
+    "root": "HEAD_PM",
+    "excludeRoots": [
+      "Primary",
+      "Snorkel",
+      "LDV",
+      "FILTER"
+    ]
+  },
+  "thumbnail": null
+};
+
+return { mask_ocean };
+})();
+// src/equipment/items/air_none.js
+const _unit45 = (() => {
+// Stable equipment entry. Shared parametric geometry is selected by this entry.
+const air_none = {
+  "id": "air.none",
+  "slot": "air",
+  "key": "none",
+  "label": "无配件",
+  "category": "呼吸",
+  "version": 1,
+  "empty": true,
+  "source": {
+    "type": "procedural",
+    "module": "src/equipment/respirator.js"
+  },
+  "anchors": [
+    "Socket"
+  ],
+  "compatibility": {},
+  "defaults": {
+    "scale": 100,
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ]
+  },
+  "selection": {},
+  "thumbnail": null
+};
+
+return { air_none };
+})();
+// src/equipment/items/air_filter.js
+const _unit46 = (() => {
+// Stable equipment entry. Shared parametric geometry is selected by this entry.
+const air_filter = {
+  "id": "air.filter",
+  "slot": "air",
+  "key": "filter",
+  "label": "侧置滤毒罐",
+  "category": "呼吸",
+  "version": 1,
+  "empty": false,
+  "source": {
+    "type": "procedural",
+    "module": "src/equipment/respirator.js"
+  },
+  "anchors": [
+    "Socket"
+  ],
+  "compatibility": {
+    "mask": [
+      "pro"
+    ]
+  },
+  "defaults": {
+    "scale": 100,
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ]
+  },
+  "selection": {
+    "root": "FILTER"
+  },
+  "thumbnail": null
+};
+
+return { air_filter };
+})();
+// src/equipment/items/air_ldv.js
+const _unit47 = (() => {
+// Stable equipment entry. Shared parametric geometry is selected by this entry.
+const air_ldv = {
+  "id": "air.ldv",
+  "slot": "air",
+  "key": "ldv",
+  "label": "SCBA 调节器",
+  "category": "呼吸",
+  "version": 1,
+  "empty": false,
+  "source": {
+    "type": "procedural",
+    "module": "src/equipment/respirator.js"
+  },
+  "anchors": [
+    "Socket"
+  ],
+  "compatibility": {
+    "mask": [
+      "pro"
+    ]
+  },
+  "defaults": {
+    "scale": 100,
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ]
+  },
+  "selection": {
+    "root": "LDV"
+  },
+  "thumbnail": null
+};
+
+return { air_ldv };
+})();
+// src/equipment/items/air_snorkel.js
+const _unit48 = (() => {
+// Stable equipment entry. Shared parametric geometry is selected by this entry.
+const air_snorkel = {
+  "id": "air.snorkel",
+  "slot": "air",
+  "key": "snorkel",
+  "label": "浮潜呼吸管",
+  "category": "呼吸",
+  "version": 1,
+  "empty": false,
+  "source": {
+    "type": "procedural",
+    "module": "src/equipment/dive.js"
+  },
+  "anchors": [
+    "Socket"
+  ],
+  "compatibility": {
+    "mask": [
+      "none",
+      "sakura",
+      "twin"
+    ]
+  },
+  "defaults": {
+    "scale": 100,
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ]
+  },
+  "selection": {
+    "root": "Snorkel"
+  },
+  "thumbnail": null
+};
+
+return { air_snorkel };
+})();
+// src/equipment/items/air_sas.js
+const _unit49 = (() => {
+// Stable equipment entry. Shared parametric geometry is selected by this entry.
+const air_sas = {
+  "id": "air.sas",
+  "slot": "air",
+  "key": "sas",
+  "label": "SAS 二级头",
+  "category": "呼吸",
+  "version": 1,
+  "empty": false,
+  "source": {
+    "type": "procedural",
+    "module": "src/equipment/dive.js",
+    "asset": "assets/models/SAS.glb"
+  },
+  "anchors": [
+    "Socket"
+  ],
+  "compatibility": {
+    "mask": [
+      "none",
+      "sakura",
+      "twin"
+    ]
+  },
+  "defaults": {
+    "scale": 100,
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ]
+  },
+  "selection": {
+    "root": "Primary"
+  },
+  "thumbnail": null
+};
+
+return { air_sas };
+})();
+// src/equipment/items/air_full.js
+const _unit50 = (() => {
+// Stable equipment entry. Shared parametric geometry is selected by this entry.
+const air_full = {
+  "id": "air.full",
+  "slot": "air",
+  "key": "full",
+  "label": "全面罩供气阀",
+  "category": "呼吸",
+  "version": 1,
+  "empty": false,
+  "source": {
+    "type": "procedural",
+    "module": "src/equipment/dive.js"
+  },
+  "anchors": [
+    "Socket"
+  ],
+  "compatibility": {
+    "mask": [
+      "ocean"
+    ]
+  },
+  "defaults": {
+    "scale": 100,
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ]
+  },
+  "selection": {
+    "root": "Primary"
+  },
+  "thumbnail": null
+};
+
+return { air_full };
+})();
+// src/equipment/items/pack_none.js
+const _unit51 = (() => {
+// Stable equipment entry. Shared parametric geometry is selected by this entry.
+const pack_none = {
+  "id": "pack.none",
+  "slot": "pack",
+  "key": "none",
+  "label": "无背负",
+  "category": "背负",
+  "version": 1,
+  "empty": true,
+  "source": {
+    "type": "procedural",
+    "module": "src/equipment/scba.js"
+  },
+  "anchors": [
+    "Back"
+  ],
+  "compatibility": {},
+  "defaults": {
+    "scale": 100,
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ]
+  },
+  "selection": {},
+  "thumbnail": null
+};
+
+return { pack_none };
+})();
+// src/equipment/items/pack_scba.js
+const _unit52 = (() => {
+// Stable equipment entry. Shared parametric geometry is selected by this entry.
+const pack_scba = {
+  "id": "pack.scba",
+  "slot": "pack",
+  "key": "scba",
+  "label": "SCBA 背架",
+  "category": "背负",
+  "version": 1,
+  "empty": false,
+  "source": {
+    "type": "procedural",
+    "module": "src/equipment/scba.js"
+  },
+  "anchors": [
+    "Back"
+  ],
+  "compatibility": {},
+  "defaults": {
+    "scale": 100,
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ]
+  },
+  "selection": {
+    "root": "BACK_SCBA",
+    "excludeRoots": [
+      "LDV"
+    ]
+  },
+  "thumbnail": null
+};
+
+return { pack_scba };
+})();
+// src/equipment/items/pack_bcd.js
+const _unit53 = (() => {
+// Stable equipment entry. Shared parametric geometry is selected by this entry.
+const pack_bcd = {
+  "id": "pack.bcd",
+  "slot": "pack",
+  "key": "bcd",
+  "label": "BCD 与气瓶",
+  "category": "背负",
+  "version": 1,
+  "empty": false,
+  "source": {
+    "type": "procedural",
+    "module": "src/equipment/dive.js",
+    "asset": "assets/models/SAS.glb"
+  },
+  "anchors": [
+    "Back"
+  ],
+  "compatibility": {},
+  "defaults": {
+    "scale": 100,
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ]
+  },
+  "selection": {
+    "root": "BACK_SCBA",
+    "excludeRoots": [
+      "LDV"
+    ]
+  },
+  "thumbnail": null
+};
+
+return { pack_bcd };
+})();
+// src/equipment/items/hands_none.js
+const _unit54 = (() => {
+// Stable equipment entry. Shared parametric geometry is selected by this entry.
+const hands_none = {
+  "id": "hands.none",
+  "slot": "hands",
+  "key": "none",
+  "label": "无手套",
+  "category": "手套",
+  "version": 1,
+  "empty": true,
+  "source": {
+    "type": "procedural",
+    "module": "src/equipment/clothes.js"
+  },
+  "anchors": [
+    "Wrist_L"
+  ],
+  "compatibility": {},
+  "defaults": {
+    "scale": 100,
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ]
+  },
+  "selection": {},
+  "thumbnail": null
+};
+
+return { hands_none };
+})();
+// src/equipment/items/hands_neoprene.js
+const _unit55 = (() => {
+// Stable equipment entry. Shared parametric geometry is selected by this entry.
+const hands_neoprene = {
+  "id": "hands.neoprene",
+  "slot": "hands",
+  "key": "neoprene",
+  "label": "短潜水手套",
+  "category": "手套",
+  "version": 1,
+  "empty": false,
+  "source": {
+    "type": "procedural",
+    "module": "src/equipment/clothes.js"
+  },
+  "anchors": [
+    "Wrist_L"
+  ],
+  "compatibility": {},
+  "defaults": {
+    "scale": 100,
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ]
+  },
+  "selection": {
+    "prefixes": [
+      "Hand_",
+      "Elbow_"
+    ],
+    "materials": [
+      "Gauntlet"
+    ]
+  },
+  "thumbnail": null
+};
+
+return { hands_neoprene };
+})();
+// src/equipment/items/hands_rubber.js
+const _unit56 = (() => {
+// Stable equipment entry. Shared parametric geometry is selected by this entry.
+const hands_rubber = {
+  "id": "hands.rubber",
+  "slot": "hands",
+  "key": "rubber",
+  "label": "长橡胶手套",
+  "category": "手套",
+  "version": 1,
+  "empty": false,
+  "source": {
+    "type": "procedural",
+    "module": "src/equipment/clothes.js"
+  },
+  "anchors": [
+    "Wrist_L"
+  ],
+  "compatibility": {},
+  "defaults": {
+    "scale": 100,
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ]
+  },
+  "selection": {
+    "prefixes": [
+      "Hand_",
+      "Elbow_"
+    ],
+    "materials": [
+      "Gauntlet"
+    ]
+  },
+  "thumbnail": null
+};
+
+return { hands_rubber };
+})();
+// src/equipment/items/feet_boots.js
+const _unit57 = (() => {
+// Stable equipment entry. Shared parametric geometry is selected by this entry.
+const feet_boots = {
+  "id": "feet.boots",
+  "slot": "feet",
+  "key": "boots",
+  "label": "训练鞋",
+  "category": "鞋靴",
+  "version": 1,
+  "empty": false,
+  "source": {
+    "type": "procedural",
+    "module": "src/equipment/clothes.js"
+  },
+  "anchors": [
+    "Ankle_L"
+  ],
+  "compatibility": {},
+  "defaults": {
+    "scale": 100,
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ]
+  },
+  "selection": {
+    "prefixes": [
+      "Foot_",
+      "Knee_"
+    ],
+    "kneeMat": "FootRubber"
+  },
+  "thumbnail": null
+};
+
+return { feet_boots };
+})();
+// src/equipment/items/feet_high.js
+const _unit58 = (() => {
+// Stable equipment entry. Shared parametric geometry is selected by this entry.
+const feet_high = {
+  "id": "feet.high",
+  "slot": "feet",
+  "key": "high",
+  "label": "高筒胶靴",
+  "category": "鞋靴",
+  "version": 1,
+  "empty": false,
+  "source": {
+    "type": "procedural",
+    "module": "src/equipment/clothes.js"
+  },
+  "anchors": [
+    "Ankle_L"
+  ],
+  "compatibility": {},
+  "defaults": {
+    "scale": 100,
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ]
+  },
+  "selection": {
+    "prefixes": [
+      "Foot_",
+      "Knee_"
+    ],
+    "kneeMat": "FootRubber"
+  },
+  "thumbnail": null
+};
+
+return { feet_high };
+})();
+// src/equipment/items/feet_fins.js
+const _unit59 = (() => {
+// Stable equipment entry. Shared parametric geometry is selected by this entry.
+const feet_fins = {
+  "id": "feet.fins",
+  "slot": "feet",
+  "key": "fins",
+  "label": "开放式脚蹼",
+  "category": "鞋靴",
+  "version": 1,
+  "empty": false,
+  "source": {
+    "type": "procedural",
+    "module": "src/equipment/clothes.js"
+  },
+  "anchors": [
+    "Ankle_L"
+  ],
+  "compatibility": {},
+  "defaults": {
+    "scale": 100,
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ]
+  },
+  "selection": {
+    "prefixes": [
+      "Foot_",
+      "Knee_"
+    ],
+    "kneeMat": "FootRubber"
+  },
+  "thumbnail": null
+};
+
+return { feet_fins };
+})();
+// src/equipment/items/prop_lamp.js
+const _unit60 = (() => {
+const prop_lamp = {
+  "id": "prop.lamp",
+  "slot": "prop",
+  "key": "lamp",
+  "label": "头灯",
+  "category": "挂件",
+  "version": 1,
+  "empty": false,
+  "source": {
+    "type": "procedural",
+    "module": "src/equipment/samples.js"
+  },
+  "anchors": [
+    "Brow"
+  ],
+  "compatibility": {},
+  "defaults": {
+    "scale": 100,
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ]
+  },
+  "thumbnail": null
+};
+
+return { prop_lamp };
+})();
+// src/equipment/items/prop_watch.js
+const _unit61 = (() => {
+const prop_watch = {
+  "id": "prop.watch",
+  "slot": "prop",
+  "key": "watch",
+  "label": "腕表",
+  "category": "挂件",
+  "version": 1,
+  "empty": false,
+  "source": {
+    "type": "procedural",
+    "module": "src/equipment/samples.js"
+  },
+  "anchors": [
+    "Wrist_L"
+  ],
+  "compatibility": {},
+  "defaults": {
+    "scale": 100,
+    "offset": [
+      0,
+      0,
+      0
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ]
+  },
+  "thumbnail": null
+};
+
+return { prop_watch };
+})();
+// src/equipment/items/prop_radio.js
+const _unit62 = (() => {
+const prop_radio = {
+  "id": "prop.radio",
+  "slot": "prop",
+  "key": "radio",
+  "label": "对讲机",
+  "category": "挂件",
+  "version": 1,
+  "empty": false,
+  "source": {
+    "type": "procedural",
+    "module": "src/extensions/props.js"
+  },
+  "anchors": [
+    "Chest"
+  ],
+  "compatibility": {},
+  "defaults": {
+    "scale": 100,
+    "offset": [
+      -66,
+      31,
+      -1
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ]
+  },
+  "thumbnail": null
+};
+
+return { prop_radio };
+})();
+// src/equipment/items/prop_fieldCase.js
+const _unit63 = (() => {
+const prop_fieldCase = {
+  "id": "prop.fieldCase",
+  "slot": "prop",
+  "key": "fieldCase",
+  "label": "手提设备箱",
+  "category": "挂件",
+  "version": 1,
+  "empty": false,
+  "source": {
+    "type": "procedural",
+    "module": "src/extensions/props.js"
+  },
+  "anchors": [
+    "Hand_R"
+  ],
+  "compatibility": {},
+  "defaults": {
+    "scale": 100,
+    "offset": [
+      -20,
+      -15,
+      -15
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ]
+  },
+  "thumbnail": null
+};
+
+return { prop_fieldCase };
+})();
+// src/equipment/items/index.js
+const _unit64 = (() => {
+const { upper_active } = _unit24;
+const { upper_tee } = _unit25;
+const { upper_jacket } = _unit26;
+const { upper_wet } = _unit27;
+const { upper_dry } = _unit28;
+const { upper_haz } = _unit29;
+const { upper_latex } = _unit30;
+const { lower_active } = _unit31;
+const { lower_cargo } = _unit32;
+const { lower_wet } = _unit33;
+const { lower_dry } = _unit34;
+const { lower_haz } = _unit35;
+const { lower_latex } = _unit36;
+const { head_none } = _unit37;
+const { head_hood } = _unit38;
+const { mask_none } = _unit39;
+const { mask_pro } = _unit40;
+const { mask_dual } = _unit41;
+const { mask_sakura } = _unit42;
+const { mask_twin } = _unit43;
+const { mask_ocean } = _unit44;
+const { air_none } = _unit45;
+const { air_filter } = _unit46;
+const { air_ldv } = _unit47;
+const { air_snorkel } = _unit48;
+const { air_sas } = _unit49;
+const { air_full } = _unit50;
+const { pack_none } = _unit51;
+const { pack_scba } = _unit52;
+const { pack_bcd } = _unit53;
+const { hands_none } = _unit54;
+const { hands_neoprene } = _unit55;
+const { hands_rubber } = _unit56;
+const { feet_boots } = _unit57;
+const { feet_high } = _unit58;
+const { feet_fins } = _unit59;
+const { prop_lamp } = _unit60;
+const { prop_watch } = _unit61;
+const { prop_radio } = _unit62;
+const { prop_fieldCase } = _unit63;
+
+const equipmentEntries = [
+  upper_active,
+  upper_tee,
+  upper_jacket,
+  upper_wet,
+  upper_dry,
+  upper_haz,
+  upper_latex,
+  lower_active,
+  lower_cargo,
+  lower_wet,
+  lower_dry,
+  lower_haz,
+  lower_latex,
+  head_none,
+  head_hood,
+  mask_none,
+  mask_pro,
+  mask_dual,
+  mask_sakura,
+  mask_twin,
+  mask_ocean,
+  air_none,
+  air_filter,
+  air_ldv,
+  air_snorkel,
+  air_sas,
+  air_full,
+  pack_none,
+  pack_scba,
+  pack_bcd,
+  hands_none,
+  hands_neoprene,
+  hands_rubber,
+  feet_boots,
+  feet_high,
+  feet_fins,
+  prop_lamp,
+  prop_watch,
+  prop_radio,
+  prop_fieldCase
+];
+
+return { equipmentEntries };
+})();
+// src/equipment/catalog.js
+const _unit65 = (() => {
+const { equipmentEntries } = _unit64;
 const { defaults, defaultsKit } = _unit13;
 
-const wardrobe = {
-  upper: ['上装', {
-    active: '运动上衣',
-    tee: '短袖 T 恤',
-    jacket: '工装夹克',
-    wet: '湿式潜水服',
-    dry: '干式潜水服',
-    haz: '防化服',
-    latex: '高光胶衣'
-  }],
-  lower: ['下装', {
-    active: '运动裤',
-    cargo: '工装裤',
-    wet: '湿式潜水裤',
-    dry: '干式潜水裤',
-    haz: '防化裤',
-    latex: '胶裤'
-  }],
-  head: ['头套', {
-    none: '露出头发',
-    hood: '连体头套'
-  }],
-  mask: ['面部', {
-    none: '不戴面罩',
-    pro: 'Scott Promask',
-    dual: '双罐半面罩',
-    sakura: 'Sakura 面镜',
-    twin: '双窗面镜',
-    ocean: '潜水全面罩'
-  }],
-  air: ['呼吸', {
-    none: '无配件',
-    filter: '侧置滤毒罐',
-    ldv: 'SCBA 调节器',
-    snorkel: '浮潜呼吸管',
-    sas: 'SAS 二级头',
-    full: '全面罩供气阀'
-  }],
-  pack: ['背负', {
-    none: '无背负',
-    scba: 'SCBA 背架',
-    bcd: 'BCD 与气瓶'
-  }],
-  hands: ['手套', {
-    none: '无手套',
-    neoprene: '短潜水手套',
-    rubber: '长橡胶手套'
-  }],
-  feet: ['鞋靴', {
-    boots: '训练鞋',
-    high: '高筒胶靴',
-    fins: '开放式脚蹼'
-  }]
-};
+// Derive all wardrobe labels and compatibility from the individual entries.
+const wardrobe = {};
+for(const item of equipmentEntries){
+  if(item.slot==='prop')continue;
+  (wardrobe[item.slot]??=[item.category,{}])[1][item.key]=item.label;
+}
 const looks = {
   daily: ['日常', 'tee', 'cargo', 'none', 'none', 'none', 'none', 'none', 'boots', '#407683', '#303e52', '#ffbf6a', '#e8b1b6'],
   fit: ['运动', 'active', 'active', 'none', 'none', 'none', 'none', 'none', 'boots', '#285469', '#24384d', '#80dccc', '#efb8bc'],
@@ -4703,13 +6524,7 @@ const looks = {
   chemical: ['防化', 'haz', 'haz', 'hood', 'pro', 'filter', 'none', 'rubber', 'high', '#f0ac20', '#f0ac20', '#272d35', '#efb64e'],
   gloss: ['胶衣', 'latex', 'latex', 'none', 'none', 'none', 'none', 'rubber', 'high', '#4e293b', '#4e293b', '#d59d81', '#dc6e94']
 };
-const routes = {
-  filter: ['pro'],
-  ldv: ['pro'],
-  full: ['ocean'],
-  snorkel: ['none', 'sakura', 'twin'],
-  sas: ['none', 'sakura', 'twin']
-};
+const routes=Object.fromEntries(equipmentEntries.filter(e=>e.slot==='air'&&e.compatibility.mask).map(e=>[e.key,e.compatibility.mask]));
 function syncMode(s) {
   let c = s.kit;
   s.mode = c.mask === 'pro' ? c.air === 'ldv' ? s.mode === 'loose' ? 'loose' : 'scba' : c.air === 'filter' ? 'filter' : 'bare' : c.pack === 'scba' ? 'pack' : 'none';
@@ -4799,14 +6614,14 @@ function startStudio() {
 return { wardrobe, syncMode, legacyKit, equipmentPresent, startStudio, looks, wearLook, wearPiece };
 })();
 // src/project/actor-codec.js
-const _unit25 = (() => {
+const _unit66 = (() => {
 const { verifyProps, MAX_ACTOR_PROPS } = _unit7;
 const { assetOf, b64, need } = _unit6;
 const { chinLimits, cuts, defaults, hairBase, hairLimits } = _unit13;
 const { jointNames, poses } = _unit16;
 const { clamp, max, tint } = _unit0;
 const { fineShape, linkFigure, linkedKeys, measureList, measurements, syncAnatomy } = _unit12;
-const { equipmentPresent, legacyKit, syncMode, wardrobe } = _unit24;
+const { equipmentPresent, legacyKit, syncMode, wardrobe } = _unit65;
 const { neckDelta } = _unit11;
 
 function createAssets(ctx) {
@@ -4921,7 +6736,8 @@ function createAssets(ctx) {
           scale: o.scale,
           stretch: o.stretch,
           tint: !!o.tint,
-          color: o.color
+          color: o.color,
+          ...(typeof o.gearId==='string'&&/^[a-z][a-z0-9_.-]{2,79}$/.test(o.gearId)&&Number.isInteger(o.gearRevision)&&o.gearRevision>0?{gearId:o.gearId,gearRevision:o.gearRevision}:{})
         });
       }
     }
@@ -4941,7 +6757,7 @@ function createAssets(ctx) {
 return { createAssets };
 })();
 // src/geometry/assemble.js
-const _unit26 = (() => {
+const _unit67 = (() => {
 const { I, O, X, Y, Z, mm, mul } = _unit0;
 const { normals } = _unit5;
 
@@ -4997,7 +6813,7 @@ function createModel(ctx) {
 return { createModel };
 })();
 // src/io/rig.js
-const _unit27 = (() => {
+const _unit68 = (() => {
 const { abs, at, clamp, cross, inverse, max, mv, norm, world, xf } = _unit0;
 
 function createRig(ctx) {
@@ -5132,14 +6948,16 @@ function createRig(ctx) {
 return { createRig };
 })();
 // src/extensions/props.js
-const _unit28 = (() => {
+const _unit69 = (() => {
+const { prop_radio } = _unit62;
+const { prop_fieldCase } = _unit63;
 const { X, Y, O } = _unit0;
 
 // Model in local millimetres. The origin meets the named attachment point.
 // Generated geometry passes through the same mesh loader as an imported GLB.
 const props = [
   {
-    id: 'radio', label: '对讲机', anchor: 'Chest', offset: [-66, 31, -1],
+    id:prop_radio.key,label:prop_radio.label,anchor:prop_radio.anchors[0],offset:prop_radio.defaults.offset,
     draw({box, cyl, material}) {
       material('Display', '#8ac6a6', .22);
       box('Carbon', [0,0,8], [54,108,31], 5, .43);
@@ -5174,8 +6992,8 @@ const props = [
 return { props };
 })();
 // src/equipment/samples.js
-const _unit29 = (() => {
-const { props } = _unit28;
+const _unit70 = (() => {
+const { props } = _unit69;
 const { defaults } = _unit13;
 const { I, O, X, Y, orient, rot, tau } = _unit0;
 const { normals } = _unit5;
@@ -5259,7 +7077,7 @@ function createSamples(ctx) {
 return { createSamples };
 })();
 // src/core/engine.js
-const _unit30 = (() => {
+const _unit71 = (() => {
 const { createShapes } = _unit8;
 const { createSkin } = _unit9;
 const { createFace } = _unit10;
@@ -5272,11 +7090,11 @@ const { createPack } = _unit20;
 const { createDive } = _unit21;
 const { createEquipment } = _unit22;
 const { createAnchors } = _unit23;
-const { createAssets } = _unit25;
-const { createModel } = _unit26;
-const { createRig } = _unit27;
+const { createAssets } = _unit66;
+const { createModel } = _unit67;
+const { createRig } = _unit68;
 const { createWriter } = _unit1;
-const { createSamples } = _unit29;
+const { createSamples } = _unit70;
 
 // Mesh buffers and mutable caches belong to exactly one actor or export job.
 function createEngine(store = { uid: 0, bank: new Map() }, stock = {}) {
@@ -5304,7 +7122,7 @@ function createEngine(store = { uid: 0, bank: new Map() }, stock = {}) {
 return { createEngine };
 })();
 // src/io/scene-glb.js
-const _unit31 = (() => {
+const _unit72 = (() => {
 const { matrix4 } = _unit0;
 
 // Combine only the GLBs written by our actor exporter. Each actor keeps its own
@@ -5384,7 +7202,7 @@ function sceneGLB(layers, rigged) {
 return { sceneGLB };
 })();
 // src/project/composition.js
-const _unit32 = (() => {
+const _unit73 = (() => {
 const { need } = _unit6;
 const { clamp } = _unit0;
 
@@ -5438,10 +7256,10 @@ function appendCamera(doc,name,camera) {
 return { CAMERA_LIMIT, defaultGround, groundOf, cameraOf, camerasOf, appendCamera };
 })();
 // src/project/document.js
-const _unit33 = (() => {
-const { cameraOf, camerasOf, defaultGround, groundOf } = _unit32;
+const _unit74 = (() => {
+const { cameraOf, camerasOf, defaultGround, groundOf } = _unit73;
 const { MAX_ASSET_BYTES } = _unit7;
-const { startStudio, wearLook } = _unit24;
+const { startStudio, wearLook } = _unit65;
 const { measurements } = _unit12;
 const { hairBase } = _unit13;
 const { need } = _unit6;
@@ -5557,14 +7375,14 @@ function encodeDocument(doc, options, store, encode) {
 return { ACTOR_LIMIT, FORMAT, newActor, newProject, activeActor, addActor, removeActive, arrangeLine, decodeDocument, encodeDocument };
 })();
 // src/project/session.js
-const _unit34 = (() => {
+const _unit75 = (() => {
 const { groundLayer } = _unit2;
 const { MAX_ASSET_BYTES } = _unit7;
-const { createEngine } = _unit30;
+const { createEngine } = _unit71;
 const { O, add, at, deg, mul, mv, rot, world, xf } = _unit0;
 const { b64, need } = _unit6;
-const { sceneGLB } = _unit31;
-const { activeActor, encodeDocument, decodeDocument } = _unit33;
+const { sceneGLB } = _unit72;
+const { activeActor, encodeDocument, decodeDocument } = _unit74;
 
 // The lowest foot in a pose defines floor height before the user offsets the actor.
 function floorOrigin(model) {
@@ -5648,13 +7466,111 @@ function createSession(stock = {}) {
 
 return { floorOrigin, placement, createSession };
 })();
+// src/equipment/selection.js
+const _unit76 = (() => {
+const { equipmentEntries } = _unit64;
+
+// Reference selection uses the same stable entry keys shown in the wardrobe.
+function wornEntries(actors) {
+  const found=new Map();
+  for(const actor of actors) {
+    for(const entry of equipmentEntries) {
+      if(!entry.empty && entry.slot!=='prop' && actor.state.kit[entry.slot]===entry.key){
+        if(!found.has(entry.id)){
+          const st=actor.state,c=st.kit;
+          const parameters={upper:{color:st.suit,trim:c.trim},lower:{color:c.pants,trim:c.trim},head:{color:st.suit},mask:{color:st.color,fitPercent:[st.fitX,st.fitY,st.fitZ],showStrap:st.showStrap},air:{showHose:st.showHose,side:st.side},pack:{sizePercent:st.packSize,tank:st.tank},hands:{color:c.rubber},feet:{color:c.rubber}}[entry.slot];
+          found.set(entry.id,{...entry,actorId:actor.id,parameters});
+        }
+      }
+    }
+    for(const item of actor.state.extras.filter(o=>o.visible)) {
+      const builtIn=equipmentEntries.find(e=>e.slot==='prop'&&item.label===e.label+'.glb');
+      const id=item.gearId?item.gearId+'@'+item.gearRevision:builtIn?.id||'attachment.'+item.asset;
+      if(!found.has(id))found.set(id,{...(builtIn||{id,slot:'prop',label:item.label,source:{type:'embedded',asset:item.asset},anchors:[item.anchor],revision:item.gearRevision}),
+        actorId:actor.id,instance:item.id,parameters:{scale:item.scale,stretch:item.stretch,anchor:item.anchor}});
+    }
+  }
+  return [...found.values()];
+}
+function under(n,root){for(let p=n;p;p=p.up)if(p.name===root)return true;return false}
+function entryPart(entry,n,key) {
+  if(n.measure||n.name==='FIT_ONLY')return false;
+  if(entry.instance)return under(n,entry.instance);
+  const s=entry.selection;
+  if(!s)return false;
+  if(s.root){
+    if(entry.slot==='air'&&entry.key==='ldv'&&n.name==='LP_HOSE')return true;
+    if(entry.slot==='air'&&['sas','full'].includes(entry.key)&&n.name==='Flex_Primary')return true;
+    return under(n,s.root)&&!(s.excludeRoots||[]).some(r=>under(n,r));
+  }
+  if(!(s.prefixes||[]).some(p=>p.endsWith('_')?n.name.startsWith(p):n.name===p))return false;
+  if(s.materials&&!s.materials.includes(key))return false;
+  if(s.exclude?.includes(key))return false;
+  if(s.kneeMat&&n.name.startsWith('Knee_')&&key!==s.kneeMat)return false;
+  return true;
+}
+function isolatedEntry(layer,entry){
+  // Keep parent transforms, copy only matching mesh data; do not mutate live geometry.
+  const nodes=[];
+  for(const n of layer.model.nodes){
+    const data=Object.fromEntries(Object.entries(n.data).filter(([key])=>entryPart(entry,n,key)));
+    if(Object.keys(data).length)nodes.push({...n,data});
+  }
+  return {...layer,model:{...layer.model,nodes}};
+}
+function equipmentList(actors){
+  return {format:'fit-equipment-list',version:1,entries:wornEntries(actors).map(({selection,empty,...entry})=>entry)};
+}
+
+return { wornEntries, entryPart, isolatedEntry, equipmentList };
+})();
+// src/equipment/export-entry.js
+const _unit77 = (() => {
+const { at, compose, world, xf } = _unit0;
+const { normals } = _unit5;
+const { createWriter } = _unit1;
+const { need } = _unit6;
+const { isolatedEntry } = _unit76;
+
+// Snapshot the fitted piece without its actor hierarchy. Local millimetres,
+// +Y up, +Z front. The reference origin is the geometry bounds center.
+function entryGLB(layer,entry){
+  const isolated=isolatedEntry(layer,entry);
+  const low=[Infinity,Infinity,Infinity],high=[-Infinity,-Infinity,-Infinity];
+  const data={};
+  for(const n of isolated.model.nodes){
+    const t=compose(layer.transform,world(n));
+    for(const [key,a] of Object.entries(n.data)){
+      const d=data[key]??={v:[],i:[],w:[]},start=d.v.length/3;
+      for(let i=0;i<a.v.length;i+=3){
+        const p=at(t,a.v.subarray(i,i+3));
+        d.v.push(...p);
+        for(let j=0;j<3;j++){low[j]=Math.min(low[j],p[j]);high[j]=Math.max(high[j],p[j])}
+      }
+      for(const i of a.i)d.i.push(start+i);
+    }
+  }
+  need(low.every(Number.isFinite),'无可独立几何');
+  const center=low.map((v,i)=>(v+high[i])/2);
+  for(const d of Object.values(data)){
+    d.v=d.v.map((v,i)=>v-center[i%3]);
+    normals(d);
+  }
+  const ctx={nodes:[{name:entry.id,t:xf(),up:null,data,meta:{}}],mats:layer.model.mats,model:{},rig:{}};
+  return createWriter(ctx).glb(false);
+}
+
+return { entryGLB };
+})();
 // src/editor/reference.js
-const _unit35 = (() => {
+const _unit78 = (() => {
+const { entryGLB } = _unit77;
+const { equipmentList, isolatedEntry, wornEntries } = _unit76;
 const { createRenderer } = _unit4;
-const { activeActor } = _unit33;
-const { wearLook } = _unit24;
+const { activeActor } = _unit74;
+const { wearLook } = _unit65;
 const { at, compose, world } = _unit0;
-const { $, on, saveBlob } = _unit3;
+const { $, on, saveBlob, fillList } = _unit3;
 
 const views=[['正面',0],['侧面',Math.PI/2],['背面',Math.PI]];
 function frameBounds(layers, filter=()=>true, ratio=.7) {
@@ -5670,7 +7586,7 @@ function frameBounds(layers, filter=()=>true, ratio=.7) {
   if(!low.every(Number.isFinite))throw Error('没有可导出的几何');
   const target=low.map((v,i)=>(v+high[i])/2);
   const [x,y,z]=high.map((v,i)=>v-low[i]);
-  return {target,span:Math.max(10,y,Math.hypot(x,z)/ratio)*1.18};
+  return {target,span:Math.max(10,y,Math.hypot(x,z)/ratio)*1.18,dimensions:[x,y,z]};
 }
 function canvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
 function png(c,name){c.toBlob(b=>{if(b)saveBlob(b,name+'.png','image/png')},'image/png')}
@@ -5680,9 +7596,9 @@ function text(ctx,label,x,y,size=26,color='#334155'){
 }
 function createReferenceExports(app) {
   function run(task){
-    const render=createRenderer(p=>!p.n.measure&&p.n.name!=='FIT_ONLY',canvas(1,1));
-    try{task(render)}catch(e){app.tools.note(e.message||'参考图导出失败')}
-    finally{render.dispose()}
+    let render;
+    try{render=createRenderer(p=>!p.n.measure&&p.n.name!=='FIT_ONLY',canvas(1,1));task(render)}catch(e){app.tools.note(e.message||'参考图导出失败')}
+    finally{render?.dispose()}
   }
   const current=()=>activeActor(app.doc);
   const safe=s=>String(s).replace(/[^\w.\u4e00-\u9fff-]/g,'_');
@@ -5731,20 +7647,80 @@ function createReferenceExports(app) {
     text(ctx,(s.sex==='F'?'女':'男')+'  |  身高 '+s.height+' cm  |  体重 '+s.weight+' kg  |  肩宽 '+s.shoulders+' cm',40,104,27);
     text(ctx,'胸 / 腰 / 臀 '+s.bust+' / '+s.waistCm+' / '+s.hips+' cm  |  颈长修正 '+s.shape.neckDelta+' mm',40,140,25);
     text(ctx,'基础体型（训练服） · 全部视图同一比例',40,190,26);
+    const scale=h/frame.span*500,rx=c.width-40-scale;
+    ctx.fillStyle='#334155';ctx.fillRect(rx,168,scale,4);ctx.fillRect(rx,162,3,16);ctx.fillRect(rx+scale-3,162,3,16);
+    text(ctx,'500 mm',rx,155,21);
     ctx.drawImage(bare,40,205);
     text(ctx,'当前穿搭',40,245+bare.height,26);
     ctx.drawImage(kit,40,260+bare.height);
     png(c,safe(actor.name)+'_人物卡');
   }));
-  return {run,triptych};
+  function gearActors(){return $('gearAll').checked?app.doc.actors:[current()]}
+  function syncGear(){
+    const old=$('gearItemPick').value;
+    const entries=wornEntries(gearActors());
+    fillList('gearItemPick',Object.fromEntries(entries.map(e=>[e.id,e.label])),entries.some(e=>e.id===old)?old:entries[0]?.id||'');
+  }
+  $('gearAll').onchange=syncGear;
+  function gearPage(render,entries){
+    if(!entries.length)throw Error('没有可导出的装备');
+    const w=320,h=250,row=h+50;
+    const c=canvas(w*4+32,90+row*entries.length),ctx=c.getContext('2d');
+    ctx.fillStyle='#edf2f7';ctx.fillRect(0,0,c.width,c.height);
+    text(ctx,'装备图鉴 / '+app.doc.title,16,50,32);
+    const labels=['立体','正面','侧面','背面'];
+    const cache=new Map(),dimensions=new Map();
+    for(const [i,entry] of entries.entries()){
+      const y=72+row*i;
+      text(ctx,entry.label+'  ·  '+(entry.category||entry.slot),16,y+28,25);
+      if(!cache.has(entry.actorId))cache.set(entry.actorId,app.session.referenceLayer(app.doc.actors.find(a=>a.id===entry.actorId)));
+      const layer=isolatedEntry(cache.get(entry.actorId),entry);
+      let frame;
+      try{frame=frameBounds([layer],()=>true,w/h)}catch(e){text(ctx,'无可独立几何（当前配置）',16,y+100,22);continue}
+      const dims=frame.dimensions.map(Math.round);
+      dimensions.set(entry.id,dims);
+      text(ctx,dims.join(' × ')+' mm',w*2,y+28,21);
+      render.upload([layer]);
+      for(const [j,[yaw,pitch]] of [[.65,.25],[0,0],[Math.PI/2,0],[Math.PI,0]].entries()){
+        render.setCamera(yaw,pitch,frame.span,frame.target);
+        if(j===0)render.viewState.oblique=[0,0,1/(frame.span*4)];
+        render.draw(w,h,{clean:true});
+        ctx.drawImage(render.cv,16+w*j,y+40);
+        text(ctx,labels[j],24+w*j,y+64,19);
+      }
+    }
+    return {canvas:c,dimensions};
+  }
+  on('gearList',()=>run(render=>{
+    const result=gearPage(render,wornEntries(gearActors()));
+    png(result.canvas,safe(app.doc.title)+'_装备图鉴');
+    const list=equipmentList(gearActors());
+    for(const entry of list.entries)entry.dimensionsMm=result.dimensions.get(entry.id)||null;
+    saveBlob(JSON.stringify(list,null,2),safe(app.doc.title)+'_装备清单.json','application/json');
+  }));
+  on('gearSingle',()=>run(render=>{
+    const entry=wornEntries(gearActors()).find(e=>e.id===$('gearItemPick').value);
+    if(!entry)throw Error('请选择装备');
+    png(gearPage(render,[entry]).canvas,safe(entry.label)+'_装备图');
+  }));
+  on('gearGLB',()=>{
+    try{
+      const entry=wornEntries(gearActors()).find(e=>e.id===$('gearItemPick').value);
+      if(!entry)throw Error('请选择装备');
+      const actor=app.doc.actors.find(a=>a.id===entry.actorId);
+      saveBlob(entryGLB(app.session.referenceLayer(actor),entry),safe(entry.label)+'_Reference.glb','model/gltf-binary');
+    }catch(e){app.tools.note(e.message)}
+  });
+  return {run,triptych,syncGear};
+
 }
 
 return { frameBounds, createReferenceExports };
 })();
 // src/editor/composition.js
-const _unit36 = (() => {
+const _unit79 = (() => {
 const { $, on, fillList } = _unit3;
-const { appendCamera, cameraOf, defaultGround, groundOf } = _unit32;
+const { appendCamera, cameraOf, defaultGround, groundOf } = _unit73;
 
 function createComposition(app) {
   const groundFields=['visible','width','depth','x','y','z','rotation','color','roughness','metalness','grid','spacing','minor','major'];
@@ -5800,10 +7776,10 @@ function createComposition(app) {
 return { createComposition };
 })();
 // src/editor/tools.js
-const _unit37 = (() => {
+const _unit80 = (() => {
 const { $ } = _unit3;
 const { at, clamp, world } = _unit0;
-const { equipmentPresent, wardrobe } = _unit24;
+const { equipmentPresent, wardrobe } = _unit65;
 
 function createTools(app) {
   let noticeTimer;
@@ -5939,9 +7915,9 @@ function createTools(app) {
 return { createTools };
 })();
 // src/editor/history.js
-const _unit38 = (() => {
+const _unit81 = (() => {
 const { on } = _unit3;
-const { startStudio } = _unit24;
+const { startStudio } = _unit65;
 
 function createHistory(app) {
   let historyList = [],
@@ -5990,10 +7966,10 @@ function createHistory(app) {
 return { createHistory };
 })();
 // src/editor/camera.js
-const _unit39 = (() => {
+const _unit82 = (() => {
 const { $, all, on } = _unit3;
 const { I, O, PI, abs, add, at, clamp, cos, cross, dot, hypot, max, min, mix, mul, round, sin, sub, world } = _unit0;
-const { wardrobe } = _unit24;
+const { wardrobe } = _unit65;
 
 function createCamera(app) {
   let drag = null,
@@ -6207,10 +8183,10 @@ function createCamera(app) {
 return { createCamera };
 })();
 // src/editor/equipment.js
-const _unit40 = (() => {
+const _unit83 = (() => {
 const { $, all, on } = _unit3;
 const { O, at, max, world } = _unit0;
-const { legacyKit } = _unit24;
+const { legacyKit } = _unit65;
 const { chinLimits, initialChin } = _unit13;
 
 function createGear(app) {
@@ -6378,10 +8354,10 @@ function createGear(app) {
 return { createGear };
 })();
 // src/editor/layout.js
-const _unit41 = (() => {
+const _unit84 = (() => {
 const { $, all, fillList } = _unit3;
 const { jointNames, preset } = _unit16;
-const { legacyKit } = _unit24;
+const { legacyKit } = _unit65;
 
 function createLayout(app) {
   function refresh() {
@@ -6517,7 +8493,7 @@ function createLayout(app) {
 return { createLayout };
 })();
 // src/editor/measurements.js
-const _unit42 = (() => {
+const _unit85 = (() => {
 const { $, all, on } = _unit3;
 const { autoFigure, bounds, editFigure, fineShape, linkFigure, linkedKeys, measureList, measurements, shapeDefaults } = _unit12;
 const { hairBase } = _unit13;
@@ -6735,7 +8711,7 @@ function createFigurePanel(app) {
 return { createFigurePanel };
 })();
 // src/editor/hair.js
-const _unit43 = (() => {
+const _unit86 = (() => {
 const { $, fillList, on } = _unit3;
 const { cuts, hairBase, hairLimits } = _unit13;
 const { O } = _unit0;
@@ -6848,8 +8824,8 @@ function createHairPanel(app) {
 return { createHairPanel };
 })();
 // src/editor/poses.js
-const _unit44 = (() => {
-const { legacyKit } = _unit24;
+const _unit87 = (() => {
+const { legacyKit } = _unit65;
 const { $, all, on } = _unit3;
 
 function createPosePanel(app) {
@@ -6901,14 +8877,48 @@ function createPosePanel(app) {
 
 return { createPosePanel };
 })();
+// src/equipment/package.js
+const _unit88 = (() => {
+const { assetOf, need } = _unit6;
+
+const GEAR_FORMAT='fitgear';
+const vec=(v,lo,hi)=>Array.isArray(v)&&v.length===3&&v.every(x=>Number.isFinite(x)&&x>=lo&&x<=hi);
+function gearManifest(input,anchors){
+  need(input?.format===GEAR_FORMAT&&input.version===1,'装备文件需要 fitgear v1');
+  need(typeof input.id==='string'&&/^[a-z][a-z0-9_.-]{2,79}$/.test(input.id),'装备 ID 无效');
+  need(typeof input.label==='string'&&input.label.trim()&&input.label.length<=80,'装备名称无效');
+  need(Number.isInteger(input.revision)&&input.revision>0,'装备修订号无效');
+  need(input.units==='m'&&input.axis==='Y-up,+Z-front','GLB 必须以米为单位，Y 上，+Z 前');
+  need(Object.hasOwn(anchors,input.anchor),'未知装备挂点');
+  const file=input.model?.file;
+  need(typeof file==='string'&&/^[a-zA-Z0-9_.-]+\.glb$/i.test(file)&&!file.startsWith('.'),'装备模型必须是本地 GLB 文件名');
+  const offset=input.offsetMm??[0,0,0],rotation=input.rotationDeg??[0,0,0],scale=input.scalePercent??100;
+  need(vec(offset,-1200,1200)&&vec(rotation,-180,180)&&Number.isFinite(scale)&&scale>=1&&scale<=400,'装备挂载参数无效');
+  if(input.dimensionsMm!=null)need(vec(input.dimensionsMm,0,20000)&&Math.max(...input.dimensionsMm)>0,'装备尺寸无效');
+  return {id:input.id,label:input.label.trim(),revision:input.revision,anchor:input.anchor,file,offset:[...offset],rotation:[...rotation],scale,dimensions:input.dimensionsMm??null};
+}
+function gearMesh(manifest,buffer){
+  need(buffer.byteLength>=20&&new DataView(buffer).getUint32(0,true)===0x46546c67,'装备文件必须使用 GLB 2.0');
+  const mesh=assetOf(buffer,manifest.label+'.glb');
+  if(manifest.dimensions)for(let i=0;i<3;i++){
+    need(Math.abs(mesh.dims[i]-manifest.dimensions[i])<=Math.max(2,manifest.dimensions[i]*.1),'GLB 实际尺寸与装备文件不符');
+  }
+  return mesh;
+}
+
+return { GEAR_FORMAT, gearManifest, gearMesh };
+})();
 // src/editor/attachments.js
-const _unit45 = (() => {
+const _unit89 = (() => {
+const { prop_lamp } = _unit60;
+const { prop_watch } = _unit61;
+const { gearManifest, gearMesh } = _unit88;
 const { verifyProps, MAX_ASSET_BYTES } = _unit7;
-const { props } = _unit28;
+const { props } = _unit69;
 const { $, all, fillList, on } = _unit3;
 const { O, add, at, clamp, max, min, world } = _unit0;
 const { assetOf, need } = _unit6;
-const { legacyKit } = _unit24;
+const { legacyKit } = _unit65;
 
 function createExtras(app) {
   const samples = app.engine.samples.examples();
@@ -7015,8 +9025,8 @@ function createExtras(app) {
       app.tools.note(e.message);
     }
   }
-  on('sample', () => installSample('Brow', '头灯.glb'));
-  on('watch', () => installSample('Wrist_L', '腕表.glb'));
+  on('sample', () => installSample(prop_lamp.anchors[0], prop_lamp.label+'.glb'));
+  on('watch', () => installSample(prop_watch.anchors[0], prop_watch.label+'.glb'));
   for(const prop of props){
     const b=document.createElement('button');
     b.textContent='＋ '+prop.label;
@@ -7042,7 +9052,23 @@ function createExtras(app) {
       n = 0;
     app.history.record();
     let err = '';
-    for (let f of files) try {
+    const consumed=new Set();
+    // Packages are local data: a manifest and the exact GLB selected together.
+    for (let f of files.filter(f=>f.name.toLowerCase().endsWith('.fitgear.json'))) try {
+      need(f.size<=65536,'装备说明文件超过 64 KB');
+      const manifest=gearManifest(JSON.parse(await f.text()),app.engine.anchors.anchors);
+      const matches=files.filter(x=>x.name===manifest.file);
+      need(matches.length===1,'请选择装备说明和同名 GLB 模型');
+      const modelFile=matches[0];consumed.add(modelFile);
+      need(modelFile.size<=24000000,'文件超过 24 MB');
+      const o=installMesh(gearMesh(manifest,await modelFile.arrayBuffer()),manifest.anchor);
+      o.center=false;o.scale=manifest.scale;
+      o.gearId=manifest.id;o.gearRevision=manifest.revision;
+      app.state.offsets[o.id]=manifest.offset;
+      app.state.angles[o.id]=manifest.rotation;
+      n++;
+    } catch(e) {err=f.name+' · '+e.message;break}
+    if(!err)for (let f of files.filter(f=>!consumed.has(f)&&!f.name.toLowerCase().endsWith('.fitgear.json'))) try {
       need(f.size <= 24000000, '文件超过 24 MB');
       let mesh = assetOf(await f.arrayBuffer(), f.name);
       installMesh(mesh, anchor);
@@ -7142,8 +9168,8 @@ function createExtras(app) {
 return { createExtras };
 })();
 // src/editor/wardrobe.js
-const _unit46 = (() => {
-const { legacyKit, looks, wardrobe, wearLook, wearPiece } = _unit24;
+const _unit90 = (() => {
+const { legacyKit, looks, wardrobe, wearLook, wearPiece } = _unit65;
 const { $, on, uiButton } = _unit3;
 
 function createCloset(app) {
@@ -7280,7 +9306,7 @@ function createCloset(app) {
 return { createCloset };
 })();
 // src/editor/shelf.js
-const _unit47 = (() => {
+const _unit91 = (() => {
 const { $, on, saveBlob, uiButton } = _unit3;
 const { defaults } = _unit13;
 const { assetOf, b64, need } = _unit6;
@@ -7520,8 +9546,8 @@ function createShelf(app) {
 return { createShelf };
 })();
 // src/editor/files.js
-const _unit48 = (() => {
-const { cameraOf } = _unit32;
+const _unit92 = (() => {
+const { cameraOf } = _unit73;
 const { MAX_FILE_BYTES } = _unit7;
 const { $, on, saveBlob } = _unit3;
 const { max, min, round } = _unit0;
@@ -7626,21 +9652,21 @@ function createSaves(app) {
 return { createSaves };
 })();
 // src/editor/panels.js
-const _unit49 = (() => {
-const { createReferenceExports } = _unit35;
-const { createComposition } = _unit36;
-const { createTools } = _unit37;
-const { createHistory } = _unit38;
-const { createCamera } = _unit39;
-const { createGear } = _unit40;
-const { createLayout } = _unit41;
-const { createFigurePanel } = _unit42;
-const { createHairPanel } = _unit43;
-const { createPosePanel } = _unit44;
-const { createExtras } = _unit45;
-const { createCloset } = _unit46;
-const { createShelf } = _unit47;
-const { createSaves } = _unit48;
+const _unit93 = (() => {
+const { createReferenceExports } = _unit78;
+const { createComposition } = _unit79;
+const { createTools } = _unit80;
+const { createHistory } = _unit81;
+const { createCamera } = _unit82;
+const { createGear } = _unit83;
+const { createLayout } = _unit84;
+const { createFigurePanel } = _unit85;
+const { createHairPanel } = _unit86;
+const { createPosePanel } = _unit87;
+const { createExtras } = _unit89;
+const { createCloset } = _unit90;
+const { createShelf } = _unit91;
+const { createSaves } = _unit92;
 
 function installPanels(app) {
   app.tools = createTools(app);
@@ -7662,10 +9688,10 @@ function installPanels(app) {
 return { installPanels };
 })();
 // src/editor/cast.js
-const _unit50 = (() => {
+const _unit94 = (() => {
 const { $, all, on, fillList } = _unit3;
-const { activeActor, addActor, arrangeLine, removeActive, ACTOR_LIMIT } = _unit33;
-const { placement } = _unit34;
+const { activeActor, addActor, arrangeLine, removeActive, ACTOR_LIMIT } = _unit74;
+const { placement } = _unit75;
 
 function createCast(app) {
   const current = () => activeActor(app.doc);
@@ -7759,6 +9785,7 @@ function createCast(app) {
     $('addQuick').disabled=app.doc.actors.length>=ACTOR_LIMIT;
     $('sceneShortcut').textContent=scene?'编辑此人':'多人同框';
     app.composition.sync();
+    app.references.syncGear();
     if(!scene)return;
     $('projectTitle').value=app.doc.title;
     $('actorName').value=current().name;
@@ -7803,7 +9830,7 @@ function createCast(app) {
 return { createCast };
 })();
 // src/extensions/local-pack.js
-const _unit51 = (() => {
+const _unit95 = (() => {
 // The offline bundle carries the model bytes, covers and built-in projects as JSON.
 function readLocalPack() {
   const raw = document.getElementById('localPack')?.textContent;
@@ -7813,14 +9840,14 @@ function readLocalPack() {
 return { readLocalPack };
 })();
 // src/main.js
-const _unit52 = (() => {
+const _unit96 = (() => {
 const { groundLayer } = _unit2;
 const { createRenderer } = _unit4;
-const { createSession } = _unit34;
-const { newProject, activeActor } = _unit33;
-const { installPanels } = _unit49;
-const { createCast } = _unit50;
-const { readLocalPack } = _unit51;
+const { createSession } = _unit75;
+const { newProject, activeActor } = _unit74;
+const { installPanels } = _unit93;
+const { createCast } = _unit94;
+const { readLocalPack } = _unit95;
 
 // This is the composition root. Scene state, imported assets and render buffers
 // have different lifetimes. Only the document and explicit view options persist.
