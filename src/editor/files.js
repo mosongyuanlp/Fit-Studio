@@ -40,6 +40,26 @@ function createSaves(app) {
       app.tools.note(e.message || '保存失败');
     }
   });
+  function openProject(data, remember=true) {
+    const saved = app.session.load(data);
+    if (remember) app.history.record();
+    app.doc = saved.doc;
+    app.scope = saved.scope;
+    app.tab = saved.group ? 'scene' : app.state.extras.length ? 'addons' : 'library';
+    app.focus = saved.group ? 'scene' : 'full';
+    app.selected = app.tools.attachment() || (app.tools.packOnly() ? 'BACK_SCBA' : 'HEAD_PM');
+    app.editing = app.hDrag = app.eDrag = false;
+    app.pieceId = '';
+    app.profileView = false;
+    app.camera.rebuild();
+    app.camera.frame(app.focus, 'iso');
+    if (saved.camera) {
+      delete app.renderer.viewState.oblique;
+      Object.assign(app.renderer.viewState, saved.camera);
+      app.camera.repaint();
+    }
+    app.tools.note(saved.legacy ? '已载入旧项目，保留原始颈长' : '已恢复 ' + app.doc.actors.length + ' 个角色和项目视角');
+  }
   on('load', () => $('file').click());
   $('file').onchange = async e => {
     let f = e.target.files[0];
@@ -47,24 +67,7 @@ function createSaves(app) {
     e.target.value = '';
     try {
       need(f.size <= MAX_FILE_BYTES, '项目文件过大');
-      const saved = app.session.load(JSON.parse(await f.text()));
-      app.history.record();
-      app.doc = saved.doc;
-      app.scope = saved.scope;
-      app.tab = saved.group ? 'scene' : app.state.extras.length ? 'addons' : 'library';
-      app.focus = saved.group ? 'scene' : 'full';
-      app.selected = app.tools.attachment() || (app.tools.packOnly() ? 'BACK_SCBA' : 'HEAD_PM');
-      app.editing = app.hDrag = app.eDrag = false;
-      app.pieceId = '';
-      app.profileView = false;
-      app.camera.rebuild();
-      app.camera.frame(app.focus, 'iso');
-      if (saved.camera) {
-        delete app.renderer.viewState.oblique;
-        Object.assign(app.renderer.viewState, saved.camera);
-        app.camera.repaint();
-      }
-      app.tools.note(saved.legacy ? '已载入旧项目，保留原始颈长' : '已恢复 ' + app.doc.actors.length + ' 个角色和项目视角');
+      openProject(JSON.parse(await f.text()));
     } catch (err) {
       app.tools.note('载入失败 · ' + String(err.message).slice(0, 72));
     }
@@ -79,7 +82,7 @@ function createSaves(app) {
     }, 80);
   });
   return {
-    validExport
+    openProject, validExport
   };
 }
 

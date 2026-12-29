@@ -35,7 +35,7 @@ pivot  = -80 * headK + delta
 
 ## 5　装备、挂件与软管
 
-`equipment/catalog.js` 定义八个槽与组合，`syncMode` 协调旧版模式。`geometry/assemble.js` 建立 `HEAD_PM` 和 `BACK_SCBA`。`equipment/respirator.js` 生成镜片、格栅、排气阀、接口和头带。`equipment/scba.js` 负责背架与供气部件。`equipment/dive.js` 优先读可选个人网格，缺失时使用程序化替代。
+`equipment/catalog.js` 定义八个槽与组合，`syncMode` 协调旧版模式。`geometry/assemble.js` 建立 `HEAD_PM` 和 `BACK_SCBA`。`equipment/respirator.js` 生成镜片、格栅、排气阀、接口和头带。`equipment/scba.js` 负责背架与供气部件。`equipment/dive.js` 在完整版中使用仓库的 SAS 和 Sakura 原始网格，在显式选择核心版时使用程序化替代。
 
 软管按端点和控制点生成曲线，实时改动在模型重建时生效。导出后离开编辑器，程序化解算不会跟着运行。头发分区和挂件靠挂点、局部偏移及旋转手调。物体相撞时不会自动弹开。
 

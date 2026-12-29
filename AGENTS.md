@@ -5,15 +5,15 @@
 ## 开始之前
 
 - 依次读 README、`docs/HANDOFF.md`、`docs/PROGRESS.md`，改格式时再读 `docs/FORMAT.md`。检查工作区和已有用户修改。
-- 在含 `package.json` 的目录运行 `node scripts/check.mjs`。不用依赖个人素材。没有可用浏览器时明确标注实机项待检。
-- 修改源文件。`dist`、手册 HTML 和 ZIP 是构建产物。不要在成品中直接改脚本。
+- 在含 `package.json` 的目录运行 `node scripts/check.mjs`。完整构建从 `assets` 读取内置原始模型和封面。没有可用浏览器时明确标注实机项待检。
+- 修改源文件。根目录的编辑器、手册和自检页是成品，用 `node scripts/check.mjs --refresh` 同步。提交前执行 `node scripts/check.mjs --verify`。直接维护 `Start_Here.html`。
 
 ## 开发中
 
 - 原生 ESM，保持单行具名导入与导出。使用现有 `createSession` 和每角色 `createEngine`。禁止把角色缓存提到全局。
 - 角色参数使用明确单位，项目和内部几何使用毫米。GLB 使用米。保留 V4 默认颈长 0，与新建角色默认 −12 分开。
 - 状态变化要支持撤销、另存和重开。改存档先写兼容测试。挂件优先走注册表。独立场景物件不依赖人物骨骼。
-- 本地数据默认留在本机。不要提交个人素材、密钥和用户项目。项目仓库为 `mosongyuanlp/Fit-Studio`。保留 MIT 许可和版权声明，发布改动遵循所有者当次授权。
+- 本地数据默认留在本机。仓库内置 GLB、封面、渲染和示例按 MIT 随源码分发。不要提交用户私有收藏、密钥和无关存档。项目仓库为 `mosongyuanlp/Fit-Studio`。保留 MIT 许可和版权声明，发布改动遵循所有者当次授权。
 
 ## 完成之前
 

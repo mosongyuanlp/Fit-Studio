@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadUI } from './harness.mjs';
-const file = process.env.STUDIO_HTML || 'dist/FitStudio_V5_Core.html';
+const file = process.env.STUDIO_HTML || 'dist/FitStudio_V5.html';
 
 test('offline UI · neck, history, independent characters, positions and save', () => {
   const {app, $, click, downloads}=loadUI(file);

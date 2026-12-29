@@ -9,12 +9,12 @@ const version=JSON.parse(read('package.json')).version;
 const groups=[
   ['开始使用',['README.md','docs/USER_GUIDE.md','docs/SUMMARY.md']],
   ['接手项目',['docs/HANDOFF.md','docs/PROGRESS.md','docs/DEVELOPMENT.md','docs/EXTENDING.md']],
-  ['技术资料',['docs/ARCHITECTURE.md','docs/IMPLEMENTATION.md','docs/FORMAT.md','docs/TESTING.md']],
+  ['技术资料',['assets/README.md','docs/ARCHITECTURE.md','docs/IMPLEMENTATION.md','docs/FORMAT.md','docs/TESTING.md']],
   ['后续计划',['docs/ROADMAP.md','docs/AI.md','docs/RELEASE.md']],
   ['协作记录',['AGENTS.md','CONTRIBUTING.md','CHANGELOG.md','LICENSE']]
 ];
 const files=groups.flatMap(g=>g[1]);
-const id=f=>f.split('/').pop().split('.')[0].toLowerCase();
+const id=f=>f==='assets/README.md'?'assets':f.split('/').pop().split('.')[0].toLowerCase();
 if(new Set(files.map(id)).size!==files.length)throw Error('Duplicate handbook slug');
 for(const rel of ['','docs/'])for(const f of fs.readdirSync(path.join(root,rel))){
   if(f.endsWith('.md') && !files.includes(rel+f))throw Error('Add to manual index: '+rel+f);
@@ -31,12 +31,18 @@ function compile(file) {
   const inline=s=>esc(s).replace(/`([^`]+)`/g,'<code>$1</code>')
     .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
     .replace(/\[([^\]]+)\]\(([^)]+)\)/g,(_,label,href)=>{
-      const f=path.posix.join(path.posix.dirname(file),href);
+      const repo='https://github.com/mosongyuanlp/Fit-Studio/';
+      if (href===repo+'archive/refs/heads/main.zip') return '<a href="'+href+'">'+label+'</a>';
+      const f=path.posix.normalize(path.posix.join(path.posix.dirname(file),href));
+      // Keep the handbook portable in the root, dist/ and as a standalone copy.
+      if (file==='assets/README.md' && !files.includes(f) && /^(src|examples|assets)\/[a-zA-Z0-9_.\/-]+$/.test(f)
+          && !f.includes('..') && fs.existsSync(path.join(root,f))) return '<code>'+label+' · '+f+'</code>';
       if(!files.includes(f))throw Error('Broken link in '+file+': '+href);
       return '<a href="#'+id(f)+'">'+label+'</a>';
     });
   while(i<lines.length){
     const line=lines[i++];if(!line.trim())continue;
+    if(file==='README.md' && line.startsWith('!['))continue;
     if(line.startsWith('```')){
       const lang=esc(line.slice(3)),code=[];
       while(i<lines.length && lines[i]!=='```')code.push(lines[i++]);

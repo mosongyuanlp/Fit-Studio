@@ -1,27 +1,37 @@
 # Fit Studio · 3D 创意参考台
 
-**V5 · 5.0.0-alpha.1　｜　第一阶段可运行版本　｜　2026-12-29**
+**V5 · 5.0.0-alpha.2　｜　完整离线版　｜　2026-12-29**
 
 在本地摆放人物、装备与姿势，观察遮挡、接头、头发、软管、站位和视线，再把 PNG 或 GLB 用作画面创作、AI 生图或精细建模的空间参考。支持 1–4 名角色。无需账号，编辑器不调用外部 AI。
 
-## 从 GitHub 开始
+## 下载即用
 
-需要 Node.js 20 或更高版本和支持 WebGL 2 的浏览器。无需安装 npm 依赖。可在 GitHub 选择 **Code → Download ZIP** 并解压，或执行下面的命令。
+[下载 Fit Studio V5 完整 ZIP](https://github.com/mosongyuanlp/Fit-Studio/archive/refs/heads/main.zip)
+
+1. 将整个 ZIP 解压到本机。用 Chrome 或 Edge 打开根目录的 `Start_Here.html`。
+2. 点「打开双人示例」，立即调整两位角色的体型、装备、姿势和站位。点「三人颈长示例」可对照 V4 原长和 V5 默认值。
+3. 要从一个新人物开始，直接打开 `FitStudio_V5.html`。这个文件可以单独复制，已内嵌完整模型、封面和场景，无需 Node.js、服务器、账号或网络。浏览器需要支持 WebGL 2。
+
+![双人示例导出的潜水员和空气呼吸器使用者，Blender 渲染](assets/previews/stage_pair.png)
+
+## 模型与示例
+
+- `assets/models/SAS.glb` 和 `assets/models/Sakura.glb` 是原始调节器套件及单窗面镜，可独立打开。
+- `examples/Two_Characters.glb` 内有两套独立骨骼，适合导入 Blender。需要继续调体型或更换装备时，打开工作台并载入同名的 `.fit.json`。
+- [内置素材清单](assets/README.md) 说明了八张穿搭封面、人物、发型、衣物、Promask、SCBA 和其他装备的源文件位置。另附 23 份旧版预设。
+- 双击 `FitStudio_V5_Manual.html` 阅读中文手册。画布显示异常时可先打开 `Browser_Check.html`。
+
+## 继续开发
+
+准备 Node.js 20 或以上版本。无需安装 npm 依赖。可克隆仓库或在已解压的项目根目录运行检查。
 
 ```sh
 git clone https://github.com/mosongyuanlp/Fit-Studio.git
 cd Fit-Studio
-node scripts/check.mjs
+node scripts/check.mjs --verify
 ```
 
-如果已经解压 ZIP，直接在含 `package.json` 的目录运行 `node scripts/check.mjs`。Windows 也可双击 `Build.cmd`。
-
-- **打开工作台**　看到 `All checks passed.` 后，用 Chrome 或 Edge 打开 `dist/FitStudio_V5_Core.html`。点击「载入项目」，选择 `examples/Two_Characters.fit.json`。
-- **检查画面**　打开 `dist/Browser_Check.html`，检查 WebGL、双人画面和项目重载。
-- **查阅手册**　打开 `dist/FitStudio_V5_Manual.html`，可搜索、复制命令和打印。
-- **接续开发**　先读 [开发交接](docs/HANDOFF.md) 和 [协作约定](AGENTS.md)。跟着 [腰包示例](docs/EXTENDING.md) 增加第一件装备。
-
-源码和公开构建不包含个人素材，潜水部件有程序化替代模型。已经持有个人素材包的用户可按 [开发指南](docs/DEVELOPMENT.md) 生成个人版。修改源码后要重新构建。
+改动源码后运行 `node scripts/check.mjs --refresh`，通过测试后同步根目录离线版。Windows 双击 `Build.cmd` 可只构建和测试 `dist`。先读 [开发交接](docs/HANDOFF.md) 和 [协作约定](AGENTS.md)，再按 [腰包示例](docs/EXTENDING.md) 增加装备。
 
 ## 第一次操作
 
@@ -47,4 +57,4 @@ node scripts/check.mjs
 
 人物与装备是创作用的参数化参考模型。体型、贴合和软管位置按几何规则估算，无穿模自动修正或安全认证。体型不能用于真实防护装备选型。当前没有联网 AI、图片转模型、独立布景、物理景深或深度图导出。
 
-项目源码和配套文档采用 [MIT 许可证](LICENSE)。分发时请保留版权声明和许可全文。品牌名称仅用于造型参考，用户导入的素材和未随仓库发布的个人模型由各自权利人管理。
+源码、内置模型、项目自带的封面、示例和文档均按 [MIT 许可证](LICENSE) 公开。分发时请保留版权声明和许可全文。产品名称用于说明造型，商标权属于各自权利人。用户自行导入的文件仍由其权利人管理。

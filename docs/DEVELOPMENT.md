@@ -2,14 +2,14 @@
 
 ## 先认准目录
 
-从 GitHub 克隆后进入 `Fit-Studio`，从 GitHub ZIP 解压得到的目录通常叫 `Fit-Studio-main`。个人开发包中的同一目录叫 `fit-studio`。认准含有 `package.json`、`src`、`web`、`tests` 和 `docs` 的文件夹。只有个人开发包才会有同级的 `private` 素材目录。下文命令默认在这个工程目录执行。使用 UTF-8 编辑，路径中含空格时给路径加双引号。
+从 GitHub 克隆后进入 `Fit-Studio`，直接下载的 ZIP 通常解压为 `Fit-Studio-main`。认准含 `package.json`、`src`、`assets`、`web`、`tests` 和 `docs` 的目录。下文命令都在这里执行。只使用工作台时，直接打开顶层 `FitStudio_V5.html`，下列工具只供开发使用。
 
 ## 零基础在 Windows 上开始
 
 1. 仅打开成品不需要工具。要改源代码，先准备 Node.js 20 或更高版本，推荐仍受支持的 22 或 24 LTS。开发包未附带 Node。提前装好后，断网也能工作。文本编辑器、PowerShell 即可，Git 和 Blender 可选。
 2. 打开上面的工程根目录，在文件资源管理器地址栏输入 `powershell` 并回车。检查 `node --version`。如果找不到 Node，安装后重新打开终端。
 3. 双击 `Build.cmd` 或运行下面的检查。这里没有依赖安装步骤。受 PowerShell 脚本策略影响时，直接执行 `node` 命令即可。
-4. 看到成功提示后用浏览器打开 `dist/FitStudio_V5_Core.html`。每次修改源代码都要重新构建并刷新对应 HTML。
+4. 看到成功提示后用浏览器打开 `dist/FitStudio_V5.html`。每次修改源代码都要重新构建并刷新对应 HTML。
 
 ```sh
 node --version
@@ -20,15 +20,17 @@ node scripts/check.mjs
 
 | 目的 | 命令 | 结果 |
 | --- | --- | --- |
-| 只生成核心运行版 | `node scripts/build.mjs` | dist/FitStudio_V5_Core.html |
-| 只生成个人版 | `node scripts/build.mjs --pack ../private/local.json` | dist/FitStudio_V5.html |
+| 构建默认完整版 | `node scripts/build.mjs` | dist/FitStudio_V5.html |
+| 仅生成简化核心版 | `node scripts/build.mjs --core` | dist/FitStudio_V5_Core.html |
+| 使用旧版自定义包 | `node scripts/build.mjs --pack ../private/local.json` | dist/FitStudio_V5_Custom.html |
 | 只重做手册 | `node scripts/manual.mjs` | dist/FitStudio_V5_Manual.html |
-| 全部核心检查 | `node scripts/check.mjs` | 构建、文档和顺序执行测试 |
-| 连个人版也验证 | `node scripts/check.mjs --pack ../private/local.json` | 核心检查后再测个人版 UI 逻辑 |
+| 构建、测试和迁移检查 | `node scripts/check.mjs` | dist 文件和测试结果 |
+| 同步发行成品 | `node scripts/check.mjs --refresh` | 更新根目录内的编辑器、手册和自检页 |
+| 验证源码与发行版 | `node scripts/check.mjs --verify` | 比较三个成品与重新构建的字节 |
 | 单测载入与保存 | `node --test tests/document.test.mjs` | 仅运行指定测试 |
 | 重建两份演示存档 | `node scripts/examples.mjs` | 覆盖 examples 下两份示例，先备份改动 |
 
-也可用 `npm run check`。每次用 Git 比较变动范围，不提交 `dist`。在个人开发包顶层运行 `rebuild.cmd` 会调用个人版检查。它把新成品放进 `fit-studio/dist`，不会覆盖顶层的已验证备份。
+也可用 `npm run check`、`npm run refresh` 和 `npm run verify`。用 Git 比较变动范围，保留三个已同步的根目录 HTML 并忽略 `dist`。`Start_Here.html` 直接引用示例、预览和成品，路径变动后需同步维护。
 
 ## 不用界面直接导出模型
 
@@ -37,11 +39,11 @@ node scripts/export.mjs examples/Two_Characters.fit.json dist/pair.glb
 node scripts/export.mjs examples/Two_Characters.fit.json dist/active.glb --active --static
 ```
 
-先构建一次以创建 `dist`。默认导出全部人物和骨骼。`--active` 只导出当前人物，不带场景位置。`--static` 忽略骨骼。可追加 `--pack ../private/local.json` 使用个人资产。脚本不覆盖已有文件，再次运行换一个输出名。
+先构建一次以创建 `dist`。默认导出全部人物和骨骼。`--active` 只导出当前人物，不带场景位置。`--static` 忽略骨骼。默认使用仓库两份原始网格，`--core` 使用简化模型，`--pack` 支持另选自定义包。脚本不覆盖已有文件，再次运行换一个输出名。
 
 ## 先做一次小改动
 
-在 `src/extensions/props.js` 中把对讲机的 `label` 改为「便携对讲机」，保留 `id`。执行 `node scripts/build.mjs`，打开新核心版，进入「挂件」。看到新标签就说明改对文件了。旧项目中的挂件名称随存档保存，不自动改名。再按 [新增腰包](EXTENDING.md) 做真正的扩展。
+在 `src/extensions/props.js` 中把对讲机的 `label` 改为「便携对讲机」，保留 `id`。执行 `node scripts/build.mjs`，打开新完整版，进入「挂件」。看到新标签就说明改对文件了。旧项目中的挂件名称随存档保存，不自动改名。再按 [新增腰包](EXTENDING.md) 做真正的扩展。
 
 ## 需要改哪个文件
 
@@ -61,7 +63,7 @@ node scripts/export.mjs examples/Two_Characters.fit.json dist/active.glb --activ
 
 ## 构建约定
 
-浏览器源代码是 ESM。`scripts/build.mjs` 从 `src/main.js` 递归包装静态依赖，再把 CSS 和脚本嵌入同一 HTML，避免本地打开时模块跨域。仅使用单行具名导入、具名导出和相对路径。保持下列空格、单引号及分号形式，不使用默认导出、别名、动态导入或循环依赖。模块内部可用普通 JS。
+浏览器源代码是 ESM。`scripts/assets.mjs` 从仓库内的 GLB 和 WebP 读取二进制，生成嵌入 HTML 的数据，并把两份场景从 `examples` 读入内存。`scripts/build.mjs` 从 `src/main.js` 递归包装静态依赖，再把 CSS 和脚本嵌入同一 HTML，避免本地打开时模块跨域。仅使用单行具名导入、具名导出和相对路径。保持下列空格、单引号及分号形式，不使用默认导出、别名、动态导入或循环依赖。模块内部可用普通 JS。
 
 ```js
 import { clamp } from '../core/math.js';

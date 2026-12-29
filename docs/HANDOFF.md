@@ -1,6 +1,6 @@
 # 开发交接 · 从这里继续
 
-**交接基线**　2026-12-29，5.0.0-alpha.1。第一阶段已经有可运行代码。建议先用现有示例做验收，再增加独立场景物件。仓库默认分支 `main`，后续以 `mosongyuanlp/Fit-Studio` 主分支的实际提交为准。个人备份是打包当时的快照。
+**交接基线**　2026-12-29，5.0.0-alpha.2。第一阶段已经有可运行代码。建议先用现有示例做验收，再增加独立场景物件。仓库默认分支 `main`，后续以 `mosongyuanlp/Fit-Studio` 主分支的实际提交为准。个人备份是打包当时的快照。
 
 ## 从公开仓库接手
 
@@ -11,30 +11,15 @@ git log -3 --oneline
 node scripts/check.mjs
 ```
 
-打开 `dist/FitStudio_V5_Core.html`，载入 `examples/Two_Characters.fit.json`。记录实际提交号与测试结果。项目采用 [MIT 许可](../LICENSE)。后续工作从下方任务卡开始，无需个人模型。已有个人开发包的用户可以继续使用包内素材，修改代码时按主分支校对版本。
+双击根目录的 `Start_Here.html` 打开双人示例。GitHub 版本包含全部 V5 运行素材。只使用编辑器时不需要 Node。开发时认准 `package.json` 所在目录，记录提交号与测试基线。阅读 [进度](PROGRESS.md)、[技术交底](ARCHITECTURE.md) 和 [素材清单](../assets/README.md)。授权详见 [MIT 许可](../LICENSE)。
 
-## 从个人开发包接手
+## 本轮交接
 
-1. 解压 `FitStudio_V5_Developer.zip`，先打开 `Start_Here.html` 选择工作入口。`fit-studio` 是可以直接编辑的代码快照。`private/local.json` 只给本人留用。顶层 HTML 是已构建备份。`FitStudio.bundle` 保存本期 Git 历史。
-2. 没有开发工具时，先双击顶层 `FitStudio_V5.html`。载入 `fit-studio/examples/Two_Characters.fit.json`。转动人物、调颈长，再另存 JSON。纯手工摆姿无需账号和额度。
-3. 有 Node 20+ 时，进入 `fit-studio`，运行 `node scripts/check.mjs`。预期核心测试 14 项通过。个人包运行 `node scripts/check.mjs --pack ../private/local.json`，还会重跑 3 项界面测试。
-4. 打开 `dist` 下刚生成的文件。先看 [进度](PROGRESS.md) 和 [技术交底](ARCHITECTURE.md)。准备跟练时照 [腰包示例](EXTENDING.md) 改一个文件，再加测试。
-5. 记录变更前的测试结果。旧版存档先复制一份。若在没有 Git 的电脑上，复制完整源码目录留作回退点。
-
-## 想保留提交历史
-
-从解压后的开发包顶层运行下列命令。生成的新目录 `studio-history` 与快照目录独立，后续选其中一个作为唯一工作目录。只有打算从 bundle 恢复时才做这一步。快照 ZIP 不含隐藏的 `.git`。
-
-```sh
-git clone FitStudio.bundle studio-history
-cd studio-history
-git status --short
-git log -3 --oneline
-git bundle verify ../FitStudio.bundle
-node scripts/check.mjs
-```
-
-克隆产生的 origin 指向本地 bundle。源快照与克隆版不要交替修改。已在快照中改过时先保存差异，再将变更迁入克隆版。以后重建个人版时仍使用 `--pack ../private/local.json`。没有 bundle 的用户可直接编辑源码包，或在解压的源码内运行 `git init -b main` 启用新的历史。
+1. 本轮新增根目录离线版、原始 GLB、封面、示例存档和预览图。双人示例通过 `#duo` 打开，颈长对照使用 `#neck`。启动过程只读取内嵌数据。
+2. 原始模型在 `assets/models`。程序化模型继续从 `src/actors` 和 `src/equipment` 生成。两份网格及八张封面的内容与原 V5 内嵌包匹配。
+3. 新的默认构建命令为 `node scripts/build.mjs`。更新发布文件运行 `node scripts/check.mjs --refresh`，再用 `node scripts/check.mjs --verify` 检查。自定义素材包只用于自定义构建。
+4. 新成员从 GitHub 的 main 分支继续。历史个人开发包可以保留作备份。旧包的本地 Git 提交与公开提交编号不同，已有改动先备份，再迁移到新的克隆中。
+5. 注意桌面真机性能、个人库持久化、真实下载行为仍需按 [测试清单](TESTING.md) 手动复核。Windows 与 Ubuntu 的自动检查不能覆盖所有显卡和浏览器配置。
 
 ## 下一张开发任务卡
 
@@ -55,9 +40,9 @@ node scripts/check.mjs
 先读 README.md、AGENTS.md、docs/HANDOFF.md、docs/PROGRESS.md 和 docs/FORMAT.md。
 在含 package.json 的目录运行 node scripts/check.mjs，先记录未修改基线。
 本次任务为 P2-01，按交接文档实现一个可独立摆放的箱子。若我给了新任务，以新任务为准。
-保留离线构建、V4 与 fit5 旧项目兼容、独立人物骨骼、挂件与相机存档、无素材包可运行的特性。
+保留完整离线工作台、V4 与 fit5 旧项目兼容、独立人物骨骼、挂件与相机存档、内置原始模型与单独运行的 HTML。
 只修改源文件，补测试与迁移。不得把私人素材、密钥或个人项目写入公开仓库。未经指定不发布。
-执行完整检查。无法实际验证的项目单独列明。更新交接、进度、更新记录、格式与手册。
+执行 node scripts/check.mjs --refresh 与 node scripts/check.mjs --verify。无法实际验证的项目单独列明。更新交接、进度、更新记录、格式与手册。
 最后说明修改文件、验证命令、通过项、未完成项、运行方法和下一步。不要依赖之前的聊天记录。
 ```
 

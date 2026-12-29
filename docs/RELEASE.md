@@ -1,38 +1,37 @@
-# 发布清单与素材边界
+# 发布清单与模型授权
 
-## 源码与许可
+## 开源范围
 
-项目仓库为 `https://github.com/mosongyuanlp/Fit-Studio`，主分支为 `main`。仓库中的项目源码与配套文档采用 [MIT 许可证](../LICENSE)。复制或分发项目或其实质性部分时，请保留版权声明和许可全文。
+仓库 `https://github.com/mosongyuanlp/Fit-Studio` 的 `main` 分支提供完整离线版。源码、配套文档、内置三维模型、穿搭封面、示例项目及示例渲染按 [MIT 许可证](../LICENSE) 公开。再分发时请保留版权声明和许可全文。品牌名称仅用于造型说明，商标权属于各自权利人。其他用户导入或自行拍摄的素材由相应权利人管理。
 
-`package.json` 使用 SPDX 标识 `MIT`。`private: true` 用于防止误发到 npm，不影响 GitHub 公开访问或 MIT 授权。打包脚本将许可全文嵌入生成的编辑器，离线手册也包含许可页。
+`package.json` 的 `private: true` 防止误发到 npm。生成的 HTML 内嵌 MIT 许可，双击即可运行，用户使用编辑器时无需登录或联网。
 
-## 三类文件分开
+## 下载包应包含的内容
 
-| 范围 | 可以包含 | 不应包含 |
-| --- | --- | --- |
-| GitHub 仓库 | src、web、scripts、tests、docs、示例、配置、许可 | 个人网格、参考图、收藏、私有存档、密钥 |
-| 公开核心成品 | 在纯源码目录生成的核心版、自检页和手册 | 带个人资源的 HTML |
-| 个人开发备份 | 本地素材、个人版、样例 GLB、个人存档 | 仅供本人管理，切勿整包公开 |
+| 文件或目录 | 用途 |
+| --- | --- |
+| Start_Here.html | 离线启动导航，一键打开双人场景、颈长对照和中文手册 |
+| FitStudio_V5.html | 完整工作台，内嵌 SAS、Sakura、8 张封面和两个示例 |
+| FitStudio_V5_Manual.html、Browser_Check.html | 离线文档、独立图形自检 |
+| assets/models、assets/covers、assets/previews | 原始 GLB、WebP 封面和 Blender 渲染 |
+| examples/Two_Characters.glb | 两人带骨骼示例，可直接导入 Blender |
+| examples | 两份 V5 项目和 v4 子目录中的 23 份兼容样例 |
+| src、web、scripts、tests、docs | 可维护源码、离线构建和验证工具、说明 |
+| LICENSE | 完整 MIT 条款 |
 
-个人素材包包含既有潜水设备网格和封面。没有素材包时，核心版使用简化模型。装备名称用于说明造型参考。品牌与商标归各自权利人所有。第三方素材、用户导入文件和未随仓库提供的模型不因本项目使用 MIT 而自动获得相同许可。
+## 维护者怎样发布
 
-## 发布前检查
-
-1. 核对工作区、远端与提交历史。不要把 `private`、个人工作目录或旧开发包设为仓库根目录。忽略规则无法删除已进入历史的文件。
-2. 确认仓库含 `LICENSE` 和正确的许可证元数据。若引入新依赖或图像，先核实可再分发范围与需要保留的声明。
-3. 从干净源码执行下列检查，核对核心版内嵌的 `localPack` 内容为 `{}`。在桌面浏览器按 [测试清单](TESTING.md) 验收，记录未验证的平台。
-4. 仅提交审查过的文件。推送前与远端主分支比较。遇到新提交时先合并并重测，避免覆盖协作者的历史。推送后核对 GitHub 上的提交和 CI 状态。
-
-## 本地检查命令
+1. 在 `src`、`web`、`scripts`、`docs` 和 `assets` 中维护源文件。`Start_Here.html` 是手写入口，另外三份根目录 HTML 从构建结果生成。
+2. 在项目根目录运行 `node scripts/check.mjs --refresh`。该命令在测试通过后用 `dist` 内的成品更新三份根目录 HTML。提交前再运行 `node scripts/check.mjs --verify`。持续集成会检查内容完全一致。
+3. 变更装备、人体或示例后，运行 `node scripts/export.mjs examples/Two_Characters.fit.json dist/review.glb`。对照骨骼、材质与站位后再更新 `examples/Two_Characters.glb`。原始模型或封面有改动时，同时核对 `assets/README.md`。
+4. 检查 Git 变更，确保内置资源已提交。个人收藏、账号信息、开发密钥和与发行版无关的用户项目保持在仓库外。可选 `--pack` 的自定义成品只能写入 `dist/FitStudio_V5_Custom.html`。
+5. 从已提交的树导出干净 ZIP，完整解压到新目录，按 [验收清单](TESTING.md) 检查。发布后核对远端提交与 GitHub Actions 结果。
 
 ```sh
 git status --short
-git remote -v
-git log --oneline --all
-git ls-files
 git diff --check
-node scripts/check.mjs
-git archive --format=zip --prefix=fit-studio/ -o ../FitStudio-Source-next.zip HEAD
+node scripts/check.mjs --verify
+git archive --format=zip --prefix=Fit-Studio/ -o ../Fit-Studio.zip HEAD
 ```
 
-`git archive` 只打包已提交的文件。解压后在全新目录再构建一次。确认 `docs`、`examples`、`tests` 和 `LICENSE` 齐全，`private`、`dist`、`.env`、个人 GLB 和实际项目数据均未入包。
+普通用户只需下载 GitHub 的仓库 ZIP。模型直接保存在 Git 仓库中，无需 Git LFS、个人素材包或在线加载器。

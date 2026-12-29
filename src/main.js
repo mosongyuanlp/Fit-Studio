@@ -7,7 +7,7 @@ import { readLocalPack } from './extensions/local-pack.js';
 
 // This is the composition root. Scene state, imported assets and render buffers
 // have different lifetimes. Only the document and explicit view options persist.
-export function startEditor({stock={},covers={}} = {}) {
+export function startEditor({stock={},covers={},scenes={}} = {}) {
   const session = createSession(stock);
   const app = {
     session, covers, doc:newProject(),
@@ -27,8 +27,14 @@ export function startEditor({stock={},covers={}} = {}) {
   app.cast = createCast(app);
   app.closet.createLibrary();
   app.shelf.openStock();
-  app.camera.rebuild();
-  app.camera.frame();
+  // A launch link can only select bundled scenes, never external URLs or scripts.
+  const demo = globalThis.location?.hash?.slice(1);
+  if ((demo === 'duo' || demo === 'neck') && Object.hasOwn(scenes,demo)) {
+    app.saves.openProject(scenes[demo],false);
+  } else {
+    app.camera.rebuild();
+    app.camera.frame();
+  }
   return app;
 }
 

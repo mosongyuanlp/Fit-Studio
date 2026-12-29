@@ -1,16 +1,23 @@
-name: Core and handbook
+name: Offline V5 and handbook
 on: [push, pull_request]
 permissions:
   contents: read
 jobs:
   check:
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node scripts/check.mjs
+      - name: Rebuild, verify packaged assets and run regression checks
+        run: node scripts/check.mjs --verify
+      - name: Exercise the offline file in headless Chrome with WebGL 2
+        if: runner.os == 'Linux'
+        run: node scripts/browser-ci.mjs

@@ -1,6 +1,7 @@
 // Zero-dependency, deterministic offline build. Source runs as standard ES modules.
 // For file://, wrap a DAG of named imports in closures. Reject unsupported syntax.
 import fs from 'node:fs';
+import { bundledScenes, readPack } from './assets.mjs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {Script} from 'node:vm';
@@ -8,7 +9,7 @@ import {parseArgs} from 'node:util';
 
 const root = fileURLToPath(new URL('../',import.meta.url));
 const read = file => fs.readFileSync(path.join(root,file),'utf8');
-const { values } = parseArgs({options:{pack:{type:'string'}}});
+const { values } = parseArgs({options:{pack:{type:'string'},core:{type:'boolean'}}});
 const modules = new Map(), pending = new Set(), code = ['"use strict";','(() => {'];
 
 function bundle(file) {
@@ -45,15 +46,15 @@ bundle('src/main.js');
 code.push('})();');
 const js = code.join('\n');
 new Script(js, { filename:'FitStudio.js' });
-const data = values.pack ? JSON.parse(fs.readFileSync(values.pack,'utf8')) : {};
-if (values.pack && !['sakura','sas'].every(k=>/^[\w+/=]+$/.test(data.stock?.[k]||'')))
-  throw Error('Optional pack needs base64 stock.sas and stock.sakura');
+if(values.core && values.pack) throw Error('Choose either --core or --pack.');
+const name = values.core ? 'FitStudio_V5_Core.html' : values.pack ? 'FitStudio_V5_Custom.html' : 'FitStudio_V5.html';
+const data = values.core ? {} : {...readPack(values.pack), scenes:bundledScenes()};
 const html = read('web/index.html')
   .replace('<!doctype html>',()=> '<!doctype html>\n<!--\n'+read('LICENSE').trimEnd()+'\n-->')
   .replace('<link rel="stylesheet" href="studio.css">',()=>'<style>\n'+read('web/studio.css')+'</style>')
   .replace('id="localPack">',()=> 'id="localPack">'+JSON.stringify(data).replaceAll('<','\\u003c'))
   .replace('<script type="module" src="../src/main.js"></script>',()=>'<script>\n'+js.replaceAll(/<\/script/gi,'<\\/script')+'\n</script>');
-const dest = path.join(root,'dist',values.pack?'FitStudio_V5.html':'FitStudio_V5_Core.html');
+const dest = path.join(root,'dist',name);
 fs.mkdirSync(path.dirname(dest),{recursive:true});
 fs.writeFileSync(dest,html);
 console.log(modules.size+' modules · '+path.basename(dest)+' · '+Buffer.byteLength(html)+' bytes');
