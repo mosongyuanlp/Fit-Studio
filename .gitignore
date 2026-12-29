@@ -17,3 +17,9 @@ local.json
 Thumbs.db
 .vscode/
 .idea/
+!assets/models/SAS.glb
+!assets/models/Sakura.glb
+!assets/covers/*.webp
+!assets/previews/stage_pair.png
+!assets/previews/stage_necks.png
+!examples/Two_Characters.glb

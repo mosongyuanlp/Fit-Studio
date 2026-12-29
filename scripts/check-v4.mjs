@@ -1,14 +1,15 @@
-// Optional migration sweep for the V4 kit's sample projects.
+// Check the original V4 demo scenes with the same models as the desktop build.
+import {readPack} from './assets.mjs';
+import {fileURLToPath} from 'node:url';
 import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import {createSession} from '../src/project/session.js';
-const [folder,pack]=process.argv.slice(2);
-if(!folder)throw Error('node scripts/check-v4.mjs ../private/v4 ../private/local.json');
+const [folder=fileURLToPath(new URL('../examples/v4/',import.meta.url)),pack]=process.argv.slice(2);
 const read=f=>JSON.parse(fs.readFileSync(f,'utf8'));
 const files=fs.readdirSync(folder).filter(f=>f.endsWith('.json')).sort();
 assert(files.length,'No legacy samples');
-const session=createSession(pack?read(pack).stock:{});
+const session=createSession(readPack(pack).stock);
 for(const file of files){
   const legacy=read(path.join(folder,file)),{doc}=session.load(legacy);
   assert.equal(legacy.format,'fit4');
