@@ -10,7 +10,7 @@ const groups=[
   ['开始使用',['README.md','docs/USER_GUIDE.md','docs/SUMMARY.md']],
   ['接手项目',['docs/HANDOFF.md','docs/PROGRESS.md','docs/DEVELOPMENT.md','docs/EXTENDING.md']],
   ['技术资料',['assets/README.md','docs/ARCHITECTURE.md','docs/IMPLEMENTATION.md','docs/FORMAT.md','docs/TESTING.md']],
-  ['后续计划',['docs/ROADMAP.md','docs/AI.md','docs/RELEASE.md']],
+  ['后续计划',['docs/ROADMAP.md','docs/REQUIREMENTS.md','docs/AI.md','docs/RELEASE.md']],
   ['协作记录',['AGENTS.md','CONTRIBUTING.md','CHANGELOG.md','LICENSE']]
 ];
 const files=groups.flatMap(g=>g[1]);

@@ -50,7 +50,7 @@ node scripts/check.mjs --verify
 | 了解模块和算法 | [技术交底](docs/ARCHITECTURE.md) · [技术实现方式](docs/IMPLEMENTATION.md) |
 | 保护旧项目与导入导出 | [格式约定](docs/FORMAT.md) · [测试与排错](docs/TESTING.md) |
 | 看当前进度与接班任务 | [开发进度](docs/PROGRESS.md) · [开发交接](docs/HANDOFF.md) |
-| 做后续规划 | [路线图](docs/ROADMAP.md) · [AI 接入设计](docs/AI.md) |
+| 做后续规划 | [路线图](docs/ROADMAP.md) · [新增需求](docs/REQUIREMENTS.md) · [AI 接入设计](docs/AI.md) |
 | 准备公开工程 | [发布清单](docs/RELEASE.md) · [贡献指南](CONTRIBUTING.md) |
 
 ## 范围与授权
