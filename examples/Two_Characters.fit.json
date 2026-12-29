@@ -1,0 +1,229 @@
+{
+  "format": "fit5",
+  "version": 1,
+  "units": "mm",
+  "title": "装备对照",
+  "actors": [
+    {
+      "id": "p1",
+      "name": "水肺潜水员",
+      "position": [
+        -314,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        21,
+        0
+      ],
+      "state": {
+        "sex": "F",
+        "height": 168,
+        "weight": 57,
+        "bust": 88,
+        "waistCm": 68,
+        "hips": 94,
+        "shoulders": 39,
+        "kit": {
+          "upper": "wet",
+          "lower": "wet",
+          "head": "none",
+          "mask": "sakura",
+          "air": "sas",
+          "pack": "bcd",
+          "hands": "neoprene",
+          "feet": "fins",
+          "color": "#137b84",
+          "pants": "#212e42",
+          "trim": "#54c9d4",
+          "equip": "#eca5b6",
+          "rubber": "#252c39",
+          "tank": "#ced6dc",
+          "stash": true
+        },
+        "shape": {
+          "neckDelta": -12,
+          "rib": 0,
+          "seat": 0,
+          "level": 0,
+          "gap": 0,
+          "round": 100
+        },
+        "locks": {},
+        "lower": {
+          "gridWidth": 100,
+          "gridUp": 0,
+          "ventSize": 100,
+          "ventUp": 0,
+          "ventOut": 0,
+          "ventPitch": 0
+        },
+        "hair": {
+          "style": "bun",
+          "color": "#392a29",
+          "volume": 54,
+          "length": 100,
+          "fringe": 0,
+          "part": 0,
+          "templeL": 0,
+          "templeR": 0,
+          "tie": 0,
+          "swing": 0,
+          "lift": 0,
+          "curl": 10,
+          "tuck": true,
+          "strap": 0
+        },
+        "skin": "#e3b097",
+        "suit": "#212e42",
+        "stance": "stand",
+        "joints": {
+          "Neck": [
+            -3,
+            20,
+            -3
+          ]
+        },
+        "grip": false,
+        "tape": false,
+        "extras": [],
+        "color": "#ffb125",
+        "mode": "none",
+        "side": 1,
+        "glass": 21,
+        "tank": "silver",
+        "fitX": 100,
+        "fitY": 100,
+        "fitZ": 100,
+        "packSize": 100,
+        "shoulder": 0,
+        "waist": 0,
+        "hoseDrop": 0,
+        "offsets": {},
+        "angles": {},
+        "guide": true,
+        "showStrap": true,
+        "showHose": true
+      }
+    },
+    {
+      "id": "p2",
+      "name": "空气呼吸器使用者",
+      "position": [
+        314,
+        0,
+        -101
+      ],
+      "rotation": [
+        0,
+        -24,
+        0
+      ],
+      "state": {
+        "sex": "M",
+        "height": 180,
+        "weight": 76,
+        "bust": 101,
+        "waistCm": 82,
+        "hips": 99,
+        "shoulders": 45,
+        "kit": {
+          "upper": "jacket",
+          "lower": "cargo",
+          "head": "none",
+          "mask": "pro",
+          "air": "ldv",
+          "pack": "scba",
+          "hands": "neoprene",
+          "feet": "high",
+          "color": "#137b84",
+          "pants": "#373f48",
+          "trim": "#ffb12e",
+          "equip": "#f5b137",
+          "rubber": "#252c39",
+          "tank": "#ced6dc",
+          "stash": true
+        },
+        "shape": {
+          "neckDelta": -12,
+          "rib": 0,
+          "seat": 0,
+          "level": 0,
+          "gap": 0,
+          "round": 100
+        },
+        "locks": {},
+        "lower": {
+          "gridWidth": 100,
+          "gridUp": 0,
+          "ventSize": 100,
+          "ventUp": 0,
+          "ventOut": 0,
+          "ventPitch": 0
+        },
+        "hair": {
+          "style": "crop",
+          "color": "#392a29",
+          "volume": 54,
+          "length": 100,
+          "fringe": 0,
+          "part": 0,
+          "templeL": 0,
+          "templeR": 0,
+          "tie": 0,
+          "swing": 0,
+          "lift": 0,
+          "curl": 10,
+          "tuck": true,
+          "strap": 0
+        },
+        "skin": "#e3b097",
+        "suit": "#3b5156",
+        "stance": "stand",
+        "joints": {
+          "Neck": [
+            8,
+            -9,
+            2
+          ]
+        },
+        "grip": false,
+        "tape": false,
+        "extras": [],
+        "color": "#ffb125",
+        "mode": "scba",
+        "side": 1,
+        "glass": 21,
+        "tank": "silver",
+        "fitX": 100,
+        "fitY": 100,
+        "fitZ": 100,
+        "packSize": 100,
+        "shoulder": 0,
+        "waist": 0,
+        "hoseDrop": 0,
+        "offsets": {},
+        "angles": {},
+        "guide": true,
+        "showStrap": true,
+        "showHose": true
+      }
+    }
+  ],
+  "active": "p2",
+  "assets": {},
+  "camera": {
+    "yaw": 0.04,
+    "pitch": 0.03,
+    "span": 1995,
+    "target": [
+      0,
+      900,
+      0
+    ],
+    "roll": 0
+  },
+  "group": true,
+  "scope": "both"
+}

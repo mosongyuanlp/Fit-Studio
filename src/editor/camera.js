@@ -1,0 +1,212 @@
+import { $, all, on } from './dom.js';
+import { I, O, PI, abs, add, at, clamp, cos, cross, dot, hypot, max, min, mix, mul, round, sin, sub, world } from '../core/math.js';
+import { wardrobe } from '../equipment/catalog.js';
+
+function createCamera(app) {
+  let drag = null,
+    contacts = new Map(),
+    pinch = null;
+  function pins() {
+    $('pins').replaceChildren();
+    if (app.focus === 'scene') return;
+    let pick = app.tab === 'hair' && app.hDrag && app.tools.viewScope() !== 'gear' ? app.hairPick : app.tab === 'addons' && app.eDrag && app.tools.viewScope() !== 'body' ? app.pieceId : app.editing && app.tab === 'gear' && app.tools.viewScope() !== 'body' ? app.selected : null;
+    if (!pick || !app.engine.handles[pick]) return;
+    for (let [id, h] of Object.entries(app.engine.handles)) {
+      if (h.category != app.engine.handles[pick].category || h.category == 'fit' && id != pick) continue;
+      let p = app.tools.offset(h),
+        v = sub(p, app.renderer.viewState.target),
+        [x, y] = app.renderer.camera(),
+        w = app.renderer.cv.clientWidth,
+        b = app.renderer.cv.clientHeight,
+        k = b / app.renderer.viewState.span;
+      let el = document.createElement('button');
+      el.className = 'pin' + (id == pick ? ' sel' : '');
+      el.dataset.pin = id;
+      el.style.left = w / 2 + dot(x, v) * k + 'px';
+      el.style.top = b / 2 - dot(y, v) * k + 'px';
+      el.setAttribute('aria-label', h.label);
+      $('pins').append(el);
+    }
+  }
+  function repaint() {
+    app.renderer.draw();
+    pins();
+  }
+  function rebuild(sync = true) {
+    app.tools.chooseScope();
+    app.update();
+    if (sync) app.layout.refresh();
+    repaint();
+    $('tag').textContent = app.focus === 'scene' ? app.doc.actors.length + ' 人同框  ·  ' + app.doc.title : (app.tools.viewScope() == 'body' || !app.tools.hasGear() ? app.tools.viewScope() === 'gear' ? '外加配件' : (app.state.sex == 'F' ? '女' : '男') + ' · ' + app.state.height + ' cm' : app.tools.hasFace() ? wardrobe.mask[1][app.state.kit.mask] + ' / ' + wardrobe.air[1][app.state.kit.air] : wardrobe.pack[1][app.state.kit.pack]) + '  ·  ' + (app.focus == 'head' && app.tools.hasAir() && app.tools.viewScope() != 'body' ? '面罩特写' : (app.renderer.parts.filter(app.tools.showPart).reduce((n, p) => n + p.count, 0) / 3000).toFixed(1) + 'k △');
+  }
+  function frame(f = app.focus, ang = app.angle || 'iso') {
+    app.profileView = false;
+    if (app.tab === 'scene') f = 'scene';
+    app.focus = f === 'scene' ? f : f == 'full' && app.state.guide ? 'full' : !app.state.guide && app.tools.headOnly() ? 'head' : !app.state.guide && app.tools.packOnly() ? 'pack' : f;
+    app.angle = ang;
+    for (let el of all('[data-focus]')) el.disabled = app.tools.headOnly() && el.dataset.focus != 'head' || app.tools.packOnly() && el.dataset.focus != 'pack';
+    let [yaw, pitch] = {
+      iso: app.focus == 'pack' ? [2.55, .22] : app.focus == 'head' ? app.state.mode == 'filter' ? [-.492 * app.state.side, .108] : [.567 * app.state.side, app.state.mode == 'bare' ? -.056 : .048] : [.52, .19],
+      front: [0, 0],
+      side: [PI / 2, 0],
+      back: [PI, 0],
+      top: [.001, PI / 2 - .001]
+    }[app.angle] || [.59, .18];
+    let wide = app.renderer.cv.clientWidth / max(1, app.renderer.cv.clientHeight),
+      size,
+      center;
+    if (app.focus == 'head') {
+      size = app.state.mode == 'loose' && !app.state.grip ? 502 : app.state.mode == 'filter' ? 355 : app.state.mode == 'bare' ? 321 : 341;
+      center = at(world(app.engine.roots.mask), [app.state.mode == 'filter' ? app.state.side * 20 : 0, app.state.mode == 'loose' && !app.state.grip ? -64 : -20, 21]);
+      if (app.state.kit.air === 'snorkel') {
+        size = 503;
+        center[1] += 77;
+      }
+      if (!app.tools.proNow()) size = max(size, 363);
+      size *= max(app.state.fitX, app.state.fitY, app.state.fitZ) / 100;
+      if (app.state.guide && app.tools.viewScope() !== 'gear') size *= app.engine.roots.fit.headK * 1.055;
+      if (app.tab === 'hair' || app.tools.viewScope() === 'body' || !app.tools.hasFace()) {
+        let long = app.state.hair.style === 'long',
+          tail = app.state.hair.style === 'pony';
+        size = max(size, long ? 290 + 220 * app.state.hair.length / 100 : tail ? 287 + 134 * app.state.hair.length / 100 : 365);
+        center = at(world(app.engine.roots.skull || app.engine.roots.mask), [0, long ? -82 : tail ? -45 : -24, tail ? -21 : 2]);
+      }
+    } else if (app.focus == 'pack') {
+      size = (app.state.kit.pack === 'bcd' ? 944 : 808) * app.state.packSize / 100;
+      center = at(world(app.engine.roots.pack), [0, -30, 82]);
+      if (app.tools.hasAir() && app.angle == 'iso') {
+        size = 968;
+        center = [0, -285, -55];
+      }
+    } else {
+      size = 948 * (app.engine.roots.fit?.u || 1);
+      center = mix(world(app.engine.roots.mask).p, world(app.engine.roots.pack).p, .68);
+      center[2] += 73;
+    }
+    if (app.focus == 'full' || app.focus === 'scene') {
+      let positions = [];
+      for (let p of app.renderer.parts) if (app.tools.showPart(p)) {
+        let t = app.renderer.partWorld(p),
+          vs = p.n.data[p.key].v;
+        for (let i = 0; i < vs.length; i += 27) positions.push(at(t, vs.subarray(i, i + 3)));
+      }
+      let minV = [Infinity, Infinity, Infinity],
+        maxV = minV.map(a => -a);
+      for (let v of positions) for (let i = 0; i < 3; i++) {
+        minV[i] = min(minV[i], v[i]);
+        maxV[i] = max(maxV[i], v[i]);
+      }
+      center = mix(minV, maxV, .5);
+      let [sx, sy, sz] = sub(maxV, minV);
+      size = max(235, 1.158 * (sy * abs(cos(pitch)) + sz * abs(sin(pitch))), 1.2 * (sx * abs(cos(yaw)) + sz * abs(sin(yaw))) / wide);
+    } else if (app.angle == 'top' && app.focus != 'head') size = 647;
+    app.renderer.setCamera(yaw, pitch, max(size, (app.focus == 'head' ? size : 635) / wide), center);
+    if (app.angle == 'iso' && app.focus == 'head' && !app.state.guide) app.renderer.viewState.roll = app.state.side * (app.state.mode == 'bare' ? .147 : app.state.mode == 'filter' ? -.095 : .025);
+    app.layout.refresh();
+    repaint();
+    $('tag').textContent = app.focus === 'scene' ? app.doc.actors.length + ' 人同框  ·  ' + app.doc.title : (app.tools.viewScope() == 'body' || !app.tools.hasGear() ? app.tools.viewScope() === 'gear' ? '外加配件' : (app.state.sex == 'F' ? '女' : '男') + ' · ' + app.state.height + ' cm' : app.tools.hasFace() ? wardrobe.mask[1][app.state.kit.mask] + ' / ' + wardrobe.air[1][app.state.kit.air] : wardrobe.pack[1][app.state.kit.pack]) + '  ·  ' + (app.focus == 'head' && app.tools.hasAir() && app.tools.viewScope() != 'body' ? '面罩特写' : (app.renderer.parts.filter(app.tools.showPart).reduce((n, p) => n + p.count, 0) / 3000).toFixed(1) + 'k △');
+  }
+  for (let el of all('[data-focus]')) el.onclick = () => frame(el.dataset.focus, 'iso');
+  for (let el of all('[data-view]')) el.onclick = () => frame(app.focus, el.dataset.view);
+  function zoom(f) {
+    app.renderer.viewState.span = clamp(app.renderer.viewState.span * f, 32, 38000);
+    repaint();
+  }
+  on('minus', () => zoom(1.18));
+  on('plus', () => zoom(1 / 1.18));
+  on('fit', () => frame());
+  const stage = $('stage');
+  stage.oncontextmenu = e => e.preventDefault();
+  stage.addEventListener('wheel', e => {
+    e.preventDefault();
+    zoom(Math.exp(clamp(e.deltaY * .0012, -.34, .34)));
+  }, {
+    passive: false
+  });
+  stage.onpointerdown = e => {
+    if (e.target != app.renderer.cv && !e.target.dataset.pin) return;
+    stage.setPointerCapture(e.pointerId);
+    contacts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (contacts.size == 2) {
+      pinch = {
+        distance: hypot(...sub(...contacts.values())),
+        span: app.renderer.viewState.span
+      };
+      drag = null;
+      return;
+    }
+    let id = e.target.dataset.pin;
+    drag = {
+      x: e.clientX,
+      y: e.clientY,
+      id,
+      pan: e.button != 0 || e.shiftKey
+    };
+    if (id) {
+      app.history.record();
+      if (app.tab === 'addons') app.pieceId = id;else if (app.tab === 'hair') app.hairPick = id;else app.selected = id;
+      drag.origin = app.state.offsets[id] || O;
+      app.layout.refresh();
+    }
+  };
+  stage.onpointermove = e => {
+    if (!contacts.has(e.pointerId)) return;
+    contacts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pinch && contacts.size == 2) {
+      app.renderer.viewState.span = clamp(pinch.span * pinch.distance / max(hypot(...sub(...contacts.values())), 2), 32, 5600);
+      repaint();
+      return;
+    }
+    if (!drag) return;
+    let dx = e.clientX - drag.x,
+      dy = e.clientY - drag.y,
+      [x, y, z] = app.renderer.camera(),
+      delta = mul(sub(mul(x, dx), mul(y, dy)), app.renderer.viewState.span / app.renderer.cv.clientHeight);
+    if (drag.id) {
+      let h = app.engine.handles[drag.id],
+        r = h.up ? world(h.up).r : I;
+      let det = dot(r[0], cross(r[1], r[2])),
+        localD = r.map((q, i) => dot(delta, cross(r[(i + 1) % 3], r[(i + 2) % 3])) / det);
+      let limit = h.category === 'hair' ? 80 : h.category === 'extra' ? 1200 : h.category == 'strap' ? 85 : ['attach', 'dive'].includes(h.category) ? 620 : h.category == 'fit' ? 480 : 220;
+      app.state.offsets[drag.id] = add(drag.origin, localD).map(v => round(clamp(v, -limit, limit)));
+      if (app.tab === 'hair') app.hairPanel.transformPanel('hairMove', app.hairPick, 80);else if (app.tab === 'addons') app.hairPanel.transformPanel('partMove', app.pieceId, 1200);else app.gear.targetControls();
+      app.tools.requestBuild();
+      return;
+    }
+    if (drag.pan) app.renderer.viewState.target = sub(app.renderer.viewState.target, delta);else {
+      app.renderer.viewState.yaw -= dx * .008;
+      app.renderer.viewState.pitch = clamp(app.renderer.viewState.pitch + dy * .008, -1.569, 1.569);
+      app.angle = '';
+      all('[data-view]').forEach(b => b.classList.remove('active'));
+    }
+    drag.x = e.clientX;
+    drag.y = e.clientY;
+    repaint();
+  };
+  stage.onpointerup = stage.onpointercancel = e => {
+    contacts.delete(e.pointerId);
+    drag = null;
+    pinch = null;
+  };
+  document.addEventListener('keydown', e => {
+    if (e.target.tagName == 'INPUT') return;
+    if (e.ctrlKey || e.metaKey) {
+      if (['z', 'y'].includes(e.key.toLowerCase())) {
+        e.preventDefault();
+        app.history.undo(e.key.toLowerCase() == 'y' || e.shiftKey);
+      }
+    } else if (e.key == 'Escape') {
+      app.eDrag = app.hDrag = app.editing = false;
+      app.layout.refresh();
+    }
+  });
+  window.addEventListener('resize', () => repaint());
+  return {
+    rebuild,
+    frame,
+    repaint,
+    pins
+  };
+}
+
+export { createCamera };

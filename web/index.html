@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fit Studio V5 · 3D 创意参考台</title>
+<link rel="stylesheet" href="studio.css">
+</head>
+<body>
+<header><svg width="31" height="34" viewBox="0 0 32 36" fill="none" stroke="#ffc043" stroke-width="2.4" stroke-linejoin="round"><path d="M5 4Q16 0 27 4L30 19 25 27 20 28 18 33H14L12 28 7 27 2 19Z"/><path d="M7 9Q16 6 25 9L26 17Q16 21 6 17Z M12 23H20"/></svg><strong>FIT STUDIO <span style="color:#ffc043;font-size:.7em">V5</span></strong><span class="sub">3D 创意参考台</span>
+<div class=grow>
+</div><button class=dark id=undo title="Ctrl + Z">撤销</button><button class="dark desk" id=redo title="Ctrl + Y">重做</button><button class=dark id=reset>重置</button><label title="在支持 glTF 蒙皮的软件中调整头带、软管"><input id=rig type=checkbox checked>带骨骼</label><button class=gold id=download>导出 GLB ↓</button></header>
+<main>
+<div id=stage><canvas id=cv></canvas>
+<div id=pins>
+</div>
+<div class=bar>
+<div class=tool id=focus><button data-focus=head>头部</button><button data-focus=all>上身</button><button data-focus=full>全身</button><button data-focus=pack>背架</button>
+</div>
+<div class=tool id=views><button data-view=iso>斜视</button><button data-view=front>正面</button><button data-view=side>侧面</button><button data-view=back>背面</button><button data-view=top>俯视</button>
+</div>
+</div>
+<div class=status><b id=tag></b><span class=long>拖动旋转　滚轮缩放　右键平移</span>
+</div>
+<div id=zoom class=tool><button id=minus title=缩小>−</button><button id=fit>居中</button><button id=plus title=放大>＋</button>
+</div>
+<div id=tapes hidden><i></i>胸 <i></i>腰 <i></i>臀 <b id=rings></b>
+</div>
+<div id=notice>
+</div>
+</div>
+<aside id=sidebar>
+<div class=nav>
+<div class="row castbar">
+ <select id=actorSelect aria-label="当前人物"></select>
+ <button id=sceneShortcut class=sideAction>多人同框</button>
+ <button id=addQuick hidden>添加</button>
+</div>
+<div class=tabs><button data-tab=scene>场景</button><button data-tab=library>装备库</button><button data-tab=gear>调校</button><button data-tab=figure>体型</button><button data-tab=hair>发型</button><button data-tab=pose>姿势</button><button data-tab=addons>挂件</button>
+</div>
+<div id=actorScope class="row gap"><label><input type=checkbox id=humanVis>显示人物</label><select style="width:59%" id=scope title="预览与导出范围"><option value=both>人物 ＋ 装备</option><option value=body>仅人物</option><option value=gear>仅装备</option></select>
+</div>
+</div>
+<div id=scene hidden>
+<section>
+ <div class="row">
+<h2>场景与人物</h2><span id=sceneCount class=pill></span>
+</div>
+ <label class="row gap">项目名<input id=projectTitle type=text maxlength=60></label>
+ <label class="row gap">角色名<input id=actorName type=text maxlength=60></label>
+ <div class="row gap actions"><button data-spawn=F>＋ 女性</button><button data-spawn=M>＋ 男性</button><button data-spawn=copy>复制</button><button id=dropActor>移除</button>
+</div>
+ <div class="row gap"><button id=editActor class="accent grow">编辑此人体型</button><button id=editClothes class=grow>更换装备</button>
+</div>
+</section>
+<section>
+ <div class="row">
+<h2>俯视站位</h2><button id=arrange class=tiny>一字排开</button>
+</div>
+ <div id=stageMap class=gap aria-label="俯视站位图">
+</div>
+ <p class=hint>拖动编号调整站位，三角指向人物正前方。选中人物后，切到体型、姿势或装备库单独编辑。</p>
+ <div class="row">
+<h2>位置 <em>mm</em></h2><button class=tiny id=resetPlacement>回到原点</button>
+</div>
+ <div id=offsetRows>
+</div>
+ <h2 class=gap>旋转 <em>°</em></h2>
+<div id=rotationRows>
+</div>
+ <p class=hint>项目最多 4 人。场景页导出全部人物，其他页只导出当前人物。保存项目会保留整场和当前视角。</p>
+</section>
+</div>
+<div id=library>
+<section class=closet>
+<div class=row>
+<h2>快速穿搭</h2><button class=tiny id=clearGear>卸下呼吸装备</button>
+</div>
+<div id=looks>
+</div>
+<div class="row gap">
+<h2>自由搭配</h2><button class=tiny id=fitting>调整位置与尺寸</button>
+</div>
+<div id=slots>
+</div>
+<div id=swatches>
+</div>
+<div class="row gap"><button class=grow id=pinLook>存为我的套装</button><button class=grow id=jumpOwned>个人装备库</button>
+</div>
+<p class=hint>上装和下装可分开换。整套切换保留身材、发型和姿势。头套会收起头发。需要接口的配件会联动面罩，背负可单独选择。</p>
+</section>
+<section id=shelf>
+<div class=row>
+<h2>个人装备库</h2><span class=muted id=shelfStatus></span>
+</div>
+<div class="row gap"><input type=search id=qStock placeholder="搜索我的装备或套装"><button id=addToStudio class=accent>导入模型</button>
+</div>
+<div id=owned>
+</div>
+<div class="row gap"><button class=grow id=saveLibrary>导出库文件</button><button class=grow id=loadLibrary>导入库文件</button><input type=file hidden id=libFile accept=".json">
+</div>
+<p class=hint>导入模型后，在「挂件」页调整挂点和位置，点「收录到个人库」。个人库优先保存在本机浏览器。更换文件路径、浏览器或电脑前，请导出库文件备份。</p>
+</section>
+</div>
+<div id=hair hidden>
+<section hidden id=hoodOff>
+<div class=row><span class=muted>头套已收起发型</span><button class=tiny id=unhood>摘下头套</button>
+</div>
+</section>
+<section>
+<div class=row>
+<h2>发型</h2>
+<div class=row><input type=color id=hairColor title=发色><button id=hairReset class=tiny>恢复发型</button>
+</div>
+</div>
+<div class="choices gap" id=cuts>
+</div>
+<div id=hairMain>
+<div class="row gap"><label><input type=checkbox id=tuck>佩戴时收拢头发</label><button id=hairScope class=tiny>仅看人物</button>
+</div>
+<div id=hairShape>
+</div>
+<p class=hint>收拢会抬起前发并将鬓发后移。可切换到侧面，调整束点与头带之间的间隙。</p>
+</div>
+</section>
+<section id=zones>
+<div class=row>
+<h2>局部发束</h2><label><input id=hpin type=checkbox>拖动控制点</label>
+</div>
+<div class="row gap"><select id=zone></select><button id=zoneZero>复位</button>
+</div>
+<div id=hairMove>
+</div>
+<p class=hint>先选分区，再沿局部坐标移动或旋转。每个分区都跟随头颈。此处为手动摆姿，不含动力学模拟。</p>
+</section>
+</div>
+<div id=addons hidden>
+<section>
+<div class=row>
+<h2>加装装备</h2><button class=tiny id=clean>卸下呼吸装备</button>
+</div>
+<div class="row gap"><select id=anchorNew aria-label=导入挂点></select><button id=importBtn class=accent>导入模型</button><input type=file multiple hidden id=importFile accept=".obj,.glb">
+</div>
+<p class=hint>先选挂点，再导入本地静态 GLB 或 OBJ。可多选。GLB 保留纯色材质，OBJ 默认毫米。每件上限 24 MB。保存项目会嵌入模型。</p>
+<div class="choices gap" id=propButtons><button class=grow id=sample>＋ 头灯</button><button class=grow id=watch>＋ 腕表</button>
+</div>
+</section>
+<section>
+<div class=row>
+<h2>场景配件</h2><span id=count class=muted></span>
+</div>
+<p class=hint id=empty>选择上方物品即可加装。可独立修改挂点、尺寸与朝向。</p>
+<div id=addonTools><select id=piece class=gap></select><button id=collect class="sideAction partsbtn">收录到个人库</button>
+<div class="row gap"><label><input type=checkbox id=enabled>显示</label><button class=tiny id=copy>复制</button><button class=tiny id=locate>定位</button><button class=tiny id=remove>移除</button>
+</div>
+<div class="row gap"><span class=muted>挂点</span><select id=anchor style="width:74%"></select>
+</div>
+<div class="row gap"><label><input type=checkbox id=center>按中心定位</label><label><input type=checkbox id=tint>改色</label><input type=color id=paint>
+</div>
+<p class=hint id=itemSize></p>
+<div class="row gap"><span class=muted>单位换算</span>
+<div class=tabs><button data-rate=1>毫米</button><button data-rate=10>厘米</button><button data-rate=1000>米</button>
+</div>
+</div>
+<div id=scaleBox>
+</div>
+<div class=divider>
+</div>
+<div class=row><label><input id=epin type=checkbox>拖动控制点</label><button id=partZero class=tiny>复位变换</button>
+</div>
+<div id=partMove>
+</div>
+<p class=hint>移动与旋转均相对挂点。换挂点会重置位置与角度。选中配件的缩放、改色和偏移相互独立。</p>
+</div>
+</section>
+</div>
+<div id=figure hidden>
+<section>
+<div class=row>
+<h2>人体尺寸</h2><span class=muted id=tap></span>
+</div>
+<div id=sexset>
+<div class="tabs gap"><button data-sex=F>成年女性</button><button data-sex=M>成年男性</button>
+</div>
+<div class="row gap"><span class=muted>尺寸与比例</span><button class=tiny id=shapeReset>恢复体型</button>
+</div>
+<div class="neckCard gap">
+<div class=row>
+<h2>颈长微调</h2><button class="tiny sideAction" id=checkNeck>肩颈特写</button>
+</div>
+<div id=neckAdjustment>
+</div>
+<div class="tabs gap"><button data-neck="-22">短颈</button><button data-neck="-12">默认</button><button data-neck="0">V4 原长</button><button data-neck="12">长颈</button>
+</div>
+<p class=hint>以旧版为零点。头部和装备跟随移动，腿长同步补偿以保持站立身高。</p>
+</div>
+<div id=lookTools class=gap><button id=faceCheck class=sideAction>侧面核对胸围</button><button id=bodyAll>恢复全身</button>
+</div>
+<div id=dims>
+</div>
+<div class=optNote id=bodyLimits>
+</div>
+<div id=locks class="tabs gap">
+</div>
+<div class="row gap"><label><input type=checkbox id=tape>显示三围线</label><button id=linkAll class=tiny>全部恢复联动</button>
+</div>
+<p class=hint>输入身高、体重，肩宽和三围会随之估算。手动调整一项会固定该项，点击上方对应按钮可解除。直立身高包含鞋底，不计头发。极端比例需要手动校正装备。</p>
+<details class=chin><summary>胸型、胸廓和骨盆</summary>
+<div id=bodyExtra>
+</div><button id=shapeZero class="tiny gap">重置局部形状</button>
+<p class=hint>胸廓和骨盆为基础横截面相对基准的调整量。前胸间距和饱满度可单独修改，围度由网格重新计算。超过可表现范围时，数值会限制在当前可调范围内。</p></details>
+<div class="row gap"><label>肤色<input type=color id=skin></label><label>上装<input type=color id=suit></label>
+</div>
+<div class="divider">
+</div>
+<h2>导出选项</h2>
+<p class=hint>选择「仅人物」可隐藏装备。勾选顶栏「带骨骼」后导出，便于在支持 glTF 蒙皮的软件中继续摆姿。保存项目可回来修改三围。</p>
+</div>
+</section>
+</div>
+<div id=pose hidden>
+<section>
+<h2>姿势预设</h2>
+<div id=posebody>
+<div class="choices gap"><button data-pose=stand>自然站立</button><button data-pose=walk>迈步</button><button data-pose=crouch>半蹲</button><button data-pose=tpose>T 形</button><button data-pose=check>双手扶面罩</button><button data-pose=carry>手持调节器</button><button data-pose=rest>放松站立</button><button data-pose=swim>水平游动</button>
+</div>
+<label class=gap id=griprow><input type=checkbox id=grip>调节器随接口同侧手掌移动</label>
+<div class=divider>
+</div>
+<h2>单独调节关节</h2><select id=joint class=gap></select>
+<div id=jrot>
+</div>
+<div class="row gap"><button class=grow id=jointZero>角度归零</button><button class=grow id=jointRestore>恢复预设角度</button>
+</div>
+<p class=hint>角度以度为单位，左右以人物为准。面罩跟随头颈，背架跟随上身。动作没有关节限位或自动避让。手持时可在调校页微调调节器位置。</p>
+<p class=hint>切换预设会替换关节角度。可点「撤销」找回上一步。</p>
+</div>
+</section>
+</div>
+<div id=equipment>
+<section>
+<div class=row>
+<h2>穿戴调校</h2><button class=tiny id=goLibrary>返回装备库</button><input hidden type=checkbox id=guide>
+</div>
+<div id=slotNotes class=optNote>
+</div><span class=muted>Promask / SCBA 快速组合</span>
+<div class="tabs gap" id=modes><button data-mode=scba>SCBA</button><button data-mode=filter>滤毒罐</button><button data-mode=bare>空接口</button><button data-mode=pack>背架</button><button data-mode=none>卸下</button>
+</div>
+<div id=palette class="row gap"><button class=swatch data-color="#ffb125"><i class=dot style="--c:#ffb125"></i>安全黄</button><button class=swatch data-color="#23252b"><i class=dot style="--c:#23252b"></i>石墨黑</button><input id=color type=color title=自选面罩颜色>
+</div>
+<div class="row gap" id="details"><span class=muted>特写</span>
+<div class="tabs grow"><button data-detail=visor>镜窗</button><button data-detail=valve>格栅与阀</button><button data-detail=socket>接口</button><button data-detail=web>头带</button>
+</div>
+</div>
+<details class=chin id=chinBox><summary>微调格栅与排气阀</summary>
+<div id=chinKnobs>
+</div>
+ <div class="row gap"><button class=tiny id=zoomChin>局部特写</button><button class=tiny id=chinReset>恢复参考比例</button>
+</div>
+ <p class=hint>升降与前伸使用毫米。卡舌随上下两件伸缩。改动幅度较大时，请从侧面检查连接。</p></details>
+<div id=glassBox>
+</div>
+<div id=side class="row gap"><span class=muted>佩戴者接口</span>
+<div class=tabs><button data-side=1>左侧</button><button data-side=-1>右侧</button>
+</div>
+</div>
+<div class="row gap" id=attach><button id=release class=grow>取下调节器</button><button id=snap class=grow>吸附到接口</button>
+</div>
+<div class="row gap" id=tankBox><span class=muted>气瓶外观</span>
+<div class=tabs><button data-tank=silver>银灰复合瓶</button><button data-tank=sage>灰绿瓶</button>
+</div>
+</div>
+<p id=naked class=hint hidden>已卸下原装面罩和背架。要放置自己的模型，请打开「挂件」。</p>
+</section>
+<section id=possection>
+<div class=row>
+<h2><em>02</em>位置与姿态</h2><label><input type=checkbox id=edit>拖动控制点</label>
+</div>
+<div class="row gap"><select id=target aria-label="调整部件"></select><button id=zero>复位</button>
+</div>
+<div id=xyz>
+</div>
+<div id=angles>
+</div>
+<p class=hint id=how></p>
+</section>
+<section id=sizesection>
+<div class=row>
+<h2><em>03</em>穿戴尺寸</h2>
+<div class=row><label id=strapToggle><input type=checkbox id=showStrap>头带</label><label id=hoseToggle><input type=checkbox id=showHose>供气管</label>
+</div>
+</div>
+<div id=sizing>
+</div>
+</section>
+</div>
+<details><summary>操作说明与导出范围</summary>
+<p>拖空白处旋转，Shift + 拖动或右键平移，滚轮缩放。触屏可双指缩放。选择「头部 / 上身 / 全身 / 背架」只切换取景，侧面核对胸围时会暂时隐藏手臂和装备，导出的三维人物仍包含手臂。</p>
+<p>调整头带时先选择后脑固定片，再选各带中点。选中控制点后拖动彩点，切换正面与侧面调整深度。位移沿上级物体的局部坐标，单位为毫米。角度为局部欧拉角。</p>
+<p>点击「取下调节器」可放到手边。调节器和滤毒罐共用侧接口。贴合后再调整软管的三个位置。软管按控制点弯曲，无碰撞检测。</p>
+<p>保存项目可保留体型、发型、姿势、挂点与导入的模型。测量线不会随三维模型导出。GLB 会输出当前可见的装备，保留部件层级，单位为米。请通过右侧菜单选择导出人物、装备或两者。勾选「带骨骼」时，请在姿态模式调整 CTRL_ 开头的控制骨骼。仅用于角色造型。</p></details>
+<footer><button id=save>保存项目</button><button id=load>载入项目</button><button id=picture>导出 PNG</button><button id=wave>导出当前造型 OBJ ＋ MTL（毫米）</button><input type=file hidden id=file accept=".json"></footer>
+</aside>
+</main>
+
+<script type="application/json" id="localPack"></script>
+<script type="module" src="../src/main.js"></script>
+</body></html>
