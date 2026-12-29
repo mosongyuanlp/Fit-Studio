@@ -4,23 +4,24 @@
 
 在本地摆放人物、装备与姿势，观察遮挡、接头、头发、软管、站位和视线，再把 PNG 或 GLB 用作画面创作、AI 生图或精细建模的空间参考。支持 1–4 名角色。无需账号，编辑器不调用外部 AI。
 
-## 从这里开始
+## 从 GitHub 开始
 
-- **只想使用**　解压个人开发包，双击顶层 `FitStudio_V5.html`，用近期 Chrome 或 Edge 打开。无需安装 Node。点「载入项目」，选 `fit-studio/examples/Two_Characters.fit.json`。
-- **想继续改代码**　在有 `package.json` 的 `fit-studio` 目录打开终端，准备 Node.js 20 或以上。Windows 可双击 `Build.cmd`。无第三方包，离线可构建。`dist` 可以重建，修改源文件后再运行检查。
-- **交给另一位开发者或 AI**　给对方源码目录，先读 [开发交接](docs/HANDOFF.md) 和 [协作约定](AGENTS.md)。一般改动只需源码包。若改个人潜水模型，再单独提供允许分享的素材。
-- **想复习所有文档**　打开 `FitStudio_V5_Manual.html`。可按关键词找章节、复制命令或打印，也可直接阅读仓库中的 Markdown。
+需要 Node.js 20 或更高版本和支持 WebGL 2 的浏览器。无需安装 npm 依赖。可在 GitHub 选择 **Code → Download ZIP** 并解压，或执行下面的命令。
 
 ```sh
-node --version
+git clone https://github.com/mosongyuanlp/Fit-Studio.git
+cd Fit-Studio
 node scripts/check.mjs
 ```
 
-检查结束显示 `All checks passed.`。用浏览器打开 `dist/FitStudio_V5_Core.html`。要验证本机图形支持，可另开 `dist/Browser_Check.html`。如果只有源码包，核心版使用程序化潜水部件。个人包另有 `private/local.json`，从 `fit-studio` 目录运行下面命令会额外构建 `dist/FitStudio_V5.html`。
+如果已经解压 ZIP，直接在含 `package.json` 的目录运行 `node scripts/check.mjs`。Windows 也可双击 `Build.cmd`。
 
-```sh
-node scripts/check.mjs --pack ../private/local.json
-```
+- **打开工作台**　看到 `All checks passed.` 后，用 Chrome 或 Edge 打开 `dist/FitStudio_V5_Core.html`。点击「载入项目」，选择 `examples/Two_Characters.fit.json`。
+- **检查画面**　打开 `dist/Browser_Check.html`，检查 WebGL、双人画面和项目重载。
+- **查阅手册**　打开 `dist/FitStudio_V5_Manual.html`，可搜索、复制命令和打印。
+- **接续开发**　先读 [开发交接](docs/HANDOFF.md) 和 [协作约定](AGENTS.md)。跟着 [腰包示例](docs/EXTENDING.md) 增加第一件装备。
+
+源码和公开构建不包含个人素材，潜水部件有程序化替代模型。已经持有个人素材包的用户可按 [开发指南](docs/DEVELOPMENT.md) 生成个人版。修改源码后要重新构建。
 
 ## 第一次操作
 
@@ -46,4 +47,4 @@ node scripts/check.mjs --pack ../private/local.json
 
 人物与装备是创作用的参数化参考模型。体型、贴合和软管位置按几何规则估算，无穿模自动修正或安全认证。体型不能用于真实防护装备选型。当前没有联网 AI、图片转模型、独立布景、物理景深或深度图导出。
 
-当前源码供项目本人接续开发。待所有者给出公开仓库地址和授权协议后再发布。`UNLICENSED` 表示尚未授予开源许可。个人素材、导出的 GLB、项目存档和带素材 HTML 均不随源码发行。
+项目源码和配套文档采用 [MIT 许可证](LICENSE)。分发时请保留版权声明和许可全文。品牌名称仅用于造型参考，用户导入的素材和未随仓库发布的个人模型由各自权利人管理。

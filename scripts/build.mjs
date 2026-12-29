@@ -49,6 +49,7 @@ const data = values.pack ? JSON.parse(fs.readFileSync(values.pack,'utf8')) : {};
 if (values.pack && !['sakura','sas'].every(k=>/^[\w+/=]+$/.test(data.stock?.[k]||'')))
   throw Error('Optional pack needs base64 stock.sas and stock.sakura');
 const html = read('web/index.html')
+  .replace('<!doctype html>',()=> '<!doctype html>\n<!--\n'+read('LICENSE').trimEnd()+'\n-->')
   .replace('<link rel="stylesheet" href="studio.css">',()=>'<style>\n'+read('web/studio.css')+'</style>')
   .replace('id="localPack">',()=> 'id="localPack">'+JSON.stringify(data).replaceAll('<','\\u003c'))
   .replace('<script type="module" src="../src/main.js"></script>',()=>'<script>\n'+js.replaceAll(/<\/script/gi,'<\\/script')+'\n</script>');

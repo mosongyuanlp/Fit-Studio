@@ -11,7 +11,7 @@ const groups=[
   ['接手项目',['docs/HANDOFF.md','docs/PROGRESS.md','docs/DEVELOPMENT.md','docs/EXTENDING.md']],
   ['技术资料',['docs/ARCHITECTURE.md','docs/IMPLEMENTATION.md','docs/FORMAT.md','docs/TESTING.md']],
   ['后续计划',['docs/ROADMAP.md','docs/AI.md','docs/RELEASE.md']],
-  ['协作记录',['AGENTS.md','CONTRIBUTING.md','CHANGELOG.md']]
+  ['协作记录',['AGENTS.md','CONTRIBUTING.md','CHANGELOG.md','LICENSE']]
 ];
 const files=groups.flatMap(g=>g[1]);
 const id=f=>f.split('/').pop().split('.')[0].toLowerCase();
@@ -21,6 +21,10 @@ for(const rel of ['','docs/'])for(const f of fs.readdirSync(path.join(root,rel))
 }
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 function compile(file) {
+  if (file === 'LICENSE') {
+    return {title:'MIT License',file,slug:id(file),heads:[],
+      html:'<div class="code"><pre>'+esc(read(file).trimEnd())+'</pre></div>'};
+  }
   const lines=read(file).trim().split('\n');
   const title=lines.shift().replace(/^# /,'');
   let html='', i=0,heads=[];

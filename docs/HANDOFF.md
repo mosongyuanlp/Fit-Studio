@@ -1,8 +1,19 @@
 # 开发交接 · 从这里继续
 
-**交接基线**　2026-12-29，5.0.0-alpha.1。第一阶段已经有可运行代码。建议先用现有示例做验收，再增加独立场景物件。仓库默认分支 `main`，以开发包内 Git bundle 的 HEAD 为准。
+**交接基线**　2026-12-29，5.0.0-alpha.1。第一阶段已经有可运行代码。建议先用现有示例做验收，再增加独立场景物件。仓库默认分支 `main`，后续以 `mosongyuanlp/Fit-Studio` 主分支的实际提交为准。个人备份是打包当时的快照。
 
-## 接手前十分钟
+## 从公开仓库接手
+
+```sh
+git clone https://github.com/mosongyuanlp/Fit-Studio.git
+cd Fit-Studio
+git log -3 --oneline
+node scripts/check.mjs
+```
+
+打开 `dist/FitStudio_V5_Core.html`，载入 `examples/Two_Characters.fit.json`。记录实际提交号与测试结果。项目采用 [MIT 许可](../LICENSE)。后续工作从下方任务卡开始，无需个人模型。已有个人开发包的用户可以继续使用包内素材，修改代码时按主分支校对版本。
+
+## 从个人开发包接手
 
 1. 解压 `FitStudio_V5_Developer.zip`，先打开 `Start_Here.html` 选择工作入口。`fit-studio` 是可以直接编辑的代码快照。`private/local.json` 只给本人留用。顶层 HTML 是已构建备份。`FitStudio.bundle` 保存本期 Git 历史。
 2. 没有开发工具时，先双击顶层 `FitStudio_V5.html`。载入 `fit-studio/examples/Two_Characters.fit.json`。转动人物、调颈长，再另存 JSON。纯手工摆姿无需账号和额度。
@@ -50,7 +61,7 @@ node scripts/check.mjs
 最后说明修改文件、验证命令、通过项、未完成项、运行方法和下一步。不要依赖之前的聊天记录。
 ```
 
-给外部 AI 时通常只上传 `FitStudio_V5_Source.zip`。个人网格、历史聊天和带素材成品不属于一般开发的必需输入。
+给外部 AI 时可提供公开仓库地址及提交号，或使用按 [发布清单](RELEASE.md) 生成的纯源码快照。个人网格、历史聊天和带素材成品不属于一般开发的必需输入。
 
 ## 每轮收工时填写
 

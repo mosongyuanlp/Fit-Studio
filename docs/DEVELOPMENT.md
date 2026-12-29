@@ -2,12 +2,12 @@
 
 ## 先认准目录
 
-解压开发包后，编程工作目录是 `fit-studio`，里面能看到 `package.json`、`src`、`web`、`tests` 和 `docs`。与它同级的 `private` 放个人素材。源码包只含 `fit-studio`。下文命令默认在这个工程目录执行。使用 UTF-8 编辑，路径中含空格时给路径加双引号。
+从 GitHub 克隆后进入 `Fit-Studio`，从 GitHub ZIP 解压得到的目录通常叫 `Fit-Studio-main`。个人开发包中的同一目录叫 `fit-studio`。认准含有 `package.json`、`src`、`web`、`tests` 和 `docs` 的文件夹。只有个人开发包才会有同级的 `private` 素材目录。下文命令默认在这个工程目录执行。使用 UTF-8 编辑，路径中含空格时给路径加双引号。
 
 ## 零基础在 Windows 上开始
 
 1. 仅打开成品不需要工具。要改源代码，先准备 Node.js 20 或更高版本，推荐仍受支持的 22 或 24 LTS。开发包未附带 Node。提前装好后，断网也能工作。文本编辑器、PowerShell 即可，Git 和 Blender 可选。
-2. 打开 `fit-studio`，在文件资源管理器地址栏输入 `powershell` 并回车。检查 `node --version`。如果找不到 Node，安装后重新打开终端。
+2. 打开上面的工程根目录，在文件资源管理器地址栏输入 `powershell` 并回车。检查 `node --version`。如果找不到 Node，安装后重新打开终端。
 3. 双击 `Build.cmd` 或运行下面的检查。这里没有依赖安装步骤。受 PowerShell 脚本策略影响时，直接执行 `node` 命令即可。
 4. 看到成功提示后用浏览器打开 `dist/FitStudio_V5_Core.html`。每次修改源代码都要重新构建并刷新对应 HTML。
 

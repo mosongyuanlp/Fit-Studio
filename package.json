@@ -2,7 +2,7 @@
   "name": "fit-studio",
   "version": "5.0.0-alpha.1",
   "private": true,
-  "license": "UNLICENSED",
+  "license": "MIT",
   "type": "module",
   "description": "Local-first 3D staging and character reference studio",
   "engines": {
@@ -14,5 +14,12 @@
     "check": "node scripts/check.mjs",
     "manual": "node scripts/manual.mjs",
     "examples": "node scripts/examples.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mosongyuanlp/Fit-Studio.git"
+  },
+  "bugs": {
+    "url": "https://github.com/mosongyuanlp/Fit-Studio/issues"
   }
 }
