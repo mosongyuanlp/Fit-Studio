@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fit Studio · 开发与交接手册</title>
+<style>
+:root{--ink:#15333a;--muted:#546b72;--teal:#006f68;--line:#d9e6e5;--soft:#eef5f3;--nav:296px;--bar:70px}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:16px/1.87 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:#fff;overflow-wrap:anywhere}
+header{display:flex;align-items:center;gap:17px;padding:0 24px;background:#102f35;color:#fff;height:var(--bar);position:sticky;top:0;z-index:5}
+.logo{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;letter-spacing:-.4px;font-weight:720;font-size:21px}
+.logo svg{width:32px;height:35px;flex:none}
+header span{font-size:14px;color:#c5dbd9;border-left:1px solid #537077;padding-left:17px}
+.push{flex:1}
+header small{color:#a1c9c4;font:13px monospace}
+button{cursor:pointer;border:0;border-radius:7px;font:inherit;font-size:13px;font-weight:600;background:#285057;color:#fff;padding:7px 15px}
+button:hover{background:#3c676b}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #de9b37;outline-offset:2px}
+#print{color:#15333a;background:#ffc657}
+#menu{display:none}
+aside{position:fixed;left:0;top:var(--bar);bottom:0;width:var(--nav);background:#f2f7f6;border-right:1px solid var(--line);padding:0 18px 44px;overflow:auto;z-index:4}
+.filter{position:sticky;top:0;background:#f2f7f6;padding:20px 0 10px}
+#query{width:100%;height:42px;border-radius:9px;border:1px solid #c6d8d6;background:#fff;padding:0 14px;color:var(--ink);font-size:14px}
+#result{color:var(--teal);font-size:13px}
+h3{font-size:12px;color:#587276;letter-spacing:1.7px;margin:14px 10px 4px}
+.entry{display:flex;gap:12px;color:#294b50;text-decoration:none;font-size:14px;align-items:baseline;line-height:1.45;padding:10px 11px;border-radius:8px}
+.entry b{color:#648482;font:12px monospace}
+.entry:hover{background:#e3eeeb}.entry.on{background:#08685f;color:#fff;font-weight:600}.entry.on b{color:#ffd87c}
+main{margin-left:var(--nav);padding:46px clamp(24px,5vw,94px) 100px}
+article{max-width:935px;margin:auto;scroll-margin-top:calc(var(--bar) + 42px)}
+.eyebrow{color:var(--teal);font:600 13px/1.5 monospace;letter-spacing:.4px}
+.eyebrow::before{display:inline-block;content:"";height:12px;width:4px;background:#edae36;margin-right:9px;border-radius:3px;vertical-align:-1px}
+h1{margin:11px 0 22px;line-height:1.32;font-size:clamp(29px,3.2vw,42px);letter-spacing:-.8px}
+h2{font-size:22px;margin:39px 0 12px;line-height:1.45;scroll-margin-top:calc(var(--bar) + 26px)}
+p{margin:13px 0}strong{font-weight:700}li{padding-left:4px;margin-bottom:9px}
+ul,ol{padding-left:1.55em}li::marker{color:#05786e;font-weight:700}
+a{color:var(--teal);text-decoration-thickness:1px;text-underline-offset:4px}
+.outline{border-top:1px solid var(--line);padding:15px 0 17px;display:flex;flex-wrap:wrap;gap:7px}
+.outline a{background:var(--soft);border-radius:6px;text-decoration:none;padding:4px 11px;font-size:13px}
+code,pre{font-family:Consolas,"SFMono-Regular","Liberation Mono",monospace}
+code{background:#eff4f5;color:#18515e;padding:2px 5px;border-radius:5px;font-size:.91em}
+.code{margin:18px 0;border-radius:11px;overflow:hidden;background:#122f35}
+.line{display:flex;justify-content:space-between;align-items:center;background:#1e4047;color:#b7dfd8;font:12px monospace;padding:7px 10px 7px 20px}
+.copy{font-size:12px;padding:6px 10px}
+pre{margin:0;padding:20px;color:#dbf4ec;font-size:14px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}
+pre code{padding:0;color:inherit;background:transparent;font-size:inherit}
+.table{overflow-x:auto;margin:18px 0;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.7}
+td,th{padding:12px 15px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:#e9f3f0;color:#315a55;white-space:nowrap}
+td:first-child{min-width:120px;font-weight:600}tbody tr:last-child td{border:0}tbody tr:nth-child(even){background:#f8fbfa}
+footer{margin-top:52px;border-top:1px solid var(--line);padding-top:20px;display:flex;justify-content:space-between;gap:22px;font-size:15px}
+footer a{font-weight:650;text-decoration:none}
+[hidden]{display:none!important}
+@media(max-width:850px){
+ :root{--bar:57px;--nav:min(330px,92vw)}
+ header{padding:0 12px;gap:8px}header span,header small{display:none}.logo{font-size:18px}.logo svg{width:27px}
+ #menu{display:block}#print{padding:7px 10px}aside{display:none;box-shadow:0 16px 42px #0002}aside.open{display:block}
+ main{margin:0;padding:28px 17px 65px}body{font-size:15px}h2{font-size:20px}pre{font-size:13px;padding:14px}
+ th,td{padding:9px 10px}td:first-child{min-width:86px}
+}
+@page{margin:17mm}
+@media print{
+ header,aside,button,.outline,footer{display:none!important}article,article[hidden]{display:block!important;break-before:page;max-width:none}
+ article:first-of-type{break-before:auto}main{padding:0;margin:0}body{font-size:10pt;line-height:1.6}
+ h1{font-size:21pt}h2{font-size:14pt;margin-top:20px}h1,h2{break-after:avoid}tr,.code{break-inside:avoid}
+ table,pre{font-size:9pt}td,th{padding:6px}.code,.line,pre,code{color:#172d34;background:#fff}.code{border:1px solid #a9b9b6}.table{overflow:visible}
+}
+</style>
+</head>
+<body>
+<header>
+<button id="menu" aria-controls="side" aria-expanded="false">目录</button>
+<a class="logo" href="#readme"><svg viewBox="0 0 36 40" fill="none" stroke="#ffca62" stroke-linejoin="round" stroke-width="2.4" aria-hidden="true"><path d="M18 2 33 10 33 29 18 38 3 29 3 10Z M3 10 18 19 33 10M18 19V38 M11 6 26 15V24L18 29"/></svg>Fit Studio</a>
+<span>开发与交接手册</span><div class="push"></div><small>V@@VERSION@@</small>
+<button id="print">打印全册</button>
+</header>
+<aside id="side"><div class="filter"><input id="query" type="search" placeholder="搜索全文，如颈长、GLB" aria-label="搜索文档"><div id="result" role="status"></div></div><nav>@@NAV@@</nav></aside>
+<main>@@PAGES@@</main>
+<script>
+const $=id=>document.getElementById(id);
+const pages=[...document.querySelectorAll('article')],links=[...document.querySelectorAll('.entry')];
+const index=pages.map(p=>p.textContent.toLowerCase());
+function menu(isOpen){$('side').classList.toggle('open',isOpen);$('menu').setAttribute('aria-expanded',String(isOpen))}
+function route(){
+  const heading=$(location.hash.slice(1))||pages[0];
+  const current=heading.closest('article')||pages[0];
+  pages.forEach((p,i)=>{p.hidden=p!==current;links[i].classList.toggle('on',p===current)});
+  document.title=current.querySelector('h1').textContent+' · Fit Studio';
+  if(heading===current)scrollTo(0,0);else heading.scrollIntoView();
+  const active=links[pages.indexOf(current)];
+  if(active.offsetTop<$('side').scrollTop+68 || active.offsetTop>$('side').scrollTop+$('side').clientHeight-60)
+    $('side').scrollTop=Math.max(0,active.offsetTop-110);
+  menu(false);
+}
+function filter(){
+  const text=$('query').value.toLowerCase().trim();
+  let count=0;
+  links.forEach((l,i)=>{l.hidden=!!text&&!index[i].includes(text);if(!l.hidden)count++});
+  document.querySelectorAll('.group').forEach(g=>g.hidden=!g.querySelector('a:not([hidden])'));
+  $('result').textContent=text?count+' 篇含此关键词　·　回车打开首篇':'';
+}
+$('query').oninput=filter;
+$('query').onkeydown=e=>{if(e.key==='Enter')links.find(l=>!l.hidden)?.click()};
+$('menu').onclick=()=>menu(!$('side').classList.contains('open'));
+$('print').onclick=()=>print();
+window.addEventListener('hashchange',route);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)});
+document.addEventListener('click',async e=>{
+  const link=e.target.closest('a');
+  if(link){menu(false);if(link.hash===location.hash)route()}
+  if(!e.target.matches('.copy'))return;
+  const button=e.target, block=button.closest('.code').querySelector('pre');
+  try{await navigator.clipboard.writeText(block.textContent);button.textContent='已复制'}
+  catch{const selection=getSelection();selection.removeAllRanges();selection.selectAllChildren(block);button.textContent='已选中，请复制'}
+  setTimeout(()=>button.textContent='复制代码',2200);
+});
+route();
+</script>
+</body></html>
