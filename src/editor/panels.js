@@ -1,3 +1,5 @@
+import { createReferenceExports } from './reference.js';
+import { createComposition } from './composition.js';
 import { createTools } from './tools.js';
 import { createHistory } from './history.js';
 import { createCamera } from './camera.js';
@@ -24,4 +26,6 @@ export function installPanels(app) {
   app.closet = createCloset(app);
   app.shelf = createShelf(app);
   app.saves = createSaves(app);
+  app.references = createReferenceExports(app);
+  app.composition = createComposition(app);
 }

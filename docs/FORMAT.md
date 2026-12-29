@@ -72,3 +72,9 @@ fs.writeFileSync('my-scene.fit.json', JSON.stringify(data, null, 2), {flag:'wx'}
 ## 下个版本如何升级
 
 先保留当前格式的最小样本，在 `decodeDocument` 前增加显式迁移函数，按版本逐步升级。缺失字段使用旧语义，已有字段不能因为新建默认值改变而漂移。破坏性结构变化提升文件版本并拒绝未来版本。每次写入都测一次载入、另存、再载入。保留原工程，避免批量覆盖。
+
+## 构图字段（向后兼容）
+
+fit5 v1 新增可选 `ground` 和 `cameras`。缺字段时默认 6000 × 6000 mm 地面（Y=0）及空机位列表，不改既有角色坐标。ground 记录 visible、width、depth、x/y/z、rotation（度）、color、roughness、metalness、grid、spacing（mm）、minor/major（颜色）。地面独立于角色；新建人物脚部基准采用地面 Y，复制仍保留原相对位置。
+
+cameras 数组最多 12 项，每项 `{id,name,camera}`，id 为 c + 正整数；camera 同原相机字段，额外兼容 oblique 三元素数组。切换机位不改变机位列表或撤销历史，自由视角仍由顶层 camera 保存。

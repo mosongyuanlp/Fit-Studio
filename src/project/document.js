@@ -1,3 +1,4 @@
+import { cameraOf, camerasOf, defaultGround, groundOf } from './composition.js';
 import { MAX_ASSET_BYTES } from './limits.js';
 import { startStudio, wearLook } from '../equipment/catalog.js';
 import { measurements } from '../actors/measurements.js';
@@ -16,7 +17,7 @@ export function newActor(id, sex = 'F') {
 }
 
 export function newProject() {
-  return { title: '未命名场景', actors: [newActor('p1')], active: 'p1' };
+  return { title: '未命名场景', actors: [newActor('p1')], active: 'p1', ground:defaultGround(), cameras:[] };
 }
 
 export function activeActor(doc) {
@@ -39,7 +40,7 @@ export function addActor(doc, kind) {
   const offsets = [780, -780, 1560, -1560, 2340, -2340];
   const x = offsets.map(x => x + prior.position[0]).find(x =>
     Math.abs(x) <= 6000 && doc.actors.every(a => Math.abs(a.position[0] - x) >= 640));
-  actor.position = [x ?? 0, prior.position[1], prior.position[2]];
+  actor.position = [x ?? 0, kind === 'copy' ? prior.position[1] : doc.ground.y, prior.position[2]];
   doc.actors.push(actor);
   doc.active = actor.id;
   return actor;
@@ -53,7 +54,7 @@ export function removeActive(doc) {
 
 export function arrangeLine(doc) {
   doc.actors.forEach((a, i) => {
-    a.position = [(i - (doc.actors.length - 1) / 2) * 780, 0, 0];
+    a.position = [(i - (doc.actors.length - 1) / 2) * 780, doc.ground.y, 0];
     a.rotation = [0, 0, 0];
   });
 }
@@ -61,13 +62,6 @@ export function arrangeLine(doc) {
 function triplet(p, range) {
   need(Array.isArray(p) && p.length === 3 && p.every(v => Number.isFinite(v) && Math.abs(v) <= range), '坐标或角度无效');
   return [...p];
-}
-
-function cameraOf(c) {
-  if (!c) return null;
-  const {yaw, pitch, span} = c;
-  need([yaw, pitch, span].every(Number.isFinite) && span > 0 && span < 1e6, '视角数据错误');
-  return { yaw, pitch, span, target: triplet(c.target, 1e7), roll: Number.isFinite(c.roll) ? c.roll : 0 };
 }
 
 // Migrate at the document boundary. Actor payloads reuse the validated fit4 decoder.
@@ -89,7 +83,7 @@ export function decodeDocument(d, codec) {
         state: codec.restoreProject({ format:'fit4', state, assets: d.assets })
       };
     });
-    doc = { title: safeName(d.title, '新项目'), actors, active: d.active };
+    doc = { title: safeName(d.title, '新项目'), actors, active: d.active, ground:groundOf(d.ground), cameras:camerasOf(d.cameras) };
     activeActor(doc);
     group = d.group === true;
     camera = cameraOf(d.camera);

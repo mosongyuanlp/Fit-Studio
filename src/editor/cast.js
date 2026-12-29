@@ -93,6 +93,7 @@ export function createCast(app) {
     $('reset').title='重置当前人物，其他角色不变';
     $('addQuick').disabled=app.doc.actors.length>=ACTOR_LIMIT;
     $('sceneShortcut').textContent=scene?'编辑此人':'多人同框';
+    app.composition.sync();
     if(!scene)return;
     $('projectTitle').value=app.doc.title;
     $('actorName').value=current().name;
@@ -128,7 +129,7 @@ export function createCast(app) {
   on('editActor',()=>tab('figure'));
   on('editClothes',()=>tab('library'));
   on('arrange',()=>revise(()=>arrangeLine(app.doc)));
-  on('resetPlacement',()=>revise(()=>{current().position=[0,0,0];current().rotation=[0,0,0]}));
+  on('resetPlacement',()=>revise(()=>{current().position=[0,app.doc.ground.y,0];current().rotation=[0,0,0]}));
   on('dropActor',()=>revise(()=>removeActive(app.doc)));
   for (const button of all('[data-spawn]')) button.onclick=()=>revise(()=>addActor(app.doc,button.dataset.spawn));
   return {sync, select, updatePlacement};

@@ -47,3 +47,7 @@
 ## 一次改动如何闭环
 
 以改颈长为例，用户拖动开始时 `history.record` 保存原状态，滑动写 `state.shape.neckDelta`。`requestBuild` 合并刷新，人体缓存因 `shape` 变化失效。头部和面罩重新放置。用户另存后，经 `session.load` 恢复同一组数值。若画面正常、重开复原，先看 `actor-codec`。若重开正确但拖动不变，先看 `cache` 和刷新路径。
+
+## 构图层
+
+`project/composition.js` 校验场景级地面及机位字段；`project/ground.js` 生成非人物图层。渲染器通过统一图层上传地面，不参与人物自动取景包围盒，GLB 可选独立无蒙皮节点。参考图使用临时引擎及临时渲染画布，防止主视图状态或资产被导出操作覆盖。

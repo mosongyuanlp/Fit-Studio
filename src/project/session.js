@@ -1,3 +1,4 @@
+import { groundLayer } from './ground.js';
 import { MAX_ASSET_BYTES } from './limits.js';
 import { createEngine } from '../core/engine.js';
 import { O, add, at, deg, mul, mv, rot, world, xf } from '../core/math.js';
@@ -67,14 +68,20 @@ export function createSession(stock = {}) {
     return next;
   }
   function save(doc, options={}) { return encodeDocument(doc,options,store,b64); }
-  function exportGLB(doc, group, rigged=true, scope='both') {
+  function exportGLB(doc, group, rigged=true, scope='both', includeGround=false) {
     // An exporter can mutate vertices and hierarchy. Keep it off the live stage.
     const outputs = layers(doc,group).map(layer => {
       const model = createEngine(store,stock);
       model.model.build(layer.model.settings);
       return {...layer, model};
     });
+    if(group && includeGround && doc.ground.visible) outputs.push(groundLayer(doc.ground));
     return group ? sceneGLB(outputs,rigged) : outputs[0].model.writer.glb(rigged,scope);
   }
-  return { engine, layers, save, load, exportGLB, clear:()=>slots.clear() };
+  function referenceLayer(actor, settings=actor.state) {
+    const model=createEngine(store,stock);
+    model.model.build({...structuredClone(settings),guide:true,tape:false});
+    return {actor,model,transform:placement({...actor,position:[0,0,0],rotation:[0,0,0]},floorOrigin(model))};
+  }
+  return { engine, layers, save, load, exportGLB, referenceLayer, clear:()=>slots.clear() };
 }

@@ -21,7 +21,7 @@ function createHistory(app) {
     app.pieceId = "";
     app.selected = "HEAD_PM";
     app.camera.rebuild();
-    app.camera.frame();
+    app.camera.repaint();
   }
   on('undo', () => undo());
   on('redo', () => undo(true));

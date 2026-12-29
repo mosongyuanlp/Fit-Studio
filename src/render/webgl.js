@@ -1,12 +1,12 @@
 import { $ } from '../editor/dom.js';
 import { O, X, add, colorRgb, compose, cos, cross, max, min, mul, mv, orient, round, sin, sub, world } from '../core/math.js';
 
-function createRenderer(showPart) {
-  const cv = $('cv'),
+function createRenderer(showPart, canvas=null) {
+  const cv = canvas || $('cv'),
     gl = cv.getContext('webgl2', {
       antialias: true,
       preserveDrawingBuffer: true,
-      alpha: false
+      alpha: true
     });
   if (!gl) {
     $('notice').textContent = '请在 Chrome 或 Edge 中打开下载的 HTML，并启用 WebGL 2 和硬件加速。';
@@ -109,14 +109,14 @@ void main(){vec2 v=vec2((gl_VertexID<<1)&2,gl_VertexID&2);uv=v;gl_Position=vec4(
 `, `
 in vec2 uv;out vec4 frag;
 uniform highp sampler2D scene,depth;
-uniform vec2 dim;uniform float span;
+uniform vec2 dim;uniform float span;uniform bool transparentBg;
 float z(vec2 p){return texture(depth,p).r;}
 void main(){
  float d=z(uv);float asp=dim.x/dim.y;
  vec2 v=(uv-vec2(.49,.54))*vec2(asp*.77,1.);
  if(d>.99999){
  vec3 bg=mix(vec3(.977,.982,.987),vec3(.793,.834,.874),min(1.,dot(v,v)*1.52+.11*(1.-uv.y)));
- frag=vec4(bg,1.);return;}
+ frag=transparentBg?vec4(0.):vec4(bg,1.);return;}
  vec3 c=texture(scene,uv).rgb;
  float oc=0.;float angle=fract(sin(dot(floor(gl_FragCoord.xy),vec2(18.237,33.234)))*12975.3)*6.2832;
  vec2 p=vec2(cos(angle),sin(angle));float range=clamp(span*.045,8.,32.);
@@ -200,7 +200,8 @@ void main(){
       r = cross(z, x);
     return [add(mul(x, cos(a)), mul(r, sin(a))), sub(mul(r, cos(a)), mul(x, sin(a))), z];
   }
-  function draw(W, H) {
+  function draw(W, H, options={}) {
+    const visible=p=> (!options.clean || !p.n.measure && p.n.name!=='FIT_ONLY') && (p.layer.kind!=='ground' || (options.ground!==false && (options.grid!==false||p.key==='Floor'))) && (typeof showPart!=='function'||showPart(p));
     let dpr = min(2.5, (devicePixelRatio || 1) * 1.7),
       w = W || round(cv.clientWidth * dpr),
       h = H || round(cv.clientHeight * dpr);
@@ -229,7 +230,7 @@ void main(){
     gl.uniformMatrix3fv(su('lamp'), false, lamp);
     gl.uniform1f(su('span'), sSpan);
     for (let p of parts) {
-      if (p.mat.alpha < 1 || typeof showPart == "function" && !showPart(p)) continue;
+      if (p.mat.alpha < 1 || !visible(p)) continue;
       const t = partWorld(p);
       gl.bindVertexArray(p.va);
       gl.uniformMatrix3fv(su('m'), false, t.r.flat());
@@ -262,7 +263,7 @@ void main(){
     gl.uniform3fv(un('oblique'), viewState.oblique || O);
     let tr = false;
     for (let p of parts) {
-      if (typeof showPart == "function" && !showPart(p)) continue;
+      if (!visible(p)) continue;
       let m = p.mat,
         t = partWorld(p);
       if (!tr && m.alpha < 1) {
@@ -292,6 +293,7 @@ void main(){
     gl.uniform1i(gl.getUniformLocation(screen, 'depth'), 1);
     gl.uniform1f(gl.getUniformLocation(screen, 'span'), span);
     gl.uniform2f(gl.getUniformLocation(screen, 'dim'), w, h);
+    gl.uniform1i(gl.getUniformLocation(screen,'transparentBg'), options.transparent?1:0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   function setCamera(y, p, span, target) {
@@ -314,7 +316,8 @@ void main(){
     },
     partWorld,
     setCamera,
-    upload
+    upload,
+    dispose(){gl.getExtension('WEBGL_lose_context')?.loseContext()}
   };
 }
 

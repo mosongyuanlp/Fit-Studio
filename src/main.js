@@ -1,3 +1,4 @@
+import { groundLayer } from './project/ground.js';
 import { createRenderer } from './render/webgl.js';
 import { createSession } from './project/session.js';
 import { newProject, activeActor } from './project/document.js';
@@ -17,9 +18,12 @@ export function startEditor({stock={},covers={},scenes={}} = {}) {
     scope:'both', tab:'library', selected:'HEAD_PM', focus:'all', angle:'iso',
     editing:false, hDrag:false, eDrag:false, profileView:false,
     hairPick:'HairFront', jointId:'Neck', pieceId:'',
+    renderLayers() {
+      return this.tab==='scene' && this.doc.ground.visible ? [...this.layers,groundLayer(this.doc.ground)] : this.layers;
+    },
     update() {
       this.layers = session.layers(this.doc,this.tab==='scene');
-      this.renderer.upload(this.layers);
+      this.renderer.upload(this.renderLayers());
     }
   };
   app.renderer = createRenderer(part=>app.tools.showPart(part));
@@ -32,8 +36,7 @@ export function startEditor({stock={},covers={},scenes={}} = {}) {
   if ((demo === 'duo' || demo === 'neck') && Object.hasOwn(scenes,demo)) {
     app.saves.openProject(scenes[demo],false);
   } else {
-    app.camera.rebuild();
-    app.camera.frame();
+    app.layout.switchTab('scene');
   }
   return app;
 }

@@ -305,6 +305,13 @@ background-size:20px 20px;background-position:center;touch-action:none;user-sele
 #tag{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #c58221;outline-offset:1px}
 @media(max-width:420px){.nav>.tabs button{font-size:11px}.neckCard{padding:10px}#stageMap button{font-size:12px}}
+
+.compositionFields{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+.compositionFields label{display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0}
+.compositionFields input{width:70px;min-width:0}
+#cameraSlots{width:100%}
+footer{flex-wrap:wrap}
+footer select{max-width:100px}
 </style>
 </head>
 <body>
@@ -370,6 +377,33 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 <div id=rotationRows>
 </div>
  <p class=hint>项目最多 4 人。场景页导出全部人物，其他页只导出当前人物。保存项目会保留整场和当前视角。</p>
+</section>
+<section>
+<h2>默认地面</h2>
+<div class="row gap"><label><input id=ground_visible type=checkbox checked>显示</label><label><input id=ground_grid type=checkbox checked>网格</label><label><input id=glbGround type=checkbox>GLB 含地面</label></div>
+<div class=compositionFields>
+<label>宽度 mm <input id=ground_width type=number min=100 max=20000 step=100></label>
+<label>深度 mm <input id=ground_depth type=number min=100 max=20000 step=100></label>
+<label>中心 X <input id=ground_x type=number min=-6000 max=6000 step=100></label>
+<label>高度 Y <input id=ground_y type=number min=-6000 max=6000 step=100></label>
+<label>中心 Z <input id=ground_z type=number min=-6000 max=6000 step=100></label>
+<label>旋转 ° <input id=ground_rotation type=number min=-180 max=180></label>
+<label>颜色 <input id=ground_color type=color></label>
+<label>粗糙度 <input id=ground_roughness type=number min=.04 max=1 step=.05></label>
+<label>金属度 <input id=ground_metalness type=number min=0 max=1 step=.05></label>
+<label>网格 mm <input id=ground_spacing type=number min=100 max=2000 step=100></label>
+<label>次线 <input id=ground_minor type=color></label>
+<label>主线 <input id=ground_major type=color></label>
+</div>
+<div class="row gap"><button id=groundSnap class=grow>当前人物落地</button><button id=groundReset>重置地面</button></div>
+</section>
+<section>
+<h2>摄影机位</h2>
+<select id=cameraSlots aria-label="已保存机位"></select>
+<label class="row gap">名称<input id=cameraName type=text placeholder="机位名称" maxlength=60></label>
+<div class="row gap"><button id=cameraAdd class=grow>保存当前机位</button><button id=cameraApply>切换</button></div>
+<div class="row gap"><button id=cameraRename>重命名</button><button id=cameraUpdate>更新</button><button id=cameraCopy>复制</button><button id=cameraDelete>删除</button></div>
+<p class=hint>最多 12 个机位，随项目保存。切换后可自由拖动；点击更新覆盖所选机位。</p>
 </section>
 </div>
 <div id=library>
@@ -600,7 +634,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 <p>调整头带时先选择后脑固定片，再选各带中点。选中控制点后拖动彩点，切换正面与侧面调整深度。位移沿上级物体的局部坐标，单位为毫米。角度为局部欧拉角。</p>
 <p>点击「取下调节器」可放到手边。调节器和滤毒罐共用侧接口。贴合后再调整软管的三个位置。软管按控制点弯曲，无碰撞检测。</p>
 <p>保存项目可保留体型、发型、姿势、挂点与导入的模型。测量线不会随三维模型导出。GLB 会输出当前可见的装备，保留部件层级，单位为米。请通过右侧菜单选择导出人物、装备或两者。勾选「带骨骼」时，请在姿态模式调整 CTRL_ 开头的控制骨骼。仅用于角色造型。</p></details>
-<footer><button id=save>保存项目</button><button id=load>载入项目</button><button id=picture>导出 PNG</button><button id=wave>导出当前造型 OBJ ＋ MTL（毫米）</button><input type=file hidden id=file accept=".json"></footer>
+<footer><button id=save>保存项目</button><button id=load>载入项目</button><button id=picture>导出 PNG</button><select id=pngSize aria-label="PNG 长边"><option value=2200>2200 px</option><option value=1080>1080 px</option><option value=4096>4096 px</option></select><select id=pngRatio aria-label="PNG 比例"><option value=current>当前比例</option><option value=1>1:1</option><option value=1.5>3:2</option><option value=0.6666667>2:3</option><option value=1.7777778>16:9</option></select><label><input type=checkbox id=pngTransparent>透明</label><label><input type=checkbox id=pngGround checked>地面</label><label><input type=checkbox id=pngGrid checked>网格</label><button id=refViews>人物三视图</button><button id=refCard>人物卡</button><label><input id=refBare type=checkbox>基础体型</label><label><input id=refSplit type=checkbox>三张分图</label><button id=wave>导出当前造型 OBJ ＋ MTL（毫米）</button><input type=file hidden id=file accept=".json"></footer>
 </aside>
 </main>
 
@@ -608,44 +642,8 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 <script>
 "use strict";
 (() => {
-// src/editor/dom.js
-const _unit0 = (() => {
-
-
-const $ = id => document.getElementById(id);
-const all = q => [...document.querySelectorAll(q)],
-  on = (id, fn) => $(id).onclick = fn;
-function saveBlob(data, name, type) {
-  let link = document.createElement('a'),
-    url = URL.createObjectURL(new Blob([data], {
-      type
-    }));
-  link.href = url;
-  link.download = name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 15000);
-}
-function fillList(id, items, val) {
-  let el = $(id);
-  el.replaceChildren();
-  for (let [k, l] of Object.entries(items)) el.append(new Option(l, k));
-  el.value = val;
-}
-function uiButton(name, op, box, style = 'tiny') {
-  let b = document.createElement('button');
-  b.className = style;
-  b.textContent = name;
-  b.onclick = op;
-  box.append(b);
-  return b;
-}
-
-
-
-return { $, on, all, fillList, uiButton, saveBlob };
-})();
 // src/core/math.js
-const _unit1 = (() => {
+const _unit0 = (() => {
 
 
 const {
@@ -729,17 +727,405 @@ function matrix4(t) {
 
 return { clamp, max, min, round, hypot, sub, sin, cos, PI, tau, abs, xf, O, mul, compose, at, dot, cross, mix, I, Z, orient, sp, X, norm, Y, add, sample, rot, deg, mm, tint, curve, sqrt, atan2, sign, inv3, world, mv, inverse, colorRgb, matrix4 };
 })();
-// src/render/webgl.js
-const _unit2 = (() => {
-const { $ } = _unit0;
-const { O, X, add, colorRgb, compose, cos, cross, max, min, mul, mv, orient, round, sin, sub, world } = _unit1;
+// src/io/export.js
+const _unit1 = (() => {
+const { at, colorRgb, cross, inverse, matrix4, max, min, mul, mv, norm, round, world } = _unit0;
 
-function createRenderer(showPart) {
-  const cv = $('cv'),
+function createWriter(ctx) {
+  const {
+    build
+  } = ctx.model;
+  const {
+    deformPlan
+  } = ctx.rig;
+  function activeNodes(scope = 'both') {
+    let good = new Set();
+    for (let n of ctx.nodes) if ((scope == 'both' || scope == 'body' == !!n.avatar) && !n.measure && n.name != 'FIT_ONLY' && (Object.keys(n.data).length || n.name == 'SOCKET')) for (let k = n; k; k = k.up) good.add(k);
+    return ctx.nodes.filter(n => good.has(n));
+  }
+  function glb(rigged = false, scope = 'both') {
+    if (rigged) ctx.previousBody = null;
+    let original;
+    if (rigged || scope != 'both') {
+      original = {
+        nodes: ctx.nodes,
+        mats: ctx.mats,
+        handles: ctx.handles,
+        roots: ctx.roots
+      };
+      build(ctx.settings);
+      if (rigged) ctx.previousBody = null;
+    }
+    if (scope == 'gear') {
+      for (let n of ctx.nodes) if (!n.avatar && n.up?.avatar) {
+        n.t = world(n);
+        n.up = null;
+      }
+    }
+    let list = activeNodes(scope),
+      j = {
+        asset: {
+          version: '2.0',
+          generator: 'Fit Studio 5.0'
+        },
+        scene: 0,
+        scenes: [{
+          name: 'FIT_STUDIO',
+          nodes: []
+        }],
+        nodes: [],
+        materials: [],
+        meshes: [],
+        accessors: [],
+        bufferViews: []
+      },
+      chunks = [],
+      len = 0,
+      ids = {};
+    let rig;
+    if (rigged) {
+      rig = deformPlan(list);
+      list = rig.list;
+    }
+    function append(v, target, type) {
+      let size = {
+          SCALAR: 1,
+          VEC3: 3,
+          VEC4: 4,
+          MAT4: 16
+        }[type],
+        acc = {
+          bufferView: j.bufferViews.length,
+          componentType: v instanceof Float32Array ? 5126 : v instanceof Uint16Array ? 5123 : 5125,
+          count: v.length / size,
+          type
+        };
+      if (!v.length || !Number.isInteger(acc.count)) throw Error('Empty geometry');
+      let lo = Array(size).fill(Infinity),
+        hi = lo.map(x => -x);
+      for (let i = 0; i < v.length; i++) {
+        let k = i % size,
+          x = v[i];
+        if (!Number.isFinite(x)) throw Error('Invalid vertex');
+        lo[k] = min(lo[k], x);
+        hi[k] = max(hi[k], x);
+      }
+      if (type != 'MAT4') {
+        acc.min = lo;
+        acc.max = hi;
+      }
+      j.bufferViews.push({
+        buffer: 0,
+        target,
+        byteOffset: len,
+        byteLength: v.byteLength
+      });
+      chunks.push([len, new Uint8Array(v.buffer, v.byteOffset, v.byteLength)]);
+      len += v.byteLength;
+      len = len + 3 & ~3;
+      return j.accessors.push(acc) - 1;
+    }
+    function mat(k) {
+      if (ids[k] !== undefined) return ids[k];
+      let a = ctx.mats[k],
+        m = {
+          name: k,
+          pbrMetallicRoughness: {
+            baseColorFactor: [...colorRgb(a.c).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4), a.alpha],
+            roughnessFactor: a.rough,
+            metallicFactor: a.metal
+          },
+          doubleSided: true
+        };
+      if (a.alpha < 1) m.alphaMode = 'BLEND';
+      return ids[k] = j.materials.push(m) - 1;
+    }
+    for (let [i, n] of list.entries()) {
+      let x = {
+        name: n.name,
+        matrix: [...n.t.r.flatMap(v => [...v, 0]), ...mul(n.t.p, .001), 1],
+        extras: {
+          pm_part: n.name
+        }
+      };
+      if (n.meta.hook) x.extras.pm_hook = n.meta.hook;
+      if (n.meta.knots) x.extras.pm_path = JSON.stringify(n.meta.knots);
+      if (n.name.startsWith('Strap_')) x.extras.pm_mid = JSON.stringify(ctx.handles[n.meta.hook].q);
+      j.nodes.push(x);
+      if (n.up) (j.nodes[list.indexOf(n.up)].children ??= []).push(i);else j.scenes[0].nodes.push(i);
+      let p = [];
+      for (let [k, a] of Object.entries(n.data)) {
+        let pos = append(a.v.map(v => v * .001), 34962, 'VEC3'),
+          no = append(a.n, 34962, 'VEC3'),
+          idx = append(a.i, 34963, 'SCALAR');
+        let attr = {
+          POSITION: pos,
+          NORMAL: no
+        };
+        if (a.joints) {
+          attr.JOINTS_0 = append(a.joints, 34962, 'VEC4');
+          attr.WEIGHTS_0 = append(a.weights, 34962, 'VEC4');
+          x.skin = 0;
+        }
+        p.push({
+          attributes: attr,
+          indices: idx,
+          material: mat(k)
+        });
+      }
+      if (p.length) x.mesh = j.meshes.push({
+        name: n.name,
+        primitives: p
+      }) - 1;
+    }
+    if (rigged) {
+      let matrices = new Float32Array(rig.bones.flatMap(n => matrix4(inverse(world(n)))));
+      if (rig.flex.size) j.skins = [{
+        name: 'Promask_Fit',
+        joints: rig.bones.map(n => list.indexOf(n)),
+        skeleton: 0,
+        inverseBindMatrices: append(matrices, undefined, 'MAT4')
+      }];
+    }
+    ;
+    if (original) ({
+      nodes: ctx.nodes,
+      mats: ctx.mats,
+      handles: ctx.handles,
+      roots: ctx.roots
+    } = original);
+    j.buffers = [{
+      byteLength: len
+    }];
+    let txt = new TextEncoder().encode(JSON.stringify(j)),
+      sz = txt.length + 3 & ~3,
+      bytes = new Uint8Array(28 + sz + len),
+      v = new DataView(bytes.buffer);
+    let write = (i, x) => v.setUint32(i, x, true);
+    write(0, 0x46546c67);
+    write(4, 2);
+    write(8, bytes.length);
+    write(12, sz);
+    write(16, 0x4e4f534a);
+    bytes.fill(32, 20, 20 + sz);
+    bytes.set(txt, 20);
+    write(20 + sz, len);
+    write(24 + sz, 0x004e4942);
+    for (let [off, data] of chunks) bytes.set(data, 28 + sz + off);
+    return bytes;
+  }
+  function obj(scope = 'both') {
+    let lines = ['# PM Fit Studio | millimetres | Y up, +Z front', 'mtllib Promask.mtl'],
+      mtls = [],
+      used = new Set(),
+      offset = 1;
+    for (let n of activeNodes(scope)) {
+      if (scope == 'gear' && n.avatar) continue;
+      let w = world(n);
+      if (!Object.keys(n.data).length) continue;
+      lines.push('o ' + n.name);
+      for (let [k, a] of Object.entries(n.data)) {
+        if (!used.has(k)) {
+          let m = ctx.mats[k];
+          mtls.push('newmtl ' + k, 'Kd ' + colorRgb(m.c).join(' '), 'Ks 0.16 0.16 0.16', 'Ns ' + round(120 * (1 - m.rough)), 'd ' + m.alpha, 'illum 2', '');
+          used.add(k);
+        }
+        lines.push('usemtl ' + k);
+        let co = [cross(w.r[1], w.r[2]), cross(w.r[2], w.r[0]), cross(w.r[0], w.r[1])];
+        for (let i = 0; i < a.v.length; i += 3) lines.push('v ' + at(w, a.v.subarray(i, i + 3)).map(v => v.toFixed(4)).join(' '));
+        for (let i = 0; i < a.n.length; i += 3) lines.push('vn ' + norm(mv(co, a.n.subarray(i, i + 3))).map(v => v.toFixed(6)).join(' '));
+        for (let i = 0; i < a.i.length; i += 3) {
+          let [a0, b, c] = Array.from(a.i.subarray(i, i + 3), x => x + offset);
+          lines.push('f ' + a0 + '//' + a0 + ' ' + b + '//' + b + ' ' + c + '//' + c);
+        }
+        offset += a.v.length / 3;
+      }
+    }
+    return [lines.join('\n'), mtls.join('\n')];
+  }
+
+  // ZIP container for current-pose Wavefront files, stored without compression.
+  function storeZip(files) {
+    let entries = [],
+      size = 0,
+      enc = new TextEncoder(),
+      lut = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) {
+      let x = i;
+      for (let j = 0; j < 8; j++) x = x >>> 1 ^ (x & 1 ? 0xedb88320 : 0);
+      lut[i] = x;
+    }
+    for (let [name, txt] of Object.entries(files)) {
+      let n = enc.encode(name),
+        buf = enc.encode(txt),
+        crc = 0xffffffff;
+      for (let x of buf) crc = crc >>> 8 ^ lut[(crc ^ x) & 255];
+      crc = (crc ^ 0xffffffff) >>> 0;
+      entries.push({
+        n,
+        buf,
+        crc,
+        offset: size
+      });
+      size += 30 + n.length + buf.length;
+    }
+    let total = size + entries.reduce((n, e) => n + 46 + e.n.length, 0) + 22,
+      v = new Uint8Array(total),
+      w = new DataView(v.buffer),
+      i = 0,
+      u16 = x => {
+        w.setUint16(i, x, true);
+        i += 2;
+      },
+      u32 = x => {
+        w.setUint32(i, x, true);
+        i += 4;
+      },
+      put = x => {
+        v.set(x, i);
+        i += x.length;
+      };
+    for (let central of [false, true]) for (let {
+      n,
+      buf,
+      crc,
+      offset
+    } of entries) {
+      u32(central ? 0x02014b50 : 0x04034b50);
+      if (central) u16(20);
+      u16(20);
+      u16(0x800);
+      u16(0);
+      u16(0);
+      u16(0x5d9d);
+      u32(crc);
+      u32(buf.length);
+      u32(buf.length);
+      u16(n.length);
+      u16(0);
+      if (central) {
+        u16(0);
+        u16(0);
+        u16(0);
+        u32(0);
+        u32(offset);
+      }
+      put(n);
+      if (!central) put(buf);
+    }
+    u32(0x06054b50);
+    u16(0);
+    u16(0);
+    u16(entries.length);
+    u16(entries.length);
+    u32(total - 22 - size);
+    u32(size);
+    u16(0);
+    return v;
+  }
+  function wave(scope) {
+    let [m, t] = obj(scope);
+    return storeZip({
+      'Promask.obj': m,
+      'Promask.mtl': t
+    });
+  }
+  return {
+    glb,
+    wave
+  };
+}
+
+
+
+return { createWriter };
+})();
+// src/project/ground.js
+const _unit2 = (() => {
+const { deg, rot, xf } = _unit0;
+const { createWriter } = _unit1;
+
+// Ground is a world layer, not an actor. Flat rectangular geometry also serves GLB.
+function groundLayer(ground, withGrid=true) {
+  const {width:w,depth:d,spacing,grid}=ground;
+  const node={name:'Ground',up:null,t:xf(),data:{},meta:{}};
+  const materials={Floor:{c:ground.color,rough:ground.roughness,metal:ground.metalness,alpha:1},
+    Minor:{c:ground.minor,rough:1,metal:0,alpha:1},
+    Major:{c:ground.major,rough:1,metal:0,alpha:1}};
+  function quad(key,x0,x1,z0,z1,y) {
+    const a=node.data[key]??={v:[],n:[],i:[]},i=a.v.length/3;
+    a.v.push(x0,y,z0,x0,y,z1,x1,y,z1,x1,y,z0);
+    for(let j=0;j<4;j++)a.n.push(0,1,0);
+    a.i.push(i,i+1,i+2,i,i+2,i+3);
+  }
+  quad('Floor',-w/2,w/2,-d/2,d/2,0);
+  if(grid&&withGrid) {
+    for(let i=Math.ceil(-w/2/spacing);i<=Math.floor(w/2/spacing);i++){
+      const major=i%5===0, h=major?2.5:1;
+      quad(major?'Major':'Minor',Math.max(-w/2,i*spacing-h),Math.min(w/2,i*spacing+h),-d/2,d/2,0.25);
+    }
+    for(let i=Math.ceil(-d/2/spacing);i<=Math.floor(d/2/spacing);i++){
+      const major=i%5===0,h=major?2.5:1;
+      quad(major?'Major':'Minor',-w/2,w/2,Math.max(-d/2,i*spacing-h),Math.min(d/2,i*spacing+h),0.5);
+    }
+  }
+  for(const a of Object.values(node.data)){
+    a.v=new Float32Array(a.v);a.n=new Float32Array(a.n);a.i=new Uint32Array(a.i);
+  }
+  const model={nodes:[node],mats:materials,model:{},rig:{}};
+  model.writer=createWriter(model);
+  return {kind:'ground',actor:{id:'ground',name:'地面'},model,transform:xf([ground.x,ground.y,ground.z],rot(0,ground.rotation*deg,0))};
+}
+
+return { groundLayer };
+})();
+// src/editor/dom.js
+const _unit3 = (() => {
+
+
+const $ = id => document.getElementById(id);
+const all = q => [...document.querySelectorAll(q)],
+  on = (id, fn) => $(id).onclick = fn;
+function saveBlob(data, name, type) {
+  let link = document.createElement('a'),
+    url = URL.createObjectURL(new Blob([data], {
+      type
+    }));
+  link.href = url;
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 15000);
+}
+function fillList(id, items, val) {
+  let el = $(id);
+  el.replaceChildren();
+  for (let [k, l] of Object.entries(items)) el.append(new Option(l, k));
+  el.value = val;
+}
+function uiButton(name, op, box, style = 'tiny') {
+  let b = document.createElement('button');
+  b.className = style;
+  b.textContent = name;
+  b.onclick = op;
+  box.append(b);
+  return b;
+}
+
+
+
+return { $, on, all, fillList, uiButton, saveBlob };
+})();
+// src/render/webgl.js
+const _unit4 = (() => {
+const { $ } = _unit3;
+const { O, X, add, colorRgb, compose, cos, cross, max, min, mul, mv, orient, round, sin, sub, world } = _unit0;
+
+function createRenderer(showPart, canvas=null) {
+  const cv = canvas || $('cv'),
     gl = cv.getContext('webgl2', {
       antialias: true,
       preserveDrawingBuffer: true,
-      alpha: false
+      alpha: true
     });
   if (!gl) {
     $('notice').textContent = '请在 Chrome 或 Edge 中打开下载的 HTML，并启用 WebGL 2 和硬件加速。';
@@ -842,14 +1228,14 @@ void main(){vec2 v=vec2((gl_VertexID<<1)&2,gl_VertexID&2);uv=v;gl_Position=vec4(
 `, `
 in vec2 uv;out vec4 frag;
 uniform highp sampler2D scene,depth;
-uniform vec2 dim;uniform float span;
+uniform vec2 dim;uniform float span;uniform bool transparentBg;
 float z(vec2 p){return texture(depth,p).r;}
 void main(){
  float d=z(uv);float asp=dim.x/dim.y;
  vec2 v=(uv-vec2(.49,.54))*vec2(asp*.77,1.);
  if(d>.99999){
  vec3 bg=mix(vec3(.977,.982,.987),vec3(.793,.834,.874),min(1.,dot(v,v)*1.52+.11*(1.-uv.y)));
- frag=vec4(bg,1.);return;}
+ frag=transparentBg?vec4(0.):vec4(bg,1.);return;}
  vec3 c=texture(scene,uv).rgb;
  float oc=0.;float angle=fract(sin(dot(floor(gl_FragCoord.xy),vec2(18.237,33.234)))*12975.3)*6.2832;
  vec2 p=vec2(cos(angle),sin(angle));float range=clamp(span*.045,8.,32.);
@@ -933,7 +1319,8 @@ void main(){
       r = cross(z, x);
     return [add(mul(x, cos(a)), mul(r, sin(a))), sub(mul(r, cos(a)), mul(x, sin(a))), z];
   }
-  function draw(W, H) {
+  function draw(W, H, options={}) {
+    const visible=p=> (!options.clean || !p.n.measure && p.n.name!=='FIT_ONLY') && (p.layer.kind!=='ground' || (options.ground!==false && (options.grid!==false||p.key==='Floor'))) && (typeof showPart!=='function'||showPart(p));
     let dpr = min(2.5, (devicePixelRatio || 1) * 1.7),
       w = W || round(cv.clientWidth * dpr),
       h = H || round(cv.clientHeight * dpr);
@@ -962,7 +1349,7 @@ void main(){
     gl.uniformMatrix3fv(su('lamp'), false, lamp);
     gl.uniform1f(su('span'), sSpan);
     for (let p of parts) {
-      if (p.mat.alpha < 1 || typeof showPart == "function" && !showPart(p)) continue;
+      if (p.mat.alpha < 1 || !visible(p)) continue;
       const t = partWorld(p);
       gl.bindVertexArray(p.va);
       gl.uniformMatrix3fv(su('m'), false, t.r.flat());
@@ -995,7 +1382,7 @@ void main(){
     gl.uniform3fv(un('oblique'), viewState.oblique || O);
     let tr = false;
     for (let p of parts) {
-      if (typeof showPart == "function" && !showPart(p)) continue;
+      if (!visible(p)) continue;
       let m = p.mat,
         t = partWorld(p);
       if (!tr && m.alpha < 1) {
@@ -1025,6 +1412,7 @@ void main(){
     gl.uniform1i(gl.getUniformLocation(screen, 'depth'), 1);
     gl.uniform1f(gl.getUniformLocation(screen, 'span'), span);
     gl.uniform2f(gl.getUniformLocation(screen, 'dim'), w, h);
+    gl.uniform1i(gl.getUniformLocation(screen,'transparentBg'), options.transparent?1:0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   function setCamera(y, p, span, target) {
@@ -1047,7 +1435,8 @@ void main(){
     },
     partWorld,
     setCamera,
-    upload
+    upload,
+    dispose(){gl.getExtension('WEBGL_lose_context')?.loseContext()}
   };
 }
 
@@ -1056,8 +1445,8 @@ void main(){
 return { createRenderer };
 })();
 // src/geometry/normals.js
-const _unit3 = (() => {
-const { hypot } = _unit1;
+const _unit5 = (() => {
+const { hypot } = _unit0;
 
 function normals(a) {
   let v = a.v,
@@ -1105,9 +1494,9 @@ function normals(a) {
 return { normals };
 })();
 // src/io/mesh-reader.js
-const _unit4 = (() => {
-const { O, abs, at, clamp, compose, cross, dot, max, min, mix, mul, round, sub, xf } = _unit1;
-const { normals } = _unit3;
+const _unit6 = (() => {
+const { O, abs, at, clamp, compose, cross, dot, max, min, mix, mul, round, sub, xf } = _unit0;
+const { normals } = _unit5;
 
 function need(ok, msg = '模型格式不受支持，或网格数据不完整') {
   if (!ok) throw Error(msg);
@@ -1243,8 +1632,8 @@ function b64(bytes) {
 return { assetOf, b64, need };
 })();
 // src/project/limits.js
-const _unit5 = (() => {
-const { need } = _unit4;
+const _unit7 = (() => {
+const { need } = _unit6;
 
 // Count a repeated mesh once for file size but once per instance for drawing cost.
 const MAX_ACTOR_PROPS = 20;
@@ -1261,8 +1650,8 @@ function verifyProps(meshes) {
 return { MAX_ACTOR_PROPS, MAX_ASSET_BYTES, MAX_FILE_BYTES, verifyProps };
 })();
 // src/geometry/mesh.js
-const _unit6 = (() => {
-const { I, O, PI, X, Y, Z, abs, add, at, compose, cos, cross, deg, hypot, max, min, mm, mul, norm, orient, rot, sample, sin, sp, sub, tau, xf } = _unit1;
+const _unit8 = (() => {
+const { I, O, PI, X, Y, Z, abs, add, at, compose, cos, cross, deg, hypot, max, min, mm, mul, norm, orient, rot, sample, sin, sp, sub, tau, xf } = _unit0;
 
 function createShapes(ctx) {
   function group(name, up, p = O, r = I, meta = {}) {
@@ -1546,8 +1935,8 @@ function createShapes(ctx) {
 return { createShapes };
 })();
 // src/actors/skin.js
-const _unit7 = (() => {
-const { tint } = _unit1;
+const _unit9 = (() => {
+const { tint } = _unit0;
 
 function createSkin(ctx) {
   const {
@@ -1584,9 +1973,9 @@ function createSkin(ctx) {
 return { createSkin };
 })();
 // src/actors/face.js
-const _unit8 = (() => {
-const { O, PI, abs, add, clamp, cos, curve, max, min, mix, rot, sample, sin, sqrt, tau } = _unit1;
-const { normals } = _unit3;
+const _unit10 = (() => {
+const { O, PI, abs, add, clamp, cos, curve, max, min, mix, rot, sample, sin, sqrt, tau } = _unit0;
+const { normals } = _unit5;
 
 function createFace(ctx) {
   const {
@@ -1762,7 +2151,7 @@ function createFace(ctx) {
 return { createFace };
 })();
 // src/actors/neck.js
-const _unit9 = (() => {
+const _unit11 = (() => {
 // Coordinates in millimetres. Zero matches the neutral rig in V4.
 const NECK_RANGE = Object.freeze({ min: -26, max: 24, initial: -12 });
 
@@ -1800,9 +2189,9 @@ function neckProfile(shape, u, headK) {
 return { NECK_RANGE, neckDelta, neckProfile };
 })();
 // src/actors/measurements.js
-const _unit10 = (() => {
-const { NECK_RANGE } = _unit9;
-const { PI, abs, clamp, cos, hypot, max, min, round, sin, sub, tau } = _unit1;
+const _unit12 = (() => {
+const { NECK_RANGE } = _unit11;
+const { PI, abs, clamp, cos, hypot, max, min, round, sin, sub, tau } = _unit0;
 
 const shapeDefaults = () => ({
   neckDelta: NECK_RANGE.initial,
@@ -1908,8 +2297,8 @@ const fineShape = {
 return { measurements, shapeDefaults, autoFigure, chestBase, hipBase, fitSection, circumference, measureList, linkedKeys, fineShape, linkFigure, syncAnatomy, bounds, editFigure };
 })();
 // src/core/defaults.js
-const _unit11 = (() => {
-const { measurements, shapeDefaults } = _unit10;
+const _unit13 = (() => {
+const { measurements, shapeDefaults } = _unit12;
 
 const defaultsKit = () => ({
   upper: 'active',
@@ -2033,9 +2422,9 @@ const initialChin = () => ({
 return { defaultsKit, defaults, fittedHair, strapSpace, initialChin, chinLimits, hairBase, cuts, hairLimits };
 })();
 // src/actors/hair.js
-const _unit12 = (() => {
-const { fittedHair } = _unit11;
-const { I, O, PI, X, Y, Z, abs, add, atan2, clamp, cos, cross, deg, hypot, max, min, mul, norm, rot, sample, sin, sub, tau, tint } = _unit1;
+const _unit14 = (() => {
+const { fittedHair } = _unit13;
+const { I, O, PI, X, Y, Z, abs, add, atan2, clamp, cos, cross, deg, hypot, max, min, mul, norm, rot, sample, sin, sub, tau, tint } = _unit0;
 
 function createHair(ctx) {
   const {
@@ -2231,8 +2620,8 @@ function createHair(ctx) {
 return { createHair };
 })();
 // src/equipment/clothes.js
-const _unit13 = (() => {
-const { I, O, PI, X, abs, add, atan2, clamp, cos, curve, max, mul, orient, rot, round, sample, sin, sp, tau, tint } = _unit1;
+const _unit15 = (() => {
+const { I, O, PI, X, abs, add, atan2, clamp, cos, curve, max, mul, orient, rot, round, sample, sin, sp, tau, tint } = _unit0;
 
 function createClothes(ctx) {
   const {
@@ -2549,7 +2938,7 @@ function createClothes(ctx) {
 return { createClothes };
 })();
 // src/actors/poses.js
-const _unit14 = (() => {
+const _unit16 = (() => {
 
 
 const jointNames = {
@@ -2654,11 +3043,11 @@ function preset(id, side = 1) {
 return { preset, poses, jointNames };
 })();
 // src/actors/body.js
-const _unit15 = (() => {
-const { autoFigure, chestBase, circumference, fitSection, hipBase, measurements } = _unit10;
-const { I, O, PI, Y, abs, add, clamp, cos, deg, max, min, mul, orient, rot, sample, sin, sqrt, tau } = _unit1;
-const { neckProfile } = _unit9;
-const { preset } = _unit14;
+const _unit17 = (() => {
+const { autoFigure, chestBase, circumference, fitSection, hipBase, measurements } = _unit12;
+const { I, O, PI, Y, abs, add, clamp, cos, deg, max, min, mul, orient, rot, sample, sin, sqrt, tau } = _unit0;
+const { neckProfile } = _unit11;
+const { preset } = _unit16;
 
 function createBody(ctx) {
   const {
@@ -2936,10 +3325,10 @@ function createBody(ctx) {
 return { createBody };
 })();
 // src/actors/cache.js
-const _unit16 = (() => {
-const { fittedHair } = _unit11;
-const { preset } = _unit14;
-const { I, deg, mm, rot, xf } = _unit1;
+const _unit18 = (() => {
+const { fittedHair } = _unit13;
+const { preset } = _unit16;
+const { I, deg, mm, rot, xf } = _unit0;
 
 function createCache(ctx) {
   const {
@@ -3002,9 +3391,9 @@ function createCache(ctx) {
 return { createCache };
 })();
 // src/equipment/respirator.js
-const _unit17 = (() => {
-const { I, O, PI, X, Y, Z, abs, add, atan2, clamp, cos, cross, curve, deg, dot, hypot, inv3, max, min, mix, mm, mul, mv, norm, orient, rot, sample, sign, sin, sp, sqrt, sub, tau, world, xf } = _unit1;
-const { initialChin, strapSpace } = _unit11;
+const _unit19 = (() => {
+const { I, O, PI, X, Y, Z, abs, add, atan2, clamp, cos, cross, curve, deg, dot, hypot, inv3, max, min, mix, mm, mul, mv, norm, orient, rot, sample, sign, sin, sp, sqrt, sub, tau, world, xf } = _unit0;
+const { initialChin, strapSpace } = _unit13;
 
 function createRespirator(ctx) {
   const {
@@ -3535,8 +3924,8 @@ function createRespirator(ctx) {
 return { createRespirator };
 })();
 // src/equipment/scba.js
-const _unit18 = (() => {
-const { I, O, PI, X, Y, Z, add, at, cos, deg, max, min, mix, orient, rot, sample, sin, world } = _unit1;
+const _unit20 = (() => {
+const { I, O, PI, X, Y, Z, add, at, cos, deg, max, min, mix, orient, rot, sample, sin, world } = _unit0;
 
 function createPack(ctx) {
   const {
@@ -3729,10 +4118,10 @@ function createPack(ctx) {
 return { createPack };
 })();
 // src/equipment/dive.js
-const _unit19 = (() => {
-const { assetOf } = _unit4;
-const { I, O, PI, X, Y, Z, abs, add, at, cos, curve, hypot, mul, orient, rot, sample, sin, sqrt, sub, tau, tint, world } = _unit1;
-const { strapSpace } = _unit11;
+const _unit21 = (() => {
+const { assetOf } = _unit6;
+const { I, O, PI, X, Y, Z, abs, add, at, cos, curve, hypot, mul, orient, rot, sample, sin, sqrt, sub, tau, tint, world } = _unit0;
+const { strapSpace } = _unit13;
 
 function createDive(ctx) {
   const {
@@ -4065,8 +4454,8 @@ function createDive(ctx) {
 return { createDive };
 })();
 // src/equipment/assemble.js
-const _unit20 = (() => {
-const { PI, rot } = _unit1;
+const _unit22 = (() => {
+const { PI, rot } = _unit0;
 
 function createEquipment(ctx) {
   const {
@@ -4128,8 +4517,8 @@ function createEquipment(ctx) {
 return { createEquipment };
 })();
 // src/equipment/anchors.js
-const _unit21 = (() => {
-const { I, O, Y, at, mm, mul, rot, tau } = _unit1;
+const _unit23 = (() => {
+const { I, O, Y, at, mm, mul, rot, tau } = _unit0;
 
 function createAnchors(ctx) {
   const {
@@ -4247,8 +4636,8 @@ function createAnchors(ctx) {
 return { createAnchors };
 })();
 // src/equipment/catalog.js
-const _unit22 = (() => {
-const { defaults, defaultsKit } = _unit11;
+const _unit24 = (() => {
+const { defaults, defaultsKit } = _unit13;
 
 const wardrobe = {
   upper: ['上装', {
@@ -4410,15 +4799,15 @@ function startStudio() {
 return { wardrobe, syncMode, legacyKit, equipmentPresent, startStudio, looks, wearLook, wearPiece };
 })();
 // src/project/actor-codec.js
-const _unit23 = (() => {
-const { verifyProps, MAX_ACTOR_PROPS } = _unit5;
-const { assetOf, b64, need } = _unit4;
-const { chinLimits, cuts, defaults, hairBase, hairLimits } = _unit11;
-const { jointNames, poses } = _unit14;
-const { clamp, max, tint } = _unit1;
-const { fineShape, linkFigure, linkedKeys, measureList, measurements, syncAnatomy } = _unit10;
-const { equipmentPresent, legacyKit, syncMode, wardrobe } = _unit22;
-const { neckDelta } = _unit9;
+const _unit25 = (() => {
+const { verifyProps, MAX_ACTOR_PROPS } = _unit7;
+const { assetOf, b64, need } = _unit6;
+const { chinLimits, cuts, defaults, hairBase, hairLimits } = _unit13;
+const { jointNames, poses } = _unit16;
+const { clamp, max, tint } = _unit0;
+const { fineShape, linkFigure, linkedKeys, measureList, measurements, syncAnatomy } = _unit12;
+const { equipmentPresent, legacyKit, syncMode, wardrobe } = _unit24;
+const { neckDelta } = _unit11;
 
 function createAssets(ctx) {
   const {
@@ -4552,9 +4941,9 @@ function createAssets(ctx) {
 return { createAssets };
 })();
 // src/geometry/assemble.js
-const _unit24 = (() => {
-const { I, O, X, Y, Z, mm, mul } = _unit1;
-const { normals } = _unit3;
+const _unit26 = (() => {
+const { I, O, X, Y, Z, mm, mul } = _unit0;
+const { normals } = _unit5;
 
 function createModel(ctx) {
   const {
@@ -4608,8 +4997,8 @@ function createModel(ctx) {
 return { createModel };
 })();
 // src/io/rig.js
-const _unit25 = (() => {
-const { abs, at, clamp, cross, inverse, max, mv, norm, world, xf } = _unit1;
+const _unit27 = (() => {
+const { abs, at, clamp, cross, inverse, max, mv, norm, world, xf } = _unit0;
 
 function createRig(ctx) {
   const {
@@ -4742,322 +5131,9 @@ function createRig(ctx) {
 
 return { createRig };
 })();
-// src/io/export.js
-const _unit26 = (() => {
-const { at, colorRgb, cross, inverse, matrix4, max, min, mul, mv, norm, round, world } = _unit1;
-
-function createWriter(ctx) {
-  const {
-    build
-  } = ctx.model;
-  const {
-    deformPlan
-  } = ctx.rig;
-  function activeNodes(scope = 'both') {
-    let good = new Set();
-    for (let n of ctx.nodes) if ((scope == 'both' || scope == 'body' == !!n.avatar) && !n.measure && n.name != 'FIT_ONLY' && (Object.keys(n.data).length || n.name == 'SOCKET')) for (let k = n; k; k = k.up) good.add(k);
-    return ctx.nodes.filter(n => good.has(n));
-  }
-  function glb(rigged = false, scope = 'both') {
-    if (rigged) ctx.previousBody = null;
-    let original;
-    if (rigged || scope != 'both') {
-      original = {
-        nodes: ctx.nodes,
-        mats: ctx.mats,
-        handles: ctx.handles,
-        roots: ctx.roots
-      };
-      build(ctx.settings);
-      if (rigged) ctx.previousBody = null;
-    }
-    if (scope == 'gear') {
-      for (let n of ctx.nodes) if (!n.avatar && n.up?.avatar) {
-        n.t = world(n);
-        n.up = null;
-      }
-    }
-    let list = activeNodes(scope),
-      j = {
-        asset: {
-          version: '2.0',
-          generator: 'Fit Studio 5.0'
-        },
-        scene: 0,
-        scenes: [{
-          name: 'FIT_STUDIO',
-          nodes: []
-        }],
-        nodes: [],
-        materials: [],
-        meshes: [],
-        accessors: [],
-        bufferViews: []
-      },
-      chunks = [],
-      len = 0,
-      ids = {};
-    let rig;
-    if (rigged) {
-      rig = deformPlan(list);
-      list = rig.list;
-    }
-    function append(v, target, type) {
-      let size = {
-          SCALAR: 1,
-          VEC3: 3,
-          VEC4: 4,
-          MAT4: 16
-        }[type],
-        acc = {
-          bufferView: j.bufferViews.length,
-          componentType: v instanceof Float32Array ? 5126 : v instanceof Uint16Array ? 5123 : 5125,
-          count: v.length / size,
-          type
-        };
-      if (!v.length || !Number.isInteger(acc.count)) throw Error('Empty geometry');
-      let lo = Array(size).fill(Infinity),
-        hi = lo.map(x => -x);
-      for (let i = 0; i < v.length; i++) {
-        let k = i % size,
-          x = v[i];
-        if (!Number.isFinite(x)) throw Error('Invalid vertex');
-        lo[k] = min(lo[k], x);
-        hi[k] = max(hi[k], x);
-      }
-      if (type != 'MAT4') {
-        acc.min = lo;
-        acc.max = hi;
-      }
-      j.bufferViews.push({
-        buffer: 0,
-        target,
-        byteOffset: len,
-        byteLength: v.byteLength
-      });
-      chunks.push([len, new Uint8Array(v.buffer, v.byteOffset, v.byteLength)]);
-      len += v.byteLength;
-      len = len + 3 & ~3;
-      return j.accessors.push(acc) - 1;
-    }
-    function mat(k) {
-      if (ids[k] !== undefined) return ids[k];
-      let a = ctx.mats[k],
-        m = {
-          name: k,
-          pbrMetallicRoughness: {
-            baseColorFactor: [...colorRgb(a.c).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4), a.alpha],
-            roughnessFactor: a.rough,
-            metallicFactor: a.metal
-          },
-          doubleSided: true
-        };
-      if (a.alpha < 1) m.alphaMode = 'BLEND';
-      return ids[k] = j.materials.push(m) - 1;
-    }
-    for (let [i, n] of list.entries()) {
-      let x = {
-        name: n.name,
-        matrix: [...n.t.r.flatMap(v => [...v, 0]), ...mul(n.t.p, .001), 1],
-        extras: {
-          pm_part: n.name
-        }
-      };
-      if (n.meta.hook) x.extras.pm_hook = n.meta.hook;
-      if (n.meta.knots) x.extras.pm_path = JSON.stringify(n.meta.knots);
-      if (n.name.startsWith('Strap_')) x.extras.pm_mid = JSON.stringify(ctx.handles[n.meta.hook].q);
-      j.nodes.push(x);
-      if (n.up) (j.nodes[list.indexOf(n.up)].children ??= []).push(i);else j.scenes[0].nodes.push(i);
-      let p = [];
-      for (let [k, a] of Object.entries(n.data)) {
-        let pos = append(a.v.map(v => v * .001), 34962, 'VEC3'),
-          no = append(a.n, 34962, 'VEC3'),
-          idx = append(a.i, 34963, 'SCALAR');
-        let attr = {
-          POSITION: pos,
-          NORMAL: no
-        };
-        if (a.joints) {
-          attr.JOINTS_0 = append(a.joints, 34962, 'VEC4');
-          attr.WEIGHTS_0 = append(a.weights, 34962, 'VEC4');
-          x.skin = 0;
-        }
-        p.push({
-          attributes: attr,
-          indices: idx,
-          material: mat(k)
-        });
-      }
-      if (p.length) x.mesh = j.meshes.push({
-        name: n.name,
-        primitives: p
-      }) - 1;
-    }
-    if (rigged) {
-      let matrices = new Float32Array(rig.bones.flatMap(n => matrix4(inverse(world(n)))));
-      if (rig.flex.size) j.skins = [{
-        name: 'Promask_Fit',
-        joints: rig.bones.map(n => list.indexOf(n)),
-        skeleton: 0,
-        inverseBindMatrices: append(matrices, undefined, 'MAT4')
-      }];
-    }
-    ;
-    if (original) ({
-      nodes: ctx.nodes,
-      mats: ctx.mats,
-      handles: ctx.handles,
-      roots: ctx.roots
-    } = original);
-    j.buffers = [{
-      byteLength: len
-    }];
-    let txt = new TextEncoder().encode(JSON.stringify(j)),
-      sz = txt.length + 3 & ~3,
-      bytes = new Uint8Array(28 + sz + len),
-      v = new DataView(bytes.buffer);
-    let write = (i, x) => v.setUint32(i, x, true);
-    write(0, 0x46546c67);
-    write(4, 2);
-    write(8, bytes.length);
-    write(12, sz);
-    write(16, 0x4e4f534a);
-    bytes.fill(32, 20, 20 + sz);
-    bytes.set(txt, 20);
-    write(20 + sz, len);
-    write(24 + sz, 0x004e4942);
-    for (let [off, data] of chunks) bytes.set(data, 28 + sz + off);
-    return bytes;
-  }
-  function obj(scope = 'both') {
-    let lines = ['# PM Fit Studio | millimetres | Y up, +Z front', 'mtllib Promask.mtl'],
-      mtls = [],
-      used = new Set(),
-      offset = 1;
-    for (let n of activeNodes(scope)) {
-      if (scope == 'gear' && n.avatar) continue;
-      let w = world(n);
-      if (!Object.keys(n.data).length) continue;
-      lines.push('o ' + n.name);
-      for (let [k, a] of Object.entries(n.data)) {
-        if (!used.has(k)) {
-          let m = ctx.mats[k];
-          mtls.push('newmtl ' + k, 'Kd ' + colorRgb(m.c).join(' '), 'Ks 0.16 0.16 0.16', 'Ns ' + round(120 * (1 - m.rough)), 'd ' + m.alpha, 'illum 2', '');
-          used.add(k);
-        }
-        lines.push('usemtl ' + k);
-        let co = [cross(w.r[1], w.r[2]), cross(w.r[2], w.r[0]), cross(w.r[0], w.r[1])];
-        for (let i = 0; i < a.v.length; i += 3) lines.push('v ' + at(w, a.v.subarray(i, i + 3)).map(v => v.toFixed(4)).join(' '));
-        for (let i = 0; i < a.n.length; i += 3) lines.push('vn ' + norm(mv(co, a.n.subarray(i, i + 3))).map(v => v.toFixed(6)).join(' '));
-        for (let i = 0; i < a.i.length; i += 3) {
-          let [a0, b, c] = Array.from(a.i.subarray(i, i + 3), x => x + offset);
-          lines.push('f ' + a0 + '//' + a0 + ' ' + b + '//' + b + ' ' + c + '//' + c);
-        }
-        offset += a.v.length / 3;
-      }
-    }
-    return [lines.join('\n'), mtls.join('\n')];
-  }
-
-  // ZIP container for current-pose Wavefront files, stored without compression.
-  function storeZip(files) {
-    let entries = [],
-      size = 0,
-      enc = new TextEncoder(),
-      lut = new Uint32Array(256);
-    for (let i = 0; i < 256; i++) {
-      let x = i;
-      for (let j = 0; j < 8; j++) x = x >>> 1 ^ (x & 1 ? 0xedb88320 : 0);
-      lut[i] = x;
-    }
-    for (let [name, txt] of Object.entries(files)) {
-      let n = enc.encode(name),
-        buf = enc.encode(txt),
-        crc = 0xffffffff;
-      for (let x of buf) crc = crc >>> 8 ^ lut[(crc ^ x) & 255];
-      crc = (crc ^ 0xffffffff) >>> 0;
-      entries.push({
-        n,
-        buf,
-        crc,
-        offset: size
-      });
-      size += 30 + n.length + buf.length;
-    }
-    let total = size + entries.reduce((n, e) => n + 46 + e.n.length, 0) + 22,
-      v = new Uint8Array(total),
-      w = new DataView(v.buffer),
-      i = 0,
-      u16 = x => {
-        w.setUint16(i, x, true);
-        i += 2;
-      },
-      u32 = x => {
-        w.setUint32(i, x, true);
-        i += 4;
-      },
-      put = x => {
-        v.set(x, i);
-        i += x.length;
-      };
-    for (let central of [false, true]) for (let {
-      n,
-      buf,
-      crc,
-      offset
-    } of entries) {
-      u32(central ? 0x02014b50 : 0x04034b50);
-      if (central) u16(20);
-      u16(20);
-      u16(0x800);
-      u16(0);
-      u16(0);
-      u16(0x5d9d);
-      u32(crc);
-      u32(buf.length);
-      u32(buf.length);
-      u16(n.length);
-      u16(0);
-      if (central) {
-        u16(0);
-        u16(0);
-        u16(0);
-        u32(0);
-        u32(offset);
-      }
-      put(n);
-      if (!central) put(buf);
-    }
-    u32(0x06054b50);
-    u16(0);
-    u16(0);
-    u16(entries.length);
-    u16(entries.length);
-    u32(total - 22 - size);
-    u32(size);
-    u16(0);
-    return v;
-  }
-  function wave(scope) {
-    let [m, t] = obj(scope);
-    return storeZip({
-      'Promask.obj': m,
-      'Promask.mtl': t
-    });
-  }
-  return {
-    glb,
-    wave
-  };
-}
-
-
-
-return { createWriter };
-})();
 // src/extensions/props.js
-const _unit27 = (() => {
-const { X, Y, O } = _unit1;
+const _unit28 = (() => {
+const { X, Y, O } = _unit0;
 
 // Model in local millimetres. The origin meets the named attachment point.
 // Generated geometry passes through the same mesh loader as an imported GLB.
@@ -5098,11 +5174,11 @@ const props = [
 return { props };
 })();
 // src/equipment/samples.js
-const _unit28 = (() => {
-const { props } = _unit27;
-const { defaults } = _unit11;
-const { I, O, X, Y, orient, rot, tau } = _unit1;
-const { normals } = _unit3;
+const _unit29 = (() => {
+const { props } = _unit28;
+const { defaults } = _unit13;
+const { I, O, X, Y, orient, rot, tau } = _unit0;
+const { normals } = _unit5;
 
 function createSamples(ctx) {
   const {
@@ -5183,24 +5259,24 @@ function createSamples(ctx) {
 return { createSamples };
 })();
 // src/core/engine.js
-const _unit29 = (() => {
-const { createShapes } = _unit6;
-const { createSkin } = _unit7;
-const { createFace } = _unit8;
-const { createHair } = _unit12;
-const { createClothes } = _unit13;
-const { createBody } = _unit15;
-const { createCache } = _unit16;
-const { createRespirator } = _unit17;
-const { createPack } = _unit18;
-const { createDive } = _unit19;
-const { createEquipment } = _unit20;
-const { createAnchors } = _unit21;
-const { createAssets } = _unit23;
-const { createModel } = _unit24;
-const { createRig } = _unit25;
-const { createWriter } = _unit26;
-const { createSamples } = _unit28;
+const _unit30 = (() => {
+const { createShapes } = _unit8;
+const { createSkin } = _unit9;
+const { createFace } = _unit10;
+const { createHair } = _unit14;
+const { createClothes } = _unit15;
+const { createBody } = _unit17;
+const { createCache } = _unit18;
+const { createRespirator } = _unit19;
+const { createPack } = _unit20;
+const { createDive } = _unit21;
+const { createEquipment } = _unit22;
+const { createAnchors } = _unit23;
+const { createAssets } = _unit25;
+const { createModel } = _unit26;
+const { createRig } = _unit27;
+const { createWriter } = _unit1;
+const { createSamples } = _unit29;
 
 // Mesh buffers and mutable caches belong to exactly one actor or export job.
 function createEngine(store = { uid: 0, bank: new Map() }, stock = {}) {
@@ -5228,8 +5304,8 @@ function createEngine(store = { uid: 0, bank: new Map() }, stock = {}) {
 return { createEngine };
 })();
 // src/io/scene-glb.js
-const _unit30 = (() => {
-const { matrix4 } = _unit1;
+const _unit31 = (() => {
+const { matrix4 } = _unit0;
 
 // Combine only the GLBs written by our actor exporter. Each actor keeps its own
 // skeleton, inverse bind matrices, materials, accessory hierarchy and mesh space.
@@ -5239,8 +5315,8 @@ function sceneGLB(layers, rigged) {
     materials:[], bufferViews:[], accessors:[], buffers:[] };
   const chunks = [];
   let length = 0;
-  for (const { actor, transform, model } of layers) {
-    const bytes = model.writer.glb(rigged, 'both');
+  for (const { actor, transform, model, kind } of layers) {
+    const bytes = model.writer.glb(kind==='ground'?false:rigged, 'both');
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     const end = 20 + view.getUint32(12, true);
     const src = JSON.parse(new TextDecoder().decode(bytes.subarray(20, end)));
@@ -5251,7 +5327,7 @@ function sceneGLB(layers, rigged) {
     const toNode = n => n + base;
     out.scenes[0].nodes.push(out.nodes.length);
     out.nodes.push({
-      name: actor.id + ' · ' + actor.name, extras:{ actor:actor.id },
+      name: actor.id + ' · ' + actor.name, extras:kind==='ground'?{worldObject:'ground'}:{ actor:actor.id },
       matrix: matrix4(transform),
       children:src.scenes[src.scene].nodes.map(toNode)
     });
@@ -5307,13 +5383,68 @@ function sceneGLB(layers, rigged) {
 
 return { sceneGLB };
 })();
+// src/project/composition.js
+const _unit32 = (() => {
+const { need } = _unit6;
+const { clamp } = _unit0;
+
+const CAMERA_LIMIT = 12;
+function defaultGround() {
+  return {visible:true, width:6000, depth:6000, x:0, y:0, z:0, rotation:0,
+    color:'#b9c0c7', roughness:.85, metalness:0, grid:true, spacing:500,
+    minor:'#9da6af', major:'#75818d'};
+}
+function groundOf(input) {
+  const fallback=defaultGround();
+  if(input==null) return fallback;
+  need(typeof input==='object' && !Array.isArray(input),'地面数据无效');
+  const result={...fallback};
+  for(const k of ['visible','grid']) if(typeof input[k]==='boolean') result[k]=input[k];
+  for(const k of ['color','minor','major']) if(/^#[0-9a-f]{6}$/i.test(input[k])) result[k]=input[k];
+  for(const [k,lo,hi] of [['width',100,20000],['depth',100,20000],['x',-6000,6000],['y',-6000,6000],['z',-6000,6000],['rotation',-180,180],['spacing',100,2000],['roughness',.04,1],['metalness',0,1]]) {
+    if(Number.isFinite(input[k])) result[k]=clamp(input[k],lo,hi);
+  }
+  return result;
+}
+function cameraOf(c) {
+  if(!c) return null;
+  const {yaw,pitch,span,target}=c;
+  need([yaw,pitch,span].every(Number.isFinite) && span>0 && span<1e6 && Array.isArray(target) && target.length===3 && target.every(v=>Number.isFinite(v)&&Math.abs(v)<=1e7),'视角数据错误');
+  const out={yaw,pitch,span,target:[...target],roll:Number.isFinite(c.roll)?c.roll:0};
+  if(Array.isArray(c.oblique)&&c.oblique.length===3&&c.oblique.every(Number.isFinite)) out.oblique=[...c.oblique];
+  return out;
+}
+function camerasOf(input) {
+  if(input==null) return [];
+  need(Array.isArray(input)&&input.length<=CAMERA_LIMIT,'机位数量无效');
+  const ids=new Set();
+  return input.map(item=>{
+    need(item && typeof item.id==='string' && /^c[1-9][0-9]*$/.test(item.id)&&!ids.has(item.id),'机位编号无效');
+    ids.add(item.id);
+    const camera=cameraOf(item.camera);
+    need(camera,'机位视角缺失');
+    return {id:item.id,name:String(item.name||item.id).trim().slice(0,60)||item.id,camera};
+  });
+}
+function appendCamera(doc,name,camera) {
+  need(doc.cameras.length<CAMERA_LIMIT,'最多保存 12 个机位');
+  let i=1;
+  while(doc.cameras.some(c=>c.id==='c'+i)) i++;
+  const entry={id:'c'+i,name:String(name||'机位 '+i).trim().slice(0,60)||'机位 '+i,camera:cameraOf(camera)};
+  doc.cameras.push(entry);
+  return entry;
+}
+
+return { CAMERA_LIMIT, defaultGround, groundOf, cameraOf, camerasOf, appendCamera };
+})();
 // src/project/document.js
-const _unit31 = (() => {
-const { MAX_ASSET_BYTES } = _unit5;
-const { startStudio, wearLook } = _unit22;
-const { measurements } = _unit10;
-const { hairBase } = _unit11;
-const { need } = _unit4;
+const _unit33 = (() => {
+const { cameraOf, camerasOf, defaultGround, groundOf } = _unit32;
+const { MAX_ASSET_BYTES } = _unit7;
+const { startStudio, wearLook } = _unit24;
+const { measurements } = _unit12;
+const { hairBase } = _unit13;
+const { need } = _unit6;
 
 const ACTOR_LIMIT = 4;
 const FORMAT = 'fit5';
@@ -5327,7 +5458,7 @@ function newActor(id, sex = 'F') {
 }
 
 function newProject() {
-  return { title: '未命名场景', actors: [newActor('p1')], active: 'p1' };
+  return { title: '未命名场景', actors: [newActor('p1')], active: 'p1', ground:defaultGround(), cameras:[] };
 }
 
 function activeActor(doc) {
@@ -5350,7 +5481,7 @@ function addActor(doc, kind) {
   const offsets = [780, -780, 1560, -1560, 2340, -2340];
   const x = offsets.map(x => x + prior.position[0]).find(x =>
     Math.abs(x) <= 6000 && doc.actors.every(a => Math.abs(a.position[0] - x) >= 640));
-  actor.position = [x ?? 0, prior.position[1], prior.position[2]];
+  actor.position = [x ?? 0, kind === 'copy' ? prior.position[1] : doc.ground.y, prior.position[2]];
   doc.actors.push(actor);
   doc.active = actor.id;
   return actor;
@@ -5364,7 +5495,7 @@ function removeActive(doc) {
 
 function arrangeLine(doc) {
   doc.actors.forEach((a, i) => {
-    a.position = [(i - (doc.actors.length - 1) / 2) * 780, 0, 0];
+    a.position = [(i - (doc.actors.length - 1) / 2) * 780, doc.ground.y, 0];
     a.rotation = [0, 0, 0];
   });
 }
@@ -5372,13 +5503,6 @@ function arrangeLine(doc) {
 function triplet(p, range) {
   need(Array.isArray(p) && p.length === 3 && p.every(v => Number.isFinite(v) && Math.abs(v) <= range), '坐标或角度无效');
   return [...p];
-}
-
-function cameraOf(c) {
-  if (!c) return null;
-  const {yaw, pitch, span} = c;
-  need([yaw, pitch, span].every(Number.isFinite) && span > 0 && span < 1e6, '视角数据错误');
-  return { yaw, pitch, span, target: triplet(c.target, 1e7), roll: Number.isFinite(c.roll) ? c.roll : 0 };
 }
 
 // Migrate at the document boundary. Actor payloads reuse the validated fit4 decoder.
@@ -5400,7 +5524,7 @@ function decodeDocument(d, codec) {
         state: codec.restoreProject({ format:'fit4', state, assets: d.assets })
       };
     });
-    doc = { title: safeName(d.title, '新项目'), actors, active: d.active };
+    doc = { title: safeName(d.title, '新项目'), actors, active: d.active, ground:groundOf(d.ground), cameras:camerasOf(d.cameras) };
     activeActor(doc);
     group = d.group === true;
     camera = cameraOf(d.camera);
@@ -5433,13 +5557,14 @@ function encodeDocument(doc, options, store, encode) {
 return { ACTOR_LIMIT, FORMAT, newActor, newProject, activeActor, addActor, removeActive, arrangeLine, decodeDocument, encodeDocument };
 })();
 // src/project/session.js
-const _unit32 = (() => {
-const { MAX_ASSET_BYTES } = _unit5;
-const { createEngine } = _unit29;
-const { O, add, at, deg, mul, mv, rot, world, xf } = _unit1;
-const { b64, need } = _unit4;
-const { sceneGLB } = _unit30;
-const { activeActor, encodeDocument, decodeDocument } = _unit31;
+const _unit34 = (() => {
+const { groundLayer } = _unit2;
+const { MAX_ASSET_BYTES } = _unit7;
+const { createEngine } = _unit30;
+const { O, add, at, deg, mul, mv, rot, world, xf } = _unit0;
+const { b64, need } = _unit6;
+const { sceneGLB } = _unit31;
+const { activeActor, encodeDocument, decodeDocument } = _unit33;
 
 // The lowest foot in a pose defines floor height before the user offsets the actor.
 function floorOrigin(model) {
@@ -5503,25 +5628,182 @@ function createSession(stock = {}) {
     return next;
   }
   function save(doc, options={}) { return encodeDocument(doc,options,store,b64); }
-  function exportGLB(doc, group, rigged=true, scope='both') {
+  function exportGLB(doc, group, rigged=true, scope='both', includeGround=false) {
     // An exporter can mutate vertices and hierarchy. Keep it off the live stage.
     const outputs = layers(doc,group).map(layer => {
       const model = createEngine(store,stock);
       model.model.build(layer.model.settings);
       return {...layer, model};
     });
+    if(group && includeGround && doc.ground.visible) outputs.push(groundLayer(doc.ground));
     return group ? sceneGLB(outputs,rigged) : outputs[0].model.writer.glb(rigged,scope);
   }
-  return { engine, layers, save, load, exportGLB, clear:()=>slots.clear() };
+  function referenceLayer(actor, settings=actor.state) {
+    const model=createEngine(store,stock);
+    model.model.build({...structuredClone(settings),guide:true,tape:false});
+    return {actor,model,transform:placement({...actor,position:[0,0,0],rotation:[0,0,0]},floorOrigin(model))};
+  }
+  return { engine, layers, save, load, exportGLB, referenceLayer, clear:()=>slots.clear() };
 }
 
 return { floorOrigin, placement, createSession };
 })();
+// src/editor/reference.js
+const _unit35 = (() => {
+const { createRenderer } = _unit4;
+const { activeActor } = _unit33;
+const { wearLook } = _unit24;
+const { at, compose, world } = _unit0;
+const { $, on, saveBlob } = _unit3;
+
+const views=[['正面',0],['侧面',Math.PI/2],['背面',Math.PI]];
+function frameBounds(layers, filter=()=>true, ratio=.7) {
+  const low=[Infinity,Infinity,Infinity],high=[-Infinity,-Infinity,-Infinity];
+  for(const layer of layers)for(const n of layer.model.nodes)for(const [key,a] of Object.entries(n.data)){
+    if(n.measure||n.name==='FIT_ONLY'||!filter({n,key,layer})) continue;
+    const t=compose(layer.transform,world(n));
+    for(let i=0;i<a.v.length;i+=3){
+      const p=at(t,a.v.subarray(i,i+3));
+      for(let j=0;j<3;j++){low[j]=Math.min(low[j],p[j]);high[j]=Math.max(high[j],p[j])}
+    }
+  }
+  if(!low.every(Number.isFinite))throw Error('没有可导出的几何');
+  const target=low.map((v,i)=>(v+high[i])/2);
+  const [x,y,z]=high.map((v,i)=>v-low[i]);
+  return {target,span:Math.max(10,y,Math.hypot(x,z)/ratio)*1.18};
+}
+function canvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
+function png(c,name){c.toBlob(b=>{if(b)saveBlob(b,name+'.png','image/png')},'image/png')}
+function text(ctx,label,x,y,size=26,color='#334155'){
+  ctx.font=size+'px "Microsoft YaHei", "Noto Sans CJK SC", sans-serif';
+  ctx.fillStyle=color;ctx.fillText(label,x,y);
+}
+function createReferenceExports(app) {
+  function run(task){
+    const render=createRenderer(p=>!p.n.measure&&p.n.name!=='FIT_ONLY',canvas(1,1));
+    try{task(render)}catch(e){app.tools.note(e.message||'参考图导出失败')}
+    finally{render.dispose()}
+  }
+  const current=()=>activeActor(app.doc);
+  const safe=s=>String(s).replace(/[^\w.\u4e00-\u9fff-]/g,'_');
+  function baseActor(actor){
+    const s=structuredClone(actor.state);
+    // The V5 avatar integrates clothes with skin. Neutral training wear is
+    // the honest non-respirator reference, not a separately modeled nude body.
+    const shape=structuredClone(s.shape);
+    wearLook(s,'fit');
+    s.shape=shape;s.extras=[];s.guide=true;s.tape=false;
+    s.stance=actor.state.stance;s.joints=structuredClone(actor.state.joints);
+    return app.session.referenceLayer(actor,s);
+  }
+  function triptych(render,layer,frame,size,split=false,prefix='三视图'){
+    const h=size,w=Math.round(h*.7),label=46;
+    const page=canvas(w*3,h+label);
+    const ctx=page.getContext('2d');
+    ctx.fillStyle='#f1f5f9';ctx.fillRect(0,0,page.width,page.height);
+    render.upload([layer]);
+    for(const [i,[name,yaw]] of views.entries()){
+      render.setCamera(yaw,0,frame.span,frame.target);
+      render.draw(w,h,{clean:true});
+      ctx.drawImage(render.cv,w*i,label);
+      text(ctx,name,w*i+18,32,24);
+      if(split){
+        const one=canvas(w,h);one.getContext('2d').drawImage(render.cv,0,0);
+        png(one,prefix+'_'+name);
+      }
+    }
+    return page;
+  }
+  on('refViews',()=>run(render=>{
+    const actor=current();
+    const layer=$('refBare').checked?baseActor(actor):app.session.referenceLayer(actor);
+    const size=Math.min(1500,Math.round((Number($('pngSize').value)||2200)/2));
+    const page=triptych(render,layer,frameBounds([layer]),size,$('refSplit').checked,safe(actor.name)+'_三视图');
+    if(!$('refSplit').checked)png(page,safe(actor.name)+'_三视图');
+  }));
+  on('refCard',()=>run(render=>{
+    const actor=current(),s=actor.state,base=baseActor(actor),dressed=app.session.referenceLayer(actor);
+    const frame=frameBounds([base,dressed]),h=640;
+    const bare=triptych(render,base,frame,h),kit=triptych(render,dressed,frame,h);
+    const c=canvas(bare.width+80,2*bare.height+290),ctx=c.getContext('2d');
+    ctx.fillStyle='#eaf0f5';ctx.fillRect(0,0,c.width,c.height);
+    text(ctx,'角色设定卡 / '+actor.name,40,56,40,'#172b45');
+    text(ctx,(s.sex==='F'?'女':'男')+'  |  身高 '+s.height+' cm  |  体重 '+s.weight+' kg  |  肩宽 '+s.shoulders+' cm',40,104,27);
+    text(ctx,'胸 / 腰 / 臀 '+s.bust+' / '+s.waistCm+' / '+s.hips+' cm  |  颈长修正 '+s.shape.neckDelta+' mm',40,140,25);
+    text(ctx,'基础体型（训练服） · 全部视图同一比例',40,190,26);
+    ctx.drawImage(bare,40,205);
+    text(ctx,'当前穿搭',40,245+bare.height,26);
+    ctx.drawImage(kit,40,260+bare.height);
+    png(c,safe(actor.name)+'_人物卡');
+  }));
+  return {run,triptych};
+}
+
+return { frameBounds, createReferenceExports };
+})();
+// src/editor/composition.js
+const _unit36 = (() => {
+const { $, on, fillList } = _unit3;
+const { appendCamera, cameraOf, defaultGround, groundOf } = _unit32;
+
+function createComposition(app) {
+  const groundFields=['visible','width','depth','x','y','z','rotation','color','roughness','metalness','grid','spacing','minor','major'];
+  let choice='';
+  function selected(){return app.doc.cameras.find(c=>c.id===choice)}
+  function sync(){
+    for(const k of groundFields){
+      const input=$('ground_'+k);
+      if(input.type==='checkbox'||typeof app.doc.ground[k]==='boolean') input.checked=app.doc.ground[k];
+      else input.value=app.doc.ground[k];
+    }
+    if(!selected())choice=app.doc.cameras[0]?.id||'';
+    fillList('cameraSlots',{'':'请选择机位',...Object.fromEntries(app.doc.cameras.map(c=>[c.id,c.name]))},choice);
+    $('cameraName').value=selected()?.name||'';
+    for(const id of ['cameraApply','cameraRename','cameraUpdate','cameraCopy','cameraDelete'])$(''+id).disabled=!selected();
+  }
+  function edit(fn){
+    app.history.record();
+    try{fn();sync();app.tools.toggles()}catch(e){app.tools.note(e.message)}
+  }
+  function apply(){
+    const c=selected();if(!c)return;
+    const v=app.renderer.viewState;
+    delete v.oblique;
+    Object.assign(v,cameraOf(c.camera));
+    app.angle='';
+    app.camera.repaint();
+  }
+  $('cameraSlots').onchange=e=>{choice=e.target.value;sync();apply()};
+  on('cameraApply',apply);
+  on('cameraAdd',()=>edit(()=>{choice=appendCamera(app.doc,$('cameraName').value||'机位 '+(app.doc.cameras.length+1),app.renderer.viewState).id}));
+  on('cameraRename',()=>edit(()=>{selected().name=$('cameraName').value.trim().slice(0,60)||selected().name}));
+  on('cameraUpdate',()=>edit(()=>{selected().camera=cameraOf(app.renderer.viewState)}));
+  on('cameraCopy',()=>edit(()=>{choice=appendCamera(app.doc,selected().name+' 副本',selected().camera).id}));
+  on('cameraDelete',()=>edit(()=>{app.doc.cameras=app.doc.cameras.filter(c=>c.id!==choice);choice=''}));
+  for(const k of groundFields){
+    const input=$('ground_'+k);
+    input.onchange=()=>{
+      const prior=app.doc.ground[k];
+      const value=typeof prior==='boolean'?input.checked:typeof prior==='number'?Number(input.value):input.value;
+      edit(()=>{app.doc.ground=groundOf({...app.doc.ground,[k]:value});app.camera.rebuild()});
+    };
+  }
+  on('groundReset',()=>edit(()=>{app.doc.ground=defaultGround();app.camera.rebuild()}));
+  on('groundSnap',()=>edit(()=>{
+    const actor=app.doc.actors.find(a=>a.id===app.doc.active);
+    actor.position[1]=app.doc.ground.y;
+    app.camera.rebuild();
+  }));
+  return {sync};
+}
+
+return { createComposition };
+})();
 // src/editor/tools.js
-const _unit33 = (() => {
-const { $ } = _unit0;
-const { at, clamp, world } = _unit1;
-const { equipmentPresent, wardrobe } = _unit22;
+const _unit37 = (() => {
+const { $ } = _unit3;
+const { at, clamp, world } = _unit0;
+const { equipmentPresent, wardrobe } = _unit24;
 
 function createTools(app) {
   let noticeTimer;
@@ -5657,9 +5939,9 @@ function createTools(app) {
 return { createTools };
 })();
 // src/editor/history.js
-const _unit34 = (() => {
-const { on } = _unit0;
-const { startStudio } = _unit22;
+const _unit38 = (() => {
+const { on } = _unit3;
+const { startStudio } = _unit24;
 
 function createHistory(app) {
   let historyList = [],
@@ -5681,7 +5963,7 @@ function createHistory(app) {
     app.pieceId = "";
     app.selected = "HEAD_PM";
     app.camera.rebuild();
-    app.camera.frame();
+    app.camera.repaint();
   }
   on('undo', () => undo());
   on('redo', () => undo(true));
@@ -5708,10 +5990,10 @@ function createHistory(app) {
 return { createHistory };
 })();
 // src/editor/camera.js
-const _unit35 = (() => {
-const { $, all, on } = _unit0;
-const { I, O, PI, abs, add, at, clamp, cos, cross, dot, hypot, max, min, mix, mul, round, sin, sub, world } = _unit1;
-const { wardrobe } = _unit22;
+const _unit39 = (() => {
+const { $, all, on } = _unit3;
+const { I, O, PI, abs, add, at, clamp, cos, cross, dot, hypot, max, min, mix, mul, round, sin, sub, world } = _unit0;
+const { wardrobe } = _unit24;
 
 function createCamera(app) {
   let drag = null,
@@ -5796,7 +6078,7 @@ function createCamera(app) {
     }
     if (app.focus == 'full' || app.focus === 'scene') {
       let positions = [];
-      for (let p of app.renderer.parts) if (app.tools.showPart(p)) {
+      for (let p of app.renderer.parts) if (p.layer.kind!=='ground' && app.tools.showPart(p)) {
         let t = app.renderer.partWorld(p),
           vs = p.n.data[p.key].v;
         for (let i = 0; i < vs.length; i += 27) positions.push(at(t, vs.subarray(i, i + 3)));
@@ -5925,11 +6207,11 @@ function createCamera(app) {
 return { createCamera };
 })();
 // src/editor/equipment.js
-const _unit36 = (() => {
-const { $, all, on } = _unit0;
-const { O, at, max, world } = _unit1;
-const { legacyKit } = _unit22;
-const { chinLimits, initialChin } = _unit11;
+const _unit40 = (() => {
+const { $, all, on } = _unit3;
+const { O, at, max, world } = _unit0;
+const { legacyKit } = _unit24;
+const { chinLimits, initialChin } = _unit13;
 
 function createGear(app) {
   function sizeSliders() {
@@ -6096,10 +6378,10 @@ function createGear(app) {
 return { createGear };
 })();
 // src/editor/layout.js
-const _unit37 = (() => {
-const { $, all, fillList } = _unit0;
-const { jointNames, preset } = _unit14;
-const { legacyKit } = _unit22;
+const _unit41 = (() => {
+const { $, all, fillList } = _unit3;
+const { jointNames, preset } = _unit16;
+const { legacyKit } = _unit24;
 
 function createLayout(app) {
   function refresh() {
@@ -6235,12 +6517,12 @@ function createLayout(app) {
 return { createLayout };
 })();
 // src/editor/measurements.js
-const _unit38 = (() => {
-const { $, all, on } = _unit0;
-const { autoFigure, bounds, editFigure, fineShape, linkFigure, linkedKeys, measureList, measurements, shapeDefaults } = _unit10;
-const { hairBase } = _unit11;
-const { PI, at, clamp, max, world } = _unit1;
-const { NECK_RANGE, neckDelta } = _unit9;
+const _unit42 = (() => {
+const { $, all, on } = _unit3;
+const { autoFigure, bounds, editFigure, fineShape, linkFigure, linkedKeys, measureList, measurements, shapeDefaults } = _unit12;
+const { hairBase } = _unit13;
+const { PI, at, clamp, max, world } = _unit0;
+const { NECK_RANGE, neckDelta } = _unit11;
 
 function createFigurePanel(app) {
   function syncLabels() {
@@ -6453,10 +6735,10 @@ function createFigurePanel(app) {
 return { createFigurePanel };
 })();
 // src/editor/hair.js
-const _unit39 = (() => {
-const { $, fillList, on } = _unit0;
-const { cuts, hairBase, hairLimits } = _unit11;
-const { O } = _unit1;
+const _unit43 = (() => {
+const { $, fillList, on } = _unit3;
+const { cuts, hairBase, hairLimits } = _unit13;
+const { O } = _unit0;
 
 function createHairPanel(app) {
   function resetHairMovement() {
@@ -6566,9 +6848,9 @@ function createHairPanel(app) {
 return { createHairPanel };
 })();
 // src/editor/poses.js
-const _unit40 = (() => {
-const { legacyKit } = _unit22;
-const { $, all, on } = _unit0;
+const _unit44 = (() => {
+const { legacyKit } = _unit24;
+const { $, all, on } = _unit3;
 
 function createPosePanel(app) {
   function applyPose(id) {
@@ -6620,13 +6902,13 @@ function createPosePanel(app) {
 return { createPosePanel };
 })();
 // src/editor/attachments.js
-const _unit41 = (() => {
-const { verifyProps, MAX_ASSET_BYTES } = _unit5;
-const { props } = _unit27;
-const { $, all, fillList, on } = _unit0;
-const { O, add, at, clamp, max, min, world } = _unit1;
-const { assetOf, need } = _unit4;
-const { legacyKit } = _unit22;
+const _unit45 = (() => {
+const { verifyProps, MAX_ASSET_BYTES } = _unit7;
+const { props } = _unit28;
+const { $, all, fillList, on } = _unit3;
+const { O, add, at, clamp, max, min, world } = _unit0;
+const { assetOf, need } = _unit6;
+const { legacyKit } = _unit24;
 
 function createExtras(app) {
   const samples = app.engine.samples.examples();
@@ -6860,9 +7142,9 @@ function createExtras(app) {
 return { createExtras };
 })();
 // src/editor/wardrobe.js
-const _unit42 = (() => {
-const { legacyKit, looks, wardrobe, wearLook, wearPiece } = _unit22;
-const { $, on, uiButton } = _unit0;
+const _unit46 = (() => {
+const { legacyKit, looks, wardrobe, wearLook, wearPiece } = _unit24;
+const { $, on, uiButton } = _unit3;
 
 function createCloset(app) {
   let lookBtns = {},
@@ -6998,11 +7280,11 @@ function createCloset(app) {
 return { createCloset };
 })();
 // src/editor/shelf.js
-const _unit43 = (() => {
-const { $, on, saveBlob, uiButton } = _unit0;
-const { defaults } = _unit11;
-const { assetOf, b64, need } = _unit4;
-const { O } = _unit1;
+const _unit47 = (() => {
+const { $, on, saveBlob, uiButton } = _unit3;
+const { defaults } = _unit13;
+const { assetOf, b64, need } = _unit6;
+const { O } = _unit0;
 
 function createShelf(app) {
   const catalogue = new Map();
@@ -7238,11 +7520,12 @@ function createShelf(app) {
 return { createShelf };
 })();
 // src/editor/files.js
-const _unit44 = (() => {
-const { MAX_FILE_BYTES } = _unit5;
-const { $, on, saveBlob } = _unit0;
-const { max, min, round } = _unit1;
-const { need } = _unit4;
+const _unit48 = (() => {
+const { cameraOf } = _unit32;
+const { MAX_FILE_BYTES } = _unit7;
+const { $, on, saveBlob } = _unit3;
+const { max, min, round } = _unit0;
+const { need } = _unit6;
 
 function createSaves(app) {
   function stem() {
@@ -7252,14 +7535,25 @@ function createSaves(app) {
   on('download', () => {
     if (app.tab !== 'scene' && !validExport()) return;
     app.camera.rebuild(false);
-    saveBlob(app.session.exportGLB(app.doc, app.tab === 'scene', $('rig').checked, app.tools.viewScope()), stem() + '_' + app.tools.viewScope() + ($('rig').checked ? '_Rig' : '') + '.glb', 'model/gltf-binary');
+    saveBlob(app.session.exportGLB(app.doc, app.tab === 'scene', $('rig').checked, app.tools.viewScope(), $('glbGround').checked), stem() + '_' + app.tools.viewScope() + ($('rig').checked ? '_Rig' : '') + '.glb', 'model/gltf-binary');
     app.tools.note('已按当前范围导出 GLB');
   });
   on('picture', () => {
-    let ratio = app.renderer.cv.clientWidth / app.renderer.cv.clientHeight;
-    app.renderer.draw(round(2200 * min(1, ratio)), round(2200 / max(1, ratio)));
-    app.renderer.cv.toBlob(b => saveBlob(b, stem() + '.png', 'image/png'));
-    app.camera.repaint();
+    const ratio = Number($('pngRatio').value)||app.renderer.cv.clientWidth/app.renderer.cv.clientHeight;
+    const size = Number($('pngSize').value)||2200;
+    const w=round(size*min(1,ratio)),h=round(size/max(1,ratio));
+    const snapshot=cameraOf(app.renderer.viewState);
+    const cleanName=s=>String(s).replace(/[^\w.\u4e00-\u9fff-]/g,'_');
+    const match=app.doc.cameras.find(c=>JSON.stringify(c.camera)===JSON.stringify(snapshot));
+    const name=[app.doc.title,app.tab==='scene'?'场景':app.doc.actors.find(a=>a.id===app.doc.active).name,match?.name||'自由机位',new Date().toISOString().slice(0,10)].map(cleanName).join('_');
+    try {
+      const copy=document.createElement('canvas');
+      copy.width=w;copy.height=h;
+      app.renderer.draw(w,h,{clean:true,transparent:$('pngTransparent').checked,ground:$('pngGround').checked,grid:$('pngGrid').checked});
+      copy.getContext('2d').drawImage(app.renderer.cv,0,0);
+      copy.toBlob(b=>b?saveBlob(b,name+'.png','image/png'):app.tools.note('PNG 编码失败'),'image/png');
+    } catch(error){app.tools.note(error.message||'PNG 导出失败')}
+    finally{app.camera.repaint()}
   });
   function validExport() {
     if (app.tools.viewScope() === 'gear' && !app.tools.hasGear() && !app.state.extras.some(x => x.visible)) {
@@ -7332,19 +7626,21 @@ function createSaves(app) {
 return { createSaves };
 })();
 // src/editor/panels.js
-const _unit45 = (() => {
-const { createTools } = _unit33;
-const { createHistory } = _unit34;
-const { createCamera } = _unit35;
-const { createGear } = _unit36;
-const { createLayout } = _unit37;
-const { createFigurePanel } = _unit38;
-const { createHairPanel } = _unit39;
-const { createPosePanel } = _unit40;
-const { createExtras } = _unit41;
-const { createCloset } = _unit42;
-const { createShelf } = _unit43;
-const { createSaves } = _unit44;
+const _unit49 = (() => {
+const { createReferenceExports } = _unit35;
+const { createComposition } = _unit36;
+const { createTools } = _unit37;
+const { createHistory } = _unit38;
+const { createCamera } = _unit39;
+const { createGear } = _unit40;
+const { createLayout } = _unit41;
+const { createFigurePanel } = _unit42;
+const { createHairPanel } = _unit43;
+const { createPosePanel } = _unit44;
+const { createExtras } = _unit45;
+const { createCloset } = _unit46;
+const { createShelf } = _unit47;
+const { createSaves } = _unit48;
 
 function installPanels(app) {
   app.tools = createTools(app);
@@ -7359,15 +7655,17 @@ function installPanels(app) {
   app.closet = createCloset(app);
   app.shelf = createShelf(app);
   app.saves = createSaves(app);
+  app.references = createReferenceExports(app);
+  app.composition = createComposition(app);
 }
 
 return { installPanels };
 })();
 // src/editor/cast.js
-const _unit46 = (() => {
-const { $, all, on, fillList } = _unit0;
-const { activeActor, addActor, arrangeLine, removeActive, ACTOR_LIMIT } = _unit31;
-const { placement } = _unit32;
+const _unit50 = (() => {
+const { $, all, on, fillList } = _unit3;
+const { activeActor, addActor, arrangeLine, removeActive, ACTOR_LIMIT } = _unit33;
+const { placement } = _unit34;
 
 function createCast(app) {
   const current = () => activeActor(app.doc);
@@ -7460,6 +7758,7 @@ function createCast(app) {
     $('reset').title='重置当前人物，其他角色不变';
     $('addQuick').disabled=app.doc.actors.length>=ACTOR_LIMIT;
     $('sceneShortcut').textContent=scene?'编辑此人':'多人同框';
+    app.composition.sync();
     if(!scene)return;
     $('projectTitle').value=app.doc.title;
     $('actorName').value=current().name;
@@ -7495,7 +7794,7 @@ function createCast(app) {
   on('editActor',()=>tab('figure'));
   on('editClothes',()=>tab('library'));
   on('arrange',()=>revise(()=>arrangeLine(app.doc)));
-  on('resetPlacement',()=>revise(()=>{current().position=[0,0,0];current().rotation=[0,0,0]}));
+  on('resetPlacement',()=>revise(()=>{current().position=[0,app.doc.ground.y,0];current().rotation=[0,0,0]}));
   on('dropActor',()=>revise(()=>removeActive(app.doc)));
   for (const button of all('[data-spawn]')) button.onclick=()=>revise(()=>addActor(app.doc,button.dataset.spawn));
   return {sync, select, updatePlacement};
@@ -7504,7 +7803,7 @@ function createCast(app) {
 return { createCast };
 })();
 // src/extensions/local-pack.js
-const _unit47 = (() => {
+const _unit51 = (() => {
 // The offline bundle carries the model bytes, covers and built-in projects as JSON.
 function readLocalPack() {
   const raw = document.getElementById('localPack')?.textContent;
@@ -7514,13 +7813,14 @@ function readLocalPack() {
 return { readLocalPack };
 })();
 // src/main.js
-const _unit48 = (() => {
-const { createRenderer } = _unit2;
-const { createSession } = _unit32;
-const { newProject, activeActor } = _unit31;
-const { installPanels } = _unit45;
-const { createCast } = _unit46;
-const { readLocalPack } = _unit47;
+const _unit52 = (() => {
+const { groundLayer } = _unit2;
+const { createRenderer } = _unit4;
+const { createSession } = _unit34;
+const { newProject, activeActor } = _unit33;
+const { installPanels } = _unit49;
+const { createCast } = _unit50;
+const { readLocalPack } = _unit51;
 
 // This is the composition root. Scene state, imported assets and render buffers
 // have different lifetimes. Only the document and explicit view options persist.
@@ -7534,9 +7834,12 @@ function startEditor({stock={},covers={},scenes={}} = {}) {
     scope:'both', tab:'library', selected:'HEAD_PM', focus:'all', angle:'iso',
     editing:false, hDrag:false, eDrag:false, profileView:false,
     hairPick:'HairFront', jointId:'Neck', pieceId:'',
+    renderLayers() {
+      return this.tab==='scene' && this.doc.ground.visible ? [...this.layers,groundLayer(this.doc.ground)] : this.layers;
+    },
     update() {
       this.layers = session.layers(this.doc,this.tab==='scene');
-      this.renderer.upload(this.layers);
+      this.renderer.upload(this.renderLayers());
     }
   };
   app.renderer = createRenderer(part=>app.tools.showPart(part));
@@ -7549,8 +7852,7 @@ function startEditor({stock={},covers={},scenes={}} = {}) {
   if ((demo === 'duo' || demo === 'neck') && Object.hasOwn(scenes,demo)) {
     app.saves.openProject(scenes[demo],false);
   } else {
-    app.camera.rebuild();
-    app.camera.frame();
+    app.layout.switchTab('scene');
   }
   return app;
 }

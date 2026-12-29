@@ -85,7 +85,7 @@ function createCamera(app) {
     }
     if (app.focus == 'full' || app.focus === 'scene') {
       let positions = [];
-      for (let p of app.renderer.parts) if (app.tools.showPart(p)) {
+      for (let p of app.renderer.parts) if (p.layer.kind!=='ground' && app.tools.showPart(p)) {
         let t = app.renderer.partWorld(p),
           vs = p.n.data[p.key].v;
         for (let i = 0; i < vs.length; i += 27) positions.push(at(t, vs.subarray(i, i + 3)));

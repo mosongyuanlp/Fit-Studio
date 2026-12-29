@@ -1,3 +1,4 @@
+import { cameraOf } from '../project/composition.js';
 import { MAX_FILE_BYTES } from '../project/limits.js';
 import { $, on, saveBlob } from './dom.js';
 import { max, min, round } from '../core/math.js';
@@ -11,14 +12,25 @@ function createSaves(app) {
   on('download', () => {
     if (app.tab !== 'scene' && !validExport()) return;
     app.camera.rebuild(false);
-    saveBlob(app.session.exportGLB(app.doc, app.tab === 'scene', $('rig').checked, app.tools.viewScope()), stem() + '_' + app.tools.viewScope() + ($('rig').checked ? '_Rig' : '') + '.glb', 'model/gltf-binary');
+    saveBlob(app.session.exportGLB(app.doc, app.tab === 'scene', $('rig').checked, app.tools.viewScope(), $('glbGround').checked), stem() + '_' + app.tools.viewScope() + ($('rig').checked ? '_Rig' : '') + '.glb', 'model/gltf-binary');
     app.tools.note('已按当前范围导出 GLB');
   });
   on('picture', () => {
-    let ratio = app.renderer.cv.clientWidth / app.renderer.cv.clientHeight;
-    app.renderer.draw(round(2200 * min(1, ratio)), round(2200 / max(1, ratio)));
-    app.renderer.cv.toBlob(b => saveBlob(b, stem() + '.png', 'image/png'));
-    app.camera.repaint();
+    const ratio = Number($('pngRatio').value)||app.renderer.cv.clientWidth/app.renderer.cv.clientHeight;
+    const size = Number($('pngSize').value)||2200;
+    const w=round(size*min(1,ratio)),h=round(size/max(1,ratio));
+    const snapshot=cameraOf(app.renderer.viewState);
+    const cleanName=s=>String(s).replace(/[^\w.\u4e00-\u9fff-]/g,'_');
+    const match=app.doc.cameras.find(c=>JSON.stringify(c.camera)===JSON.stringify(snapshot));
+    const name=[app.doc.title,app.tab==='scene'?'场景':app.doc.actors.find(a=>a.id===app.doc.active).name,match?.name||'自由机位',new Date().toISOString().slice(0,10)].map(cleanName).join('_');
+    try {
+      const copy=document.createElement('canvas');
+      copy.width=w;copy.height=h;
+      app.renderer.draw(w,h,{clean:true,transparent:$('pngTransparent').checked,ground:$('pngGround').checked,grid:$('pngGrid').checked});
+      copy.getContext('2d').drawImage(app.renderer.cv,0,0);
+      copy.toBlob(b=>b?saveBlob(b,name+'.png','image/png'):app.tools.note('PNG 编码失败'),'image/png');
+    } catch(error){app.tools.note(error.message||'PNG 导出失败')}
+    finally{app.camera.repaint()}
   });
   function validExport() {
     if (app.tools.viewScope() === 'gear' && !app.tools.hasGear() && !app.state.extras.some(x => x.visible)) {
