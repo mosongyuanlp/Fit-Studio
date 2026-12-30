@@ -1,3 +1,4 @@
+import { readObjects } from './objects.js';
 import { deg, xf, rot } from '../core/math.js';
 import { need } from '../io/mesh-reader.js';
 import { createWriter } from '../io/export.js';
@@ -11,7 +12,7 @@ export function aspectRatio(key, fallback) {
 }
 
 export function defaultWorld(){
-  return {ground:{visible:true,width:6000,depth:6000,x:0,y:0,z:0,yaw:0,color:'#d1dbde',rough:.84,metal:0,
+  return {objects:[],ground:{visible:true,width:6000,depth:6000,x:0,y:0,z:0,yaw:0,color:'#d1dbde',rough:.84,metal:0,
     grid:true,step:250,minor:'#a9babe',major:'#809ca2',includeGLB:false}};
 }
 
@@ -19,6 +20,7 @@ export function readWorld(world){
   const defaults=defaultWorld();
   if (world===undefined) return defaults;
   need(world?.ground && typeof world.ground==='object','地面设置无效');
+  defaults.objects=readObjects(world.objects);
   const g=defaults.ground;
   for(const key of Object.keys(g)){
     if(!Object.hasOwn(world.ground,key)) continue;

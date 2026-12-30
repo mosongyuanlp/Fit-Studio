@@ -1,3 +1,4 @@
+import { createJointControls } from './joints.js';
 import { createTools } from './tools.js';
 import { createHistory } from './history.js';
 import { createCamera } from './camera.js';
@@ -21,6 +22,7 @@ export function installPanels(app) {
   app.layout = createLayout(app);
   app.figurePanel = createFigurePanel(app);
   app.hairPanel = createHairPanel(app);
+  app.joints=createJointControls(app);
   app.posePanel = createPosePanel(app);
   app.extras = createExtras(app);
   app.closet = createCloset(app);

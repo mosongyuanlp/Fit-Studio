@@ -1,0 +1,421 @@
+{
+  "format": "fit5",
+  "version": 1,
+  "units": "mm",
+  "title": "整备区 · 坐姿与站姿",
+  "actors": [
+    {
+      "id": "p1",
+      "name": "呼吸器使用者",
+      "position": [
+        -420,
+        0,
+        25
+      ],
+      "rotation": [
+        0,
+        21,
+        0
+      ],
+      "state": {
+        "sex": "F",
+        "height": 168,
+        "weight": 57,
+        "bust": 88,
+        "waistCm": 68,
+        "hips": 94,
+        "shoulders": 39,
+        "kit": {
+          "upper": "jacket",
+          "lower": "cargo",
+          "head": "none",
+          "mask": "pro",
+          "air": "ldv",
+          "pack": "scba",
+          "hands": "neoprene",
+          "feet": "high",
+          "color": "#137b84",
+          "pants": "#373f48",
+          "trim": "#ffb12e",
+          "equip": "#f5b137",
+          "rubber": "#252c39",
+          "tank": "#ced6dc",
+          "stash": true
+        },
+        "shape": {
+          "neckDelta": -12,
+          "rib": 0,
+          "seat": 0,
+          "level": 0,
+          "gap": 0,
+          "round": 100
+        },
+        "locks": {},
+        "lower": {
+          "gridWidth": 100,
+          "gridUp": 0,
+          "ventSize": 100,
+          "ventUp": 0,
+          "ventOut": 0,
+          "ventPitch": 0
+        },
+        "hair": {
+          "style": "bun",
+          "color": "#392a29",
+          "volume": 54,
+          "length": 100,
+          "fringe": 0,
+          "part": 0,
+          "templeL": 0,
+          "templeR": 0,
+          "tie": 0,
+          "swing": 0,
+          "lift": 0,
+          "curl": 10,
+          "tuck": true,
+          "strap": 0
+        },
+        "skin": "#e3b097",
+        "suit": "#3b5156",
+        "stance": "stand",
+        "joints": {
+          "Spine": [
+            5,
+            0,
+            0
+          ],
+          "Neck": [
+            -22,
+            29,
+            0
+          ],
+          "Arm_R": [
+            -5,
+            11,
+            -8
+          ],
+          "Elbow_R": [
+            -63,
+            48,
+            14
+          ],
+          "Hand_R": [
+            -8,
+            27,
+            4
+          ],
+          "Thigh_R": [
+            -68.3,
+            0,
+            0
+          ],
+          "Knee_R": [
+            68.3,
+            0,
+            0
+          ],
+          "Arm_L": [
+            -5,
+            -11,
+            8
+          ],
+          "Elbow_L": [
+            -63,
+            -48,
+            -14
+          ],
+          "Hand_L": [
+            -8,
+            -27,
+            -4
+          ],
+          "Thigh_L": [
+            -68.3,
+            0,
+            0
+          ],
+          "Knee_L": [
+            68.3,
+            0,
+            0
+          ]
+        },
+        "grip": false,
+        "tape": false,
+        "extras": [],
+        "color": "#ffb125",
+        "mode": "scba",
+        "side": 1,
+        "glass": 21,
+        "tank": "silver",
+        "fitX": 100,
+        "fitY": 100,
+        "fitZ": 100,
+        "packSize": 100,
+        "shoulder": 0,
+        "waist": 0,
+        "hoseDrop": 0,
+        "offsets": {},
+        "angles": {},
+        "guide": true,
+        "showStrap": true,
+        "showHose": true
+      }
+    },
+    {
+      "id": "p2",
+      "name": "搭档",
+      "position": [
+        551,
+        0,
+        -120
+      ],
+      "rotation": [
+        0,
+        -57,
+        0
+      ],
+      "state": {
+        "sex": "M",
+        "height": 180,
+        "weight": 76,
+        "bust": 101,
+        "waistCm": 82,
+        "hips": 99,
+        "shoulders": 45,
+        "kit": {
+          "upper": "tee",
+          "lower": "cargo",
+          "head": "none",
+          "mask": "none",
+          "air": "none",
+          "pack": "none",
+          "hands": "none",
+          "feet": "boots",
+          "color": "#137b84",
+          "pants": "#303e52",
+          "trim": "#ffbf6a",
+          "equip": "#e8b1b6",
+          "rubber": "#252c39",
+          "tank": "#ced6dc",
+          "stash": true
+        },
+        "shape": {
+          "neckDelta": -12,
+          "rib": 0,
+          "seat": 0,
+          "level": 0,
+          "gap": 0,
+          "round": 100
+        },
+        "locks": {},
+        "lower": {
+          "gridWidth": 100,
+          "gridUp": 0,
+          "ventSize": 100,
+          "ventUp": 0,
+          "ventOut": 0,
+          "ventPitch": 0
+        },
+        "hair": {
+          "style": "crop",
+          "color": "#392a29",
+          "volume": 54,
+          "length": 100,
+          "fringe": 0,
+          "part": 0,
+          "templeL": 0,
+          "templeR": 0,
+          "tie": 0,
+          "swing": 0,
+          "lift": 0,
+          "curl": 10,
+          "tuck": true,
+          "strap": 0
+        },
+        "skin": "#e3b097",
+        "suit": "#407683",
+        "stance": "rest",
+        "joints": {
+          "Neck": [
+            20,
+            -14,
+            1
+          ],
+          "Arm_R": [
+            -16,
+            0,
+            -9
+          ],
+          "Elbow_R": [
+            -70,
+            10,
+            3
+          ],
+          "Hand_R": [
+            2,
+            15,
+            0
+          ]
+        },
+        "grip": false,
+        "tape": false,
+        "extras": [],
+        "color": "#ffb125",
+        "mode": "none",
+        "side": 1,
+        "glass": 21,
+        "tank": "silver",
+        "fitX": 100,
+        "fitY": 100,
+        "fitZ": 100,
+        "packSize": 100,
+        "shoulder": 0,
+        "waist": 0,
+        "hoseDrop": 0,
+        "offsets": {},
+        "angles": {},
+        "guide": true,
+        "showStrap": true,
+        "showHose": true
+      }
+    }
+  ],
+  "active": "p1",
+  "world": {
+    "objects": [
+      {
+        "id": "o1",
+        "kind": "bench",
+        "name": "整备长凳",
+        "visible": true,
+        "color": "#417e7d",
+        "scale": 100,
+        "position": [
+          -455,
+          0,
+          -65
+        ],
+        "rotation": [
+          0,
+          21,
+          0
+        ]
+      },
+      {
+        "id": "o2",
+        "kind": "case",
+        "name": "器材箱",
+        "visible": true,
+        "color": "#df8037",
+        "scale": 90,
+        "position": [
+          1008,
+          0,
+          411
+        ],
+        "rotation": [
+          0,
+          -18,
+          0
+        ]
+      }
+    ],
+    "ground": {
+      "visible": true,
+      "width": 6000,
+      "depth": 6000,
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "yaw": 0,
+      "color": "#dae2e2",
+      "rough": 0.84,
+      "metal": 0,
+      "grid": false,
+      "step": 250,
+      "minor": "#a9babe",
+      "major": "#809ca2",
+      "includeGLB": true
+    }
+  },
+  "shots": [
+    {
+      "id": "c1",
+      "name": "01　整备区",
+      "group": true,
+      "focus": "scene",
+      "scope": "both",
+      "camera": {
+        "yaw": 0.18,
+        "pitch": 0.18,
+        "span": 2310,
+        "target": [
+          -52,
+          825,
+          0
+        ],
+        "roll": 0,
+        "aspect": "4:3",
+        "focal": 55
+      }
+    },
+    {
+      "id": "c2",
+      "name": "02　坐姿侧面",
+      "group": true,
+      "focus": "scene",
+      "scope": "both",
+      "camera": {
+        "yaw": -0.66,
+        "pitch": 0.11,
+        "span": 1710,
+        "target": [
+          -458,
+          678,
+          112
+        ],
+        "roll": 0,
+        "aspect": "4:5",
+        "focal": 85
+      }
+    },
+    {
+      "id": "c3",
+      "name": "03　俯视站位",
+      "group": true,
+      "focus": "scene",
+      "scope": "both",
+      "camera": {
+        "yaw": 0,
+        "pitch": 1.5707963267948966,
+        "span": 2550,
+        "target": [
+          0,
+          610,
+          100
+        ],
+        "roll": 0,
+        "aspect": "4:3",
+        "focal": 0
+      }
+    }
+  ],
+  "assets": {},
+  "focus": "scene",
+  "camera": {
+    "yaw": 0.18,
+    "pitch": 0.18,
+    "span": 2310,
+    "target": [
+      -52,
+      825,
+      0
+    ],
+    "roll": 0,
+    "aspect": "4:3",
+    "focal": 55
+  },
+  "group": true,
+  "scope": "both"
+}

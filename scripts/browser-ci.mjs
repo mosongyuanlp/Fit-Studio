@@ -63,7 +63,38 @@ function checkPage() {
     assertUI(app.state.shape.neckDelta===-22,'Cannot edit neck');
     document.querySelector('#undo').click();
     assertUI(app.state.shape.neckDelta===-12,'Undo failed');
-    result='PASS '+dark+' foreground samples, '+silhouette+' actor pixels, alpha, ground, camera, views and card';
+    const sample=JSON.parse(ui('localPack').textContent).scenes.staging;
+    app.saves.openProject(sample,false);
+    app.joints.show(true);
+    const joints=()=>document.querySelectorAll('#pins .jointPin');
+    assertUI(joints().length===15 && ui('jointPanel').offsetWidth>0,'Scene joint controls unavailable');
+    const elbow=document.querySelector('[data-joint="Elbow_L"]');
+    const rect=elbow.getBoundingClientRect(),x=rect.x+rect.width/2,y=rect.y+rect.height/2;
+    const trigger=(target,type,dx)=>target.dispatchEvent(new PointerEvent(type,{
+      bubbles:true,cancelable:true,clientX:x+dx,clientY:y,pointerId:5,pointerType:'touch',button:0
+    }));
+    const initial=app.state.joints.Elbow_L[0],depth=app.history.historyList.length;
+    ui('jointAxis').value='x';
+    trigger(elbow,'pointerdown',0);
+    trigger(ui('stage'),'pointermove',-15);
+    trigger(ui('stage'),'pointermove',-30);
+    trigger(ui('stage'),'pointerup',-30);
+    app.camera.rebuild(false);
+    assertUI(ui('joint').value==='Elbow_L' && app.state.joints.Elbow_L[0]===initial-18 &&
+      app.history.historyList.length===depth+1,'Dragging the joint failed');
+    ui('undo').click();
+    assertUI(app.state.joints.Elbow_L[0]===initial,'Expected a single pose undo');
+    ui('picture').click();
+    assertUI(!joints().length,'Markers must be hidden during composition');
+    const shot=range=>opaque(print.generate({...cfg,range,ratio:4/3}).pages[0].canvas);
+    const withObjects=shot('scene'),isolated=shot('actor');
+    for(const o of app.doc.world.objects)o.visible=false;
+    app.camera.rebuild();
+    const withoutObjects=shot('scene');
+    assertUI(withObjects>withoutObjects+1000 && isolated<withoutObjects &&
+      isolated===shot('actor'),'World object PNG visibility or isolation failed');
+    assertUI(gl.getError()===gl.NO_ERROR,'WebGL error after dragging');
+    result='PASS '+dark+' foreground samples, '+silhouette+' actor pixels, alpha, ground, camera, views, card, 15 joints and '+(withObjects-withoutObjects)+' prop pixels';
   } catch (err) {
     result='FAIL '+String(err.message).slice(0,400);
   }

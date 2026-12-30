@@ -168,12 +168,13 @@ export function createComposition(app) {
       $(tab.dataset.pane).hidden=!active;
       tab.classList.toggle('active',active);
     }
-    $('sidebar').scrollTop=0;sync();
+    $('sidebar').scrollTop=0;sync();app.camera.pins();
   }
   function close(){
     $('composition').hidden=true;$('editPanels').hidden=false;
     $('composeOpen').classList.remove('active');
     $('sidebar').scrollTop=0;
+    if(app.layers)app.camera.pins();
   }
   close();
   for(const tab of all('[data-pane]'))tab.onclick=()=>open(tab.dataset.pane);

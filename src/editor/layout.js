@@ -1,6 +1,5 @@
 import { modelKey } from '../equipment/registry.js';
-import { $, all, fillList } from './dom.js';
-import { jointNames, preset } from '../actors/poses.js';
+import { $, all } from './dom.js';
 import { legacyKit } from '../equipment/catalog.js';
 
 function createLayout(app) {
@@ -83,11 +82,8 @@ function createLayout(app) {
       app.figurePanel.drawFigure();
       app.figurePanel.advancedPanel();
     }
+    app.joints.sync();
     if (app.tab === 'pose') {
-      fillList('joint', jointNames, app.jointId);
-      $('jrot').replaceChildren();
-      let ang = app.state.joints[app.jointId] || preset(app.state.stance, app.state.side)[app.jointId];
-      for (let i = 0; i < 3; i++) app.tools.slider('jrot', ['X 屈伸', 'Y 转动', 'Z 侧摆'][i], -180, 180, ang[i], x => (app.state.joints[app.jointId] ??= [...ang])[i] = x);
       $('grip').checked = app.state.grip;
       $('griprow').hidden = !app.tools.hasAir() || app.scope === 'body';
     }

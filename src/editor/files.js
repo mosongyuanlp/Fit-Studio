@@ -29,7 +29,7 @@ function createSaves(app) {
         focus:app.focus,group: app.tab === 'scene'
       });
       saveBlob(JSON.stringify(data), app.doc.title.replace(/[^\w.\u4e00-\u9fff-]/g, '_') + '.fit.json', 'application/json');
-      app.tools.note('已保存整套项目，含角色、挂件、站位与当前视角');
+      app.tools.note('已保存整套项目，含角色、装备、场景物件和机位');
     } catch (e) {
       app.tools.note(e.message || '保存失败');
     }

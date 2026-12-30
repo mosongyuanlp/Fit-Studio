@@ -51,7 +51,7 @@ export function createPrints(app){
     const [w,h]=imageSize(options.px,options.ratio);
     const gl=renderer();
     gl.upload(cleanShot(app.stageLayers,options),p=>!p.n.measure && app.tools.showPart(p) &&
-      (options.range!=='actor'||p.layer.ground||p.layer.actor.id===app.doc.active));
+      (options.range!=='actor'||p.layer.ground||p.layer.actor?.id===app.doc.active));
     gl.draw(w,h,view,options.alpha);
     const c=paper(w,h);
     c.drawImage(gl.cv,0,0);

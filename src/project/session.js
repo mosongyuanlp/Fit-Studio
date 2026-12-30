@@ -1,3 +1,4 @@
+import { objectLayers } from '../geometry/scenery.js';
 import { groundLayer } from './world.js';
 import { MAX_ASSET_BYTES } from './limits.js';
 import { createEngine } from '../core/engine.js';
@@ -33,6 +34,7 @@ export function placement(actor, origin) {
 export function createSession(stock = {}) {
   const store = { uid:0, bank:new Map() };
   const slots = new Map();
+  const objects=objectLayers();
   const engine = id => {
     if (!slots.has(id)) slots.set(id, { model:createEngine(store,stock) });
     return slots.get(id).model;
@@ -75,6 +77,7 @@ export function createSession(stock = {}) {
       model.model.build(layer.model.settings);
       return {...layer, model};
     });
+    if (group) outputs.push(...objects(doc));
     if (group && includeGround) outputs.push(groundLayer(doc.world.ground));
     return group ? sceneGLB(outputs,rigged) : outputs[0].model.writer.glb(rigged,scope);
   }
@@ -85,5 +88,5 @@ export function createSession(stock = {}) {
     const origin=floorOrigin(model);
     return {actor,model,origin,transform:placement({...actor,position:O,rotation:O},origin)};
   }
-  return { engine, layers, isolated, save, load, exportGLB, clear:()=>slots.clear() };
+  return { engine, layers, objects, isolated, save, load, exportGLB, clear:()=>slots.clear() };
 }

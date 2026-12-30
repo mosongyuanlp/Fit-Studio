@@ -19,10 +19,6 @@ function createPosePanel(app) {
     app.camera.frame(['check', 'carry'].includes(id) ? 'all' : 'full', 'iso');
   }
   for (let el of all('[data-pose]')) el.onclick = () => applyPose(el.dataset.pose);
-  $('joint').onchange = () => {
-    app.jointId = $('joint').value;
-    app.layout.avatarPanel();
-  };
   on('jointZero', () => {
     app.history.record();
     app.state.joints[app.jointId] = [0, 0, 0];

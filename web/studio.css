@@ -309,3 +309,31 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 #gearThumbnail canvas{position:static;display:block;width:100%;height:auto;border-radius:10px}
 #gearRecords .row button{flex:1;padding:8px 6px}
 #gearRecords{padding:15px 18px}
+
+/* Free-standing scene props */
+#stageMap .objectDot{--dot:#ab5b24;border-radius:5px;width:23px;height:23px;font-size:11px}
+#stageMap .objectDot[aria-pressed=true]{--dot:#a2450c;box-shadow:0 0 0 2px white,0 0 0 4px #e5a667}
+#stageMap .objectDot:after{display:none}
+#objectChoice,#objectName{min-width:0;width:0}
+.sceneButtons{gap:6px}
+.sceneButtons button{flex:1;padding:8px 5px}
+#objectEditor label{white-space:nowrap}
+#objectSize{font-variant-numeric:tabular-nums;color:#387170}
+
+/* Joint controls stay in the HTML overlay, outside all exported images. */
+#jointPanel{margin-bottom:16px}
+#jointPanel>.row{justify-content:space-between}
+#jointPanel label{font-weight:600;display:flex;align-items:center;gap:4px}
+#jointOptions select{flex:1;min-width:0}
+#jointOptions #jointSpeed{max-width:92px}
+#sceneJoints #jointPanel{border-bottom:1px solid #dbe4e6;padding-bottom:12px}
+.pivotStem{position:absolute;pointer-events:none;transform-origin:0 50%;height:1px;background:#142d3f;box-shadow:0 0 0 1px #ffffffa0}
+.pivotStem:before{content:"";display:block;width:5px;height:5px;border:1px solid white;border-radius:50%;background:#173344;transform:translate(-50%,-50%)}
+.jointPin{--tone:#127572;position:absolute;transform:translate(-50%,-50%);width:28px;height:28px;background:transparent!important;pointer-events:auto;touch-action:none;cursor:grab;border:0;padding:0;z-index:1;transition:none;border-radius:50%}
+.jointPin:before{content:"";position:absolute;inset:6px;background:var(--tone);border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #102634b5,0 1px 4px #001c2b85}
+.jointPin.far:before{background:#415663c9;border-style:dashed}
+.jointPin.selected,.jointPin:hover,.jointPin:focus-visible{z-index:3}
+.jointPin.selected:before,.jointPin:hover:before{background:#ffbd38;border-color:#253b4b;inset:4px;box-shadow:0 0 0 2px white,0 1px 6px #081c32a0}
+.jointPin.selected:after,.jointPin:hover:after,.jointPin:focus-visible:after{content:attr(data-caption);position:absolute;pointer-events:none;left:30px;top:1px;padding:4px 7px;border-radius:5px;color:white;background:#132e39ec;font:600 11px/1.5 system-ui;white-space:pre}
+.jointPin.flip:after{left:auto;right:30px}
+@media(pointer:coarse){.jointPin:before{inset:4px}.jointPin.selected:before{inset:2px}}

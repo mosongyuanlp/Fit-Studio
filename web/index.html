@@ -99,21 +99,39 @@
 </div>
 </section>
 <section>
+ <div id=sceneJoints></div>
  <div class="row">
 <h2>俯视站位</h2><button id=arrange class=tiny>一字排开</button>
 </div>
  <div id=stageMap class=gap aria-label="俯视站位图">
 </div>
- <p class=hint>拖动编号调整站位，三角指向人物正前方。选中人物后，切到体型、姿势或装备库单独编辑。</p>
+ <p class=hint>拖动圆点移动人物，拖动橙色方块移动物件。小三角指向正前方。</p>
+</section>
+<section>
+<div class=row><h2>场景物件</h2><span class=pill id=objectCount></span></div>
+<div class="row gap sceneButtons"><button data-create=case>＋ 设备箱</button><button data-create=bench>＋ 长凳</button><button data-create=block>＋ 台座</button></div>
+<div id=objectEditor hidden>
+<div class="row gap"><select class=grow id=objectChoice aria-label="场景物件"></select><label><input id=objectVisible type=checkbox>显示</label></div>
+<div class="row gap"><input class=grow id=objectName maxlength=60 type=text aria-label="物件名称"><input type=color id=objectColor aria-label="物件主色"></div>
+<div class="row gap sceneButtons"><button id=objectZoom>定位</button><button id=objectLand>落地</button><button id=objectCopy>复制</button><button id=objectDelete>删除</button></div>
+<div id=benchSeats hidden>
+<p class=hint>将选中人物对齐到长凳，覆盖当前姿势与站位。位置按面向凳子的视角排列，移动长凳后可以重新对齐。</p>
+<div class="row gap sceneButtons"><button data-seat="-1">坐左侧</button><button data-seat="0">坐中间</button><button data-seat="1">坐右侧</button></div>
+</div>
+<div class="hint gap" id=objectSize></div><div id=objectRows></div>
+</div>
+<p class=hint>物件独立于人物。移动单位为毫米，旋转单位为度。隐藏物件不参与出图和整场 GLB 导出。</p>
+</section>
+<section>
  <div class="row">
-<h2>位置 <em>mm</em></h2><button class=tiny id=resetPlacement>回到原点</button>
+<h2>人物位置 <em>mm</em></h2><button class=tiny id=resetPlacement>回到原点</button>
 </div>
  <div id=offsetRows>
 </div>
  <h2 class=gap>旋转 <em>°</em></h2>
 <div id=rotationRows>
 </div>
- <p class=hint>项目最多 4 人。场景页导出全部人物，其他页只导出当前人物。保存项目会保留整场和当前视角。</p>
+ <p class=hint>项目最多 4 人。场景页导出全部人物和可见物件，其他页只导出当前人物。保存项目会保留整场和当前视角。</p>
 </section>
 </div>
 <div id=library>
@@ -282,11 +300,22 @@
 <label class=gap id=griprow><input type=checkbox id=grip>调节器随接口同侧手掌移动</label>
 <div class=divider>
 </div>
-<h2>单独调节关节</h2><select id=joint class=gap></select>
+<div id=poseJoints>
+<div id=jointPanel>
+<div class=row><h2>关节控制</h2><label><input type=checkbox id=jointVisible>画面拖点</label></div>
+<div id=jointOptions>
+<div class="row gap"><select id=jointAxis aria-label="关节拖动轴">
+<option value=screen>跟随屏幕</option><option value=x>锁定 X · 屈伸</option><option value=y>锁定 Y · 转动</option><option value=z>锁定 Z · 侧摆</option>
+</select><select id=jointSpeed aria-label="关节拖动灵敏度"><option value="0.6">标准</option><option value="0.2">精细</option><option value="1.2">快速</option></select></div>
+<p class=hint>拖动圆点转动关节，虚线点表示后方。锁轴时向右或向上增大角度，按住 Shift 可精调。</p>
+</div>
+<div id=jointDetails>
+<select id=joint class=gap aria-label="选中关节"></select>
 <div id=jrot>
 </div>
 <div class="row gap"><button class=grow id=jointZero>角度归零</button><button class=grow id=jointRestore>恢复预设角度</button>
 </div>
+</div></div></div>
 <p class=hint>角度以度为单位，左右以人物为准。面罩跟随头颈，背架跟随上身。动作没有关节限位或自动避让。手持时可在调校页微调调节器位置。</p>
 <p class=hint>切换预设会替换关节角度。可点「撤销」找回上一步。</p>
 </div>

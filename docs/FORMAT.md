@@ -88,3 +88,24 @@ fs.writeFileSync('my-scene.fit.json', JSON.stringify(data, null, 2), {flag:'wx'}
 从 `dot/composition-tools` 版迁移时，若原生字段缺失，读取顶层 ground 和 cameras。分别把 rotation、spacing、roughness、metalness 映射为 yaw、step、rough、metal。旧机位只有相机参数，载入后沿用项目的 group 和 scope。校验和另存统一走 world.ground 和 shots，保留一份原始存档供旧工具继续使用。
 
 双文件挂件恢复 gearId 和正整数 gearRevision，清单给此类 ID 加 draft. 前缀以免与原生槽位冲突。旧格式未声明的授权保留为未知。读取入口在 `src/project/world.js`、`src/project/actor-codec.js` 和 `src/equipment/import.js`。
+
+## alpha.4 的世界物件
+
+继续使用 fit5 v1。缺少 world.objects 的项目会得到空列表，旧人物位置、机位、地面与姿势保持不变。旧工具再次保存会丢失物件，请另存副本。完整示例见 `examples/Staging.fit.json`。
+
+```json
+{
+  "id": "o1",
+  "kind": "bench",
+  "name": "整备长凳",
+  "visible": true,
+  "color": "#417e7d",
+  "position": [-455, 0, -65],
+  "rotation": [0, 21, 0],
+  "scale": 100
+}
+```
+
+数组上限 24。id 为 o 加一至六位无前导零正整数，同一项目内唯一。kind 取 case、bench、block。名称 1–60 字符，visible 为布尔值，color 为六位十六进制。位置按 XYZ 用毫米，各轴 ±15000，支点在底面中心。旋转顺序 Rx × Ry × Rz，每轴 ±180°。scale 为统一百分比，10–400。遇到未知类型或非法数值，拒绝整个项目并保留当前文档。
+
+关节旋转仍写入每个角色的 state.joints，以度为单位。坐姿写入常规关节覆盖、位置和旋转，不建立父子关系。当前工具、拖动速度、控制点显隐和物件选择只存在于编辑会话中。整场 GLB 的世界物件根节点 extras 含 world、object 和 kind，actor 根节点不变。

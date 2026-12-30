@@ -6,6 +6,10 @@
 
 `package.json` 的 `private: true` 防止误发到 npm。生成的 HTML 内嵌 MIT 许可，双击即可运行，用户使用编辑器时无需登录或联网。
 
+## 摆姿版附加检查
+
+检查 `examples/Staging.fit.json`、`assets/previews/staging.png` 和 `scripts/staging-example.mjs`。运行版本对应的整场与单人 GLB 测试。开发分支在合并前请直接从该分支取 ZIP。
+
 ## 构图版附加检查
 
 检查 `assets/equipment`、`src/equipment/records.js`、`examples/gear`、`examples/Camera_Study.fit.json` 和 `docs/EQUIPMENT_STANDARD.md` 均已被 Git 跟踪。保留模型来源和许可。新装备先运行 `node scripts/gear-index.mjs`。只打开离线成品无需安装 Node.js。
@@ -14,12 +18,12 @@
 
 | 文件或目录 | 用途 |
 | --- | --- |
-| Start_Here.html | 离线启动导航，一键打开双人场景、颈长对照和中文手册 |
-| FitStudio_V5.html | 完整工作台，内嵌 SAS、Sakura、8 张封面和两个示例 |
+| Start_Here.html | 离线启动导航，一键打开双人场景、摆姿练习、颈长对照和中文手册 |
+| FitStudio_V5.html | 完整工作台，内嵌 SAS、Sakura、8 张封面和四个示例 |
 | FitStudio_V5_Manual.html、Browser_Check.html | 离线文档、独立图形自检 |
 | assets/models、assets/covers、assets/previews | 原始 GLB、WebP 封面、四机位预览和 Blender 渲染 |
 | examples/Two_Characters.glb | 两人带骨骼示例，可直接导入 Blender |
-| examples | 两份 V5 项目和 v4 子目录中的 23 份兼容样例 |
+| examples | 四份 V5 项目和 v4 子目录中的 23 份兼容样例 |
 | src、web、scripts、tests、docs | 可维护源码、离线构建和验证工具、说明 |
 | LICENSE | 完整 MIT 条款 |
 

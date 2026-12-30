@@ -168,16 +168,25 @@ void main(){
     gl.framebufferTexture2D(gl.FRAMEBUFFER, depth ? gl.DEPTH_ATTACHMENT : gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
   }
   function upload(layers, include=null) {
-    for (let p of parts) {
-      gl.deleteVertexArray(p.va);
-      p.b.forEach(x => gl.deleteBuffer(x));
+    // Reuse immutable mesh buffers across joint edits and rigid moves. Live
+    // matrices and materials are refreshed even on a cache hit. Each WebGL
+    // context owns only the buffers from its most recent upload.
+    const prior=new Map();
+    for(const p of parts){
+      if(!prior.has(p.mesh))prior.set(p.mesh,[]);
+      prior.get(p.mesh).push(p);
     }
     parts = [];
     triCount = 0;
     for (const layer of layers) for (let n of layer.model.nodes) for (let [key, a] of Object.entries(n.data)) {
       if (include && !include({layer,n,key})) continue;
-      let mat = layer.model.mats[key],
-        va = gl.createVertexArray(),
+      const mat=layer.model.mats[key], reused=prior.get(a)?.pop();
+      if(reused){
+        parts.push({...reused,n,key,mat,layer});
+        triCount+=a.i.length/3;
+        continue;
+      }
+      let va = gl.createVertexArray(),
         b = [];
       gl.bindVertexArray(va);
       [a.v, a.n, a.i].forEach((data, i) => {
@@ -193,6 +202,7 @@ void main(){
       });
       triCount += a.i.length / 3;
       parts.push({
+        mesh:a,
         layer,
         va,
         b,
@@ -204,6 +214,10 @@ void main(){
       });
     }
     gl.bindVertexArray(null);
+    for(const group of prior.values())for(const p of group){
+      gl.deleteVertexArray(p.va);
+      p.b.forEach(x=>gl.deleteBuffer(x));
+    }
     parts.sort((a, b) => (b.key == 'Visor' ? 0 : b.mat.alpha) - (a.key == 'Visor' ? 0 : a.mat.alpha));
   }
   function partWorld(p) {

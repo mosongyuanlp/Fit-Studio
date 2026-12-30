@@ -10,6 +10,8 @@ function createCamera(app) {
     pinch = null;
   function pins() {
     $('pins').replaceChildren();
+    if(app.compose?.isOpen())return;
+    if(app.tab==='pose'||app.tab==='scene')return app.joints.pins();
     if (app.focus === 'scene') return;
     let pick = app.tab === 'hair' && app.hDrag && app.tools.viewScope() !== 'gear' ? app.hairPick : app.tab === 'addons' && app.eDrag && app.tools.viewScope() !== 'body' ? app.pieceId : app.editing && app.tab === 'gear' && app.tools.viewScope() !== 'body' ? app.selected : null;
     if (!pick || !app.engine.handles[pick]) return;
@@ -101,8 +103,14 @@ function createCamera(app) {
         maxV[i] = max(maxV[i], v[i]);
       }
       center = mix(minV, maxV, .5);
-      let [sx, sy, sz] = sub(maxV, minV);
-      size = max(235, 1.158 * (sy * abs(cos(pitch)) + sz * abs(sin(pitch))), 1.2 * (sx * abs(cos(yaw)) + sz * abs(sin(yaw))) / wide);
+      const [right,up,eye]=app.renderer.camera({yaw,pitch});
+      const focal=app.renderer.viewState.focal;
+      size=235;
+      for(const p of positions){
+        const d=sub(p,center);
+        const extent=max(abs(dot(d,right))/max(.01,wide),abs(dot(d,up)));
+        size=max(size,extent*2.34+(focal?12*dot(d,eye)/focal:0));
+      }
     } else if (app.angle == 'top' && app.focus != 'head') size = 647;
     app.renderer.setCamera(yaw, pitch, max(size, (app.focus == 'head' ? size : 635) / wide), center);
     if (app.angle == 'iso' && app.focus == 'head' && !app.state.guide) app.renderer.viewState.roll = app.state.side * (app.state.mode == 'bare' ? .147 : app.state.mode == 'filter' ? -.095 : .025);
@@ -128,8 +136,10 @@ function createCamera(app) {
     passive: false
   });
   stage.onpointerdown = e => {
-    if (e.target != app.renderer.cv && !e.target.dataset.pin) return;
-    stage.setPointerCapture(e.pointerId);
+    if(drag?.rotate)return;
+    const joint=e.target.dataset.joint;
+    if(e.target!==app.renderer.cv && !e.target.dataset.pin && !joint)return;
+    if(e.isTrusted!==false)stage.setPointerCapture(e.pointerId);
     contacts.set(e.pointerId, [e.clientX, e.clientY]);
     if (contacts.size == 2) {
       pinch = {
@@ -137,6 +147,11 @@ function createCamera(app) {
         span: app.renderer.viewState.span
       };
       drag = null;
+      return;
+    }
+    if(joint){
+      e.preventDefault();
+      drag={x:e.clientX,y:e.clientY,rotate:app.joints.begin(joint,e),pointer:e.pointerId};
       return;
     }
     let id = e.target.dataset.pin;
@@ -162,6 +177,7 @@ function createCamera(app) {
       return;
     }
     if (!drag) return;
+    if(drag.rotate)return drag.rotate(e.clientX-drag.x,e.clientY-drag.y);
     let dx = e.clientX - drag.x,
       dy = e.clientY - drag.y,
       [x, y, z] = app.renderer.camera(),
@@ -190,7 +206,8 @@ function createCamera(app) {
     drag.y = e.clientY;
     repaint();
   };
-  stage.onpointerup = stage.onpointercancel = e => {
+  stage.onpointerup = stage.onpointercancel = stage.onlostpointercapture = e => {
+    if(!contacts.has(e.pointerId))return;
     contacts.delete(e.pointerId);
     drag = null;
     pinch = null;

@@ -1,13 +1,13 @@
 # 开发交接 · 从这里继续
 
-**交接基线**　2026-12-30，5.0.0-alpha.3。基于上游 ebb4d00 的需求文档开发。接手时用 git log 确认当前分支含 `docs/EQUIPMENT_STANDARD.md` 和 `examples/Camera_Study.fit.json`。以当前 Git 提交和测试结果为准。
+**交接基线**　2026-12-30，5.0.0-alpha.4。基于构图版 977f571 开发。确认分支包含 `examples/Staging.fit.json` 和 `tests/handles.test.mjs`。以当前 Git 提交和测试输出为准。
 
 ## 从公开仓库接手
 
 ```sh
 git clone https://github.com/mosongyuanlp/Fit-Studio.git
 cd Fit-Studio
-# 若 main 还没有构图示例，执行下一行
+# 若 main 还没有摆姿示例，执行下一行
 git switch feature/v5-composition-gear
 git log -3 --oneline
 node scripts/check.mjs
@@ -16,6 +16,14 @@ node scripts/check.mjs
 双击根目录的 `Start_Here.html` 打开双人示例。GitHub 版本包含全部 V5 运行素材。只使用编辑器时不需要 Node。开发时认准 `package.json` 所在目录，记录提交号与测试基线。阅读 [进度](PROGRESS.md)、[技术交底](ARCHITECTURE.md) 和 [素材清单](../assets/README.md)。授权详见 [MIT 许可](../LICENSE)。
 
 ## 本轮交接
+
+1. 从 `Start_Here.html` 开「双人摆姿示例」，或使用 `FitStudio_V5.html#staging`。人物已坐到长凳，设备箱独立于人物。打开关节点拖动手肘、选择其他人，再撤销一次检查人物没有互相影响。
+2. P2-07 的投影与角度映射在 `src/actors/handles.js`，面板在 `src/editor/joints.js`。相机统一持有指针。首次角度变化前单次入栈，控制点只在 DOM。锁轴只改选定分量。
+3. P2-01 的存档、摆放和接地在 `src/project/objects.js`。模型在 `src/geometry/scenery.js`，座位对齐见 `src/project/seating.js`。每个 session 独立缓存物件。场景页和整场出图、GLB 共用可见列表。
+4. 使用 `node scripts/staging-example.mjs` 重建内置摆姿项目。原始构图、双人和颈长样例保留。GitHub 工作流和本地检查均应经过 40 个测试、23 份旧档及成品字节对比。Blender 操作见 [测试](TESTING.md)。
+5. 虚线关节点按近似骨段估算。坐下后人与长凳不绑定，极端缩放下需微调。硬件、触屏和大场景仍需桌面验收。
+
+## 上轮构图交接
 
 1. 打开 `Start_Here.html` 的构图示例。用四个预置机位验证切换和「PNG 出图」。只拷贝工作台也能通过 `#shots` 启动同一场景。双人、颈长样例保留原文件。
 2. P3-01、P3-02 与 P4-01 至 P4-04 已接入。地面在 `doc.world.ground`，机位在 `doc.shots`。机位应用不写历史。图鉴 ZIP 和清单 JSON 共用 inventory。尺寸、机位、地面与导出方法见 [使用手册](USER_GUIDE.md)。
@@ -28,17 +36,17 @@ node scripts/check.mjs
 
 **P1-08**　先做 [桌面验收](TESTING.md)，记录实际系统与浏览器版本。若只能运行 Node，继续开发独立逻辑，把真实浏览器验收留在进度表。
 
-**P2-01**　用一个独立箱子验证世界物件。建议做可单独提交的最小改动。
+**P2-02**　把独立物件拿在手里，再原位放回。
 
-1. 先写测试。旧 `fit5/version 1` 载入后只补默认地面。新增箱子，移动人物不能拖动箱子。它可独立平移、旋转、隐藏、删除和撤销。保存后恢复。
-2. 在 `src/project` 设计 `world.objects` 集合。每件物件记录独立 ID、类型、变换和资源引用。保留 v1 迁移，禁止把箱子塞进 `actors[0].state.extras`。
-3. 复用 `src/geometry/mesh.js` 的图元，单独构建世界图层。保持 `session.layers` 专供角色。新增世界物件接入 app.stageLayers、相机包围盒与场景导出。
-4. 在 `editor/cast.js` 同级增加物件面板。先用 XYZ 和旋转数值输入，之后再扩拖动。沿用历史机制。整场 GLB 里箱子应在独立根节点，不含人物蒙皮。
-5. 验收双人一箱的保存、重新打开、撤销、PNG 和 Blender 导入。移动或删除任一人物，箱子仍停在原处。修改格式文档和示例。
+1. 先写迁移测试。已有 world.objects 继续表示世界空间。新增可选父级指向稳定的角色 ID 和 Hand_L、Hand_R 或 Belt。
+2. 用保存前的世界变换乘上新挂点的逆变换求局部矩阵。测试切换时没有瞬移、举手跟随、换手、放下、缩放、隐藏、撤销、另存和删除人物。
+3. 区分原位换父级与直接吸附到握点。当前 `objectPose` 只处理世界坐标，后续让渲染、地图、拾取和导出共享一次变换解析。删除父级前先冻结物件世界姿态。
+4. 验收双人一箱时优先用场景页、PNG 与静态 GLB 验证位置，再决定骨骼 GLB 的父级表达。保持装备包和场景物件两套身份清晰。
 
 ## 未完成与验收重点
 
-- P2-07 关节拖点仍待实现，当前可以用姿势预设与关节角度。屏幕投影需要考虑画门、滚转和透视，使用 render/webgl.js 的 projection 和 camera。
+- 鼠标和触屏需人工复核细调。后侧骨骼的提示不能代替穿模检查。座位对齐只在点击时执行。
+
 - 复核图鉴的大量挂件压力测试、手套和靴子分件。现有卡片的基础体型保留中性底衣。大幅度旋转时脚部基准和最低接触点可能不同。导出的 PNG 不应改变 live 相机。
 - [需求原文](REQUIREMENTS.md) 保留立项时的验收条款。请根据 [进度](PROGRESS.md) 选择未完成内容。
 
@@ -48,7 +56,7 @@ node scripts/check.mjs
 请接手 Fit Studio V5，一个本地运行的 3D 创意参考工作台。我会提供源码 ZIP 或 Git 仓库。
 先读 README.md、AGENTS.md、docs/HANDOFF.md、docs/PROGRESS.md 和 docs/FORMAT.md。
 在含 package.json 的目录运行 node scripts/check.mjs，先记录未修改基线。
-本次任务为【填写任务和验收目标】。涉及装备时先读 docs/EQUIPMENT_STANDARD.md。涉及构图时先复核四个示例机位。
+本次任务为【填写任务和验收目标】。涉及装备时先读 docs/EQUIPMENT_STANDARD.md。涉及构图时先复核四个示例机位。涉及摆姿或物件时先复核 Staging 示例。
 保留完整离线工作台、V4 与 fit5 旧项目兼容、独立人物骨骼、挂件与相机存档、内置原始模型与单独运行的 HTML。
 只修改源文件，补测试与迁移。不得把私人素材、密钥或个人项目写入公开仓库。未经指定不发布。
 执行 node scripts/check.mjs --refresh 与 node scripts/check.mjs --verify。无法实际验证的项目单独列明。更新交接、进度、更新记录、格式与手册。

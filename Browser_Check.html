@@ -339,6 +339,34 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 #gearThumbnail canvas{position:static;display:block;width:100%;height:auto;border-radius:10px}
 #gearRecords .row button{flex:1;padding:8px 6px}
 #gearRecords{padding:15px 18px}
+
+/* Free-standing scene props */
+#stageMap .objectDot{--dot:#ab5b24;border-radius:5px;width:23px;height:23px;font-size:11px}
+#stageMap .objectDot[aria-pressed=true]{--dot:#a2450c;box-shadow:0 0 0 2px white,0 0 0 4px #e5a667}
+#stageMap .objectDot:after{display:none}
+#objectChoice,#objectName{min-width:0;width:0}
+.sceneButtons{gap:6px}
+.sceneButtons button{flex:1;padding:8px 5px}
+#objectEditor label{white-space:nowrap}
+#objectSize{font-variant-numeric:tabular-nums;color:#387170}
+
+/* Joint controls stay in the HTML overlay, outside all exported images. */
+#jointPanel{margin-bottom:16px}
+#jointPanel>.row{justify-content:space-between}
+#jointPanel label{font-weight:600;display:flex;align-items:center;gap:4px}
+#jointOptions select{flex:1;min-width:0}
+#jointOptions #jointSpeed{max-width:92px}
+#sceneJoints #jointPanel{border-bottom:1px solid #dbe4e6;padding-bottom:12px}
+.pivotStem{position:absolute;pointer-events:none;transform-origin:0 50%;height:1px;background:#142d3f;box-shadow:0 0 0 1px #ffffffa0}
+.pivotStem:before{content:"";display:block;width:5px;height:5px;border:1px solid white;border-radius:50%;background:#173344;transform:translate(-50%,-50%)}
+.jointPin{--tone:#127572;position:absolute;transform:translate(-50%,-50%);width:28px;height:28px;background:transparent!important;pointer-events:auto;touch-action:none;cursor:grab;border:0;padding:0;z-index:1;transition:none;border-radius:50%}
+.jointPin:before{content:"";position:absolute;inset:6px;background:var(--tone);border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #102634b5,0 1px 4px #001c2b85}
+.jointPin.far:before{background:#415663c9;border-style:dashed}
+.jointPin.selected,.jointPin:hover,.jointPin:focus-visible{z-index:3}
+.jointPin.selected:before,.jointPin:hover:before{background:#ffbd38;border-color:#253b4b;inset:4px;box-shadow:0 0 0 2px white,0 1px 6px #081c32a0}
+.jointPin.selected:after,.jointPin:hover:after,.jointPin:focus-visible:after{content:attr(data-caption);position:absolute;pointer-events:none;left:30px;top:1px;padding:4px 7px;border-radius:5px;color:white;background:#132e39ec;font:600 11px/1.5 system-ui;white-space:pre}
+.jointPin.flip:after{left:auto;right:30px}
+@media(pointer:coarse){.jointPin:before{inset:4px}.jointPin.selected:before{inset:2px}}
 </style>
 </head>
 <body>
@@ -434,21 +462,39 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 </div>
 </section>
 <section>
+ <div id=sceneJoints></div>
  <div class="row">
 <h2>俯视站位</h2><button id=arrange class=tiny>一字排开</button>
 </div>
  <div id=stageMap class=gap aria-label="俯视站位图">
 </div>
- <p class=hint>拖动编号调整站位，三角指向人物正前方。选中人物后，切到体型、姿势或装备库单独编辑。</p>
+ <p class=hint>拖动圆点移动人物，拖动橙色方块移动物件。小三角指向正前方。</p>
+</section>
+<section>
+<div class=row><h2>场景物件</h2><span class=pill id=objectCount></span></div>
+<div class="row gap sceneButtons"><button data-create=case>＋ 设备箱</button><button data-create=bench>＋ 长凳</button><button data-create=block>＋ 台座</button></div>
+<div id=objectEditor hidden>
+<div class="row gap"><select class=grow id=objectChoice aria-label="场景物件"></select><label><input id=objectVisible type=checkbox>显示</label></div>
+<div class="row gap"><input class=grow id=objectName maxlength=60 type=text aria-label="物件名称"><input type=color id=objectColor aria-label="物件主色"></div>
+<div class="row gap sceneButtons"><button id=objectZoom>定位</button><button id=objectLand>落地</button><button id=objectCopy>复制</button><button id=objectDelete>删除</button></div>
+<div id=benchSeats hidden>
+<p class=hint>将选中人物对齐到长凳，覆盖当前姿势与站位。位置按面向凳子的视角排列，移动长凳后可以重新对齐。</p>
+<div class="row gap sceneButtons"><button data-seat="-1">坐左侧</button><button data-seat="0">坐中间</button><button data-seat="1">坐右侧</button></div>
+</div>
+<div class="hint gap" id=objectSize></div><div id=objectRows></div>
+</div>
+<p class=hint>物件独立于人物。移动单位为毫米，旋转单位为度。隐藏物件不参与出图和整场 GLB 导出。</p>
+</section>
+<section>
  <div class="row">
-<h2>位置 <em>mm</em></h2><button class=tiny id=resetPlacement>回到原点</button>
+<h2>人物位置 <em>mm</em></h2><button class=tiny id=resetPlacement>回到原点</button>
 </div>
  <div id=offsetRows>
 </div>
  <h2 class=gap>旋转 <em>°</em></h2>
 <div id=rotationRows>
 </div>
- <p class=hint>项目最多 4 人。场景页导出全部人物，其他页只导出当前人物。保存项目会保留整场和当前视角。</p>
+ <p class=hint>项目最多 4 人。场景页导出全部人物和可见物件，其他页只导出当前人物。保存项目会保留整场和当前视角。</p>
 </section>
 </div>
 <div id=library>
@@ -617,11 +663,22 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 <label class=gap id=griprow><input type=checkbox id=grip>调节器随接口同侧手掌移动</label>
 <div class=divider>
 </div>
-<h2>单独调节关节</h2><select id=joint class=gap></select>
+<div id=poseJoints>
+<div id=jointPanel>
+<div class=row><h2>关节控制</h2><label><input type=checkbox id=jointVisible>画面拖点</label></div>
+<div id=jointOptions>
+<div class="row gap"><select id=jointAxis aria-label="关节拖动轴">
+<option value=screen>跟随屏幕</option><option value=x>锁定 X · 屈伸</option><option value=y>锁定 Y · 转动</option><option value=z>锁定 Z · 侧摆</option>
+</select><select id=jointSpeed aria-label="关节拖动灵敏度"><option value="0.6">标准</option><option value="0.2">精细</option><option value="1.2">快速</option></select></div>
+<p class=hint>拖动圆点转动关节，虚线点表示后方。锁轴时向右或向上增大角度，按住 Shift 可精调。</p>
+</div>
+<div id=jointDetails>
+<select id=joint class=gap aria-label="选中关节"></select>
 <div id=jrot>
 </div>
 <div class="row gap"><button class=grow id=jointZero>角度归零</button><button class=grow id=jointRestore>恢复预设角度</button>
 </div>
+</div></div></div>
 <p class=hint>角度以度为单位，左右以人物为准。面罩跟随头颈，背架跟随上身。动作没有关节限位或自动避让。手持时可在调校页微调调节器位置。</p>
 <p class=hint>切换预设会替换关节角度。可点「撤销」找回上一步。</p>
 </div>
@@ -698,44 +755,8 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 <script>
 "use strict";
 (() => {
-// src/editor/dom.js
-const _unit0 = (() => {
-
-
-const $ = id => document.getElementById(id);
-const all = q => [...document.querySelectorAll(q)],
-  on = (id, fn) => $(id).onclick = fn;
-function saveBlob(data, name, type) {
-  let link = document.createElement('a'),
-    url = URL.createObjectURL(new Blob([data], {
-      type
-    }));
-  link.href = url;
-  link.download = name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 15000);
-}
-function fillList(id, items, val) {
-  let el = $(id);
-  el.replaceChildren();
-  for (let [k, l] of Object.entries(items)) el.append(new Option(l, k));
-  el.value = val;
-}
-function uiButton(name, op, box, style = 'tiny') {
-  let b = document.createElement('button');
-  b.className = style;
-  b.textContent = name;
-  b.onclick = op;
-  box.append(b);
-  return b;
-}
-
-
-
-return { $, on, all, fillList, uiButton, saveBlob };
-})();
 // src/core/math.js
-const _unit1 = (() => {
+const _unit0 = (() => {
 
 
 const {
@@ -819,370 +840,9 @@ function matrix4(t) {
 
 return { clamp, max, min, round, hypot, sub, sin, cos, PI, tau, abs, xf, O, mul, compose, at, dot, cross, mix, I, Z, orient, sp, X, norm, Y, add, sample, rot, deg, mm, tint, curve, sqrt, atan2, sign, inv3, world, mv, inverse, colorRgb, matrix4 };
 })();
-// src/render/webgl.js
-const _unit2 = (() => {
-const { $ } = _unit0;
-const { O, X, add, colorRgb, compose, cos, cross, max, min, mul, mv, orient, round, sin, sub, world } = _unit1;
-
-function createRenderer(showPart, cv=$('cv')) {
-  const gl = cv.getContext('webgl2', {
-      antialias: true,
-      preserveDrawingBuffer: true,
-      alpha: true, premultipliedAlpha: true
-    });
-  if (!gl) {
-    $('notice').textContent = '请在 Chrome 或 Edge 中打开下载的 HTML，并启用 WebGL 2 和硬件加速。';
-    throw Error('WebGL 2 unavailable');
-  }
-  const shader = (type, src) => {
-    let sh = gl.createShader(type);
-    gl.shaderSource(sh, '#version 300 es\nprecision highp float;\n' + src);
-    gl.compileShader(sh);
-    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(sh));
-    return sh;
-  };
-  function program(v, f) {
-    let p = gl.createProgram();
-    gl.attachShader(p, shader(gl.VERTEX_SHADER, v));
-    gl.attachShader(p, shader(gl.FRAGMENT_SHADER, f));
-    gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p));
-    return p;
-  }
-  const lamps = program(`
-layout(location=0) in vec3 pos;uniform mat3 m,lamp;uniform vec3 trans,center;uniform float span;
-void main(){
- vec3 p=lamp*(m*pos+trans-center);
- gl_Position=vec4(p.xy*2./span,-p.z/20000.,1.);
-}`, `void main(){}`);
-  let shadow = gl.createTexture(),
-    shBuf = gl.createFramebuffer(),
-    sres = 1536;
-  gl.bindFramebuffer(gl.FRAMEBUFFER, shBuf);
-  putTex(shadow, true, sres, sres);
-  gl.drawBuffers([gl.NONE]);
-  gl.readBuffer(gl.NONE);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-  const prog = program(`
-layout(location=0) in vec3 pos;layout(location=1) in vec3 n;
-uniform mat3 m,cam;
-uniform vec3 center,trans;
-uniform vec2 scale; uniform vec3 oblique;
-out vec3 nor,world,view; out vec2 surface;
-void main(){
- vec3 p=m*pos+trans;vec3 v=cam*(p-center);world=p;view=v;surface=pos.xz;
- float w=1.-v.z*oblique.z;gl_Position=vec4(v.xy*scale+oblique.xy*w,-v.z/20000.,w);
- nor=cam*transpose(inverse(m))*n;
-}`, `
-in vec3 nor,world,view; in vec2 surface;
-uniform float gridStep;
-uniform vec3 majorLine, minorLine;
-float lineMask(vec2 uv,float size){
- vec2 px=max(fwidth(uv),vec2(.000001));
- vec2 d=abs(fract(uv+.5)-.5)/px;
- vec2 a=(1.-smoothstep(vec2(.0),vec2(size),d))*(1.-smoothstep(vec2(.10),vec2(.48),px));
- return max(a.x,a.y);
-}
-uniform mat3 lamp;
-uniform vec3 center;
-uniform float span;
-uniform highp sampler2D shadow;
-uniform vec4 col;uniform float rough,metal;uniform int glass;
-out vec4 frag;
-float lit(float d){
- vec3 q=lamp*(world-center);vec2 v=q.xy/span+.5;
- if(any(greaterThan(abs(v-.5),vec2(.496))))return 1.;
- float phase=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00583))))*6.283;
- vec2 s=vec2(cos(phase),sin(phase));float acc=0.,dz=.5-q.z/40000.;
- for(int i=0;i<14;i++){
-   s=mat2(-.737,.675,-.675,-.737)*s;
-   float rad=(float(i)+.36)/14.;
-   float dd=(dz-texture(shadow,v+s*.0039*rad).x)*40000./span;
-   float b=.00074+.00124*(1.-d)+.0048*rad*(1.-d);
-   acc+=smoothstep(b,b+.00161,dd);
- }
- return 1.-acc/14.;
-}
-float shine(vec3 n,vec3 l,float r){float x=clamp(dot(n,normalize(normalize(l)+vec3(0,0,1))),0.,1.);return pow(x,3.5/(.004+r*r));}
-float rect(vec2 p,vec2 s,float b){vec2 a=smoothstep(s,s+vec2(b),abs(p));return (1.-a.x)*(1.-a.y);}
-void main(){
- vec3 n=normalize(nor);if(n.z<0.)n=-n;
- vec3 key=normalize(vec3(-.65,.9,.7)),rim=normalize(vec3(.71,.5,-.25)),fill=normalize(vec3(.64,.09,.65));
- float a=max(0.,dot(n,key)),b=max(0.,dot(n,fill)),c=max(0.,dot(n,rim));
- vec3 env=reflect(vec3(0.,0.,-1.),n);
- float f=pow(1.-n.z,3.);
- float r=rough;float l=glass==1?1.:lit(a);float oc=.58+.42*l;
- a*=.18+.82*l;b*=.68+.32*l;
- vec3 kd=pow(col.rgb,vec3(2.2));
- vec3 dc=kd*(vec3(.30,.298,.315)*oc+.096*n.y+a*vec3(1.08,.984,.922)+b*vec3(.26,.281,.34)+c*.53);
- float h=l*shine(n,key,r)+.38*shine(n,fill,r*.8)+.85*shine(n,rim,.38);
- float strip=rect(env.xy-vec2(-.54,.36),vec2(.109,.42),r*.42)+.7*rect(env.xy-vec2(.54,.38),vec2(.055,.55),r*.35);
- float top=smoothstep(.52,.98,env.y);
- vec3 sp=mix(vec3(.068,.071,.075),kd,metal);
- vec3 light=dc*(1.-metal*.54)+sp*oc*((1.19-r)*(.53*strip+.61*top+1.56*h)+metal*(.08+.5*top))+(f*.074+pow(c,5.)*.088)*vec3(.82,.9,1.);
- float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00583))))-.5;
- light*=1.+grain*r*.105;
- if(glass==4){
-  if(!gl_FrontFacing) discard;
-  vec3 base=col.rgb;
-  if(gridStep>0.){
-   vec2 coord=surface/gridStep;
-   base=mix(base,minorLine,lineMask(coord,1.35));
-   base=mix(base,majorLine,lineMask(coord/5.,1.95));
-  }
-  light=pow(base,vec3(2.2))*(.91+.09*a)*(.62+.38*l)
-    +vec3(.038*(1.-rough)+.13*metal*(.25+strip))*oc;
- }
- float opacity=col.a;
- if(glass==1){
-  float hl=.50*rect(env.xy-vec2(-.61,.27),vec2(.05,.51),.052)+.24*rect(env.xy-vec2(-.45,.35),vec2(.019,.46),.033)+.22*rect(env.xy-vec2(.42,.46),vec2(.25,.062),.064)+.32*rect(env.xy-vec2(.81,.35),vec2(.04,.48),.035);
-  hl*=mix(.22,1.,smoothstep(-.32,.2,env.z));hl+=.13*rect(env.xy-vec2(-.04,.64),vec2(.38,.11),.124);
-  light=mix(vec3(.38,.43,.49),vec3(1.),clamp(hl*2.+f,0.,1.));
-  opacity=clamp(col.a*(.59+hl*2.87+f*1.72+.16*env.y),.014,.95);
- }
- if(glass==3){light=mix(light,kd*vec3(1.0,.891,.88),.29);light+=.04*kd*vec3(.85,.24,.14);}
- if(glass==2)opacity+=.15*f;
- frag=vec4(pow(max(light,vec3(0.)),vec3(.4545)),opacity);
-}`);
-  const screen = program(`
-out vec2 uv;
-void main(){vec2 v=vec2((gl_VertexID<<1)&2,gl_VertexID&2);uv=v;gl_Position=vec4(v*2.-1.,0.,1.);}
-`, `
-in vec2 uv;out vec4 frag;
-uniform highp sampler2D scene,depth;
-uniform vec2 dim;uniform float span; uniform bool transparent;
-float z(vec2 p){return texture(depth,p).r;}
-void main(){
- float d=z(uv);float asp=dim.x/dim.y;
- vec2 v=(uv-vec2(.49,.54))*vec2(asp*.77,1.);
- vec3 bg=mix(vec3(.977,.982,.987),vec3(.793,.834,.874),min(1.,dot(v,v)*1.52+.11*(1.-uv.y)));
- if(d>.99999){frag=transparent?vec4(0.):vec4(bg,1.);return;}
- vec4 rgba=texture(scene,uv);
- vec3 c=rgba.rgb;
- float oc=0.;float angle=fract(sin(dot(floor(gl_FragCoord.xy),vec2(18.237,33.234)))*12975.3)*6.2832;
- vec2 p=vec2(cos(angle),sin(angle));float range=clamp(span*.045,8.,32.);
- for(int i=0;i<18;i++){
-  p=mat2(-.737,.675,-.675,-.737)*p;
-  float dist=(float(i)+.8)/18.;
-  float dd=(d-z(uv+p*dist*range*dim.y/(dim*span)))*40000.;
-  oc+=smoothstep(.16,.94,dd/(dist*range))*(1.-smoothstep(.16,1.2,dd/range));
- }
- c*=1.-oc*.043;
- frag=transparent?vec4(c,rgba.a):vec4(c+bg*(1.-rgba.a),1.);
-}`);
-  let buf = gl.createFramebuffer(),
-    ct = gl.createTexture(),
-    dt = gl.createTexture(),
-    bw = 0,
-    bh = 0,
-    parts = [],
-    triCount = 0,
-    viewState = {
-      yaw: 0,
-      pitch: 0,
-      span: 340,
-      target: O
-    };
-  function putTex(tex, depth, w, h) {
-    gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, depth ? gl.DEPTH_COMPONENT24 : gl.RGBA8, w, h, 0, depth ? gl.DEPTH_COMPONENT : gl.RGBA, depth ? gl.UNSIGNED_INT : gl.UNSIGNED_BYTE, null);
-    for (let k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST);
-    for (let k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, depth ? gl.DEPTH_ATTACHMENT : gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
-  }
-  function upload(layers, include=null) {
-    for (let p of parts) {
-      gl.deleteVertexArray(p.va);
-      p.b.forEach(x => gl.deleteBuffer(x));
-    }
-    parts = [];
-    triCount = 0;
-    for (const layer of layers) for (let n of layer.model.nodes) for (let [key, a] of Object.entries(n.data)) {
-      if (include && !include({layer,n,key})) continue;
-      let mat = layer.model.mats[key],
-        va = gl.createVertexArray(),
-        b = [];
-      gl.bindVertexArray(va);
-      [a.v, a.n, a.i].forEach((data, i) => {
-        let k = i == 2 ? gl.ELEMENT_ARRAY_BUFFER : gl.ARRAY_BUFFER;
-        let bf = gl.createBuffer();
-        b.push(bf);
-        gl.bindBuffer(k, bf);
-        gl.bufferData(k, data, gl.STATIC_DRAW);
-        if (i !== 2) {
-          gl.enableVertexAttribArray(i);
-          gl.vertexAttribPointer(i, 3, gl.FLOAT, false, 0, 0);
-        }
-      });
-      triCount += a.i.length / 3;
-      parts.push({
-        layer,
-        va,
-        b,
-        n,
-        key,
-        count: a.i.length,
-        type: a.i.BYTES_PER_ELEMENT === 2 ? gl.UNSIGNED_SHORT : gl.UNSIGNED_INT,
-        mat
-      });
-    }
-    gl.bindVertexArray(null);
-    parts.sort((a, b) => (b.key == 'Visor' ? 0 : b.mat.alpha) - (a.key == 'Visor' ? 0 : a.mat.alpha));
-  }
-  function partWorld(p) {
-    return compose(p.layer.transform, world(p.n));
-  }
-  function camera(state=viewState) {
-    let {
-      yaw: y,
-      pitch: p
-    } = state;
-    let z = [cos(p) * sin(y), sin(p), cos(y) * cos(p)],
-      x = [cos(y), 0, -sin(y)];
-    let a = state.roll || 0,
-      r = cross(z, x);
-    return [add(mul(x, cos(a)), mul(r, sin(a))), sub(mul(r, cos(a)), mul(x, sin(a))), z];
-  }
-  function draw(W, H, state=viewState, transparent=false) {
-    let dpr = min(2.5, (devicePixelRatio || 1) * 1.7),
-      w = W || round(cv.clientWidth * dpr),
-      h = H || round(cv.clientHeight * dpr);
-    if (!w || !h) return;
-    if (cv.width != w || cv.height != h) {
-      cv.width = w;
-      cv.height = h;
-    }
-    let {
-      target,
-      span
-    } = state;
-    let cam = camera(state),
-      lt = orient(mv(cam, [-.65, .9, .7]), cam[1]),
-      lamp = X.map((_, i) => lt.map(c => c[i])).flat(),
-      sSpan = max(210, span * 1.66);
-    gl.viewport(0, 0, sres, sres);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, shBuf);
-    gl.useProgram(lamps);
-    gl.enable(gl.DEPTH_TEST);
-    gl.depthMask(true);
-    gl.disable(gl.BLEND);
-    gl.clear(gl.DEPTH_BUFFER_BIT);
-    let su = k => gl.getUniformLocation(lamps, k);
-    gl.uniform3fv(su('center'), target);
-    gl.uniformMatrix3fv(su('lamp'), false, lamp);
-    gl.uniform1f(su('span'), sSpan);
-    for (let p of parts) {
-      if (p.layer.ground || p.mat.alpha < 1 || typeof showPart == "function" && !showPart(p)) continue;
-      const t = partWorld(p);
-      gl.bindVertexArray(p.va);
-      gl.uniformMatrix3fv(su('m'), false, t.r.flat());
-      gl.uniform3fv(su('trans'), t.p);
-      gl.drawElements(gl.TRIANGLES, p.count, p.type, 0);
-    }
-    gl.viewport(0, 0, w, h);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, buf);
-    if (bw != w || bh != h) {
-      putTex(ct, false, w, h);
-      putTex(dt, true, w, h);
-      bw = w;
-      bh = h;
-    }
-    gl.enable(gl.DEPTH_TEST);
-    gl.depthMask(true);
-    gl.disable(gl.BLEND);
-    gl.clearColor(0,0,0,0);
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    gl.useProgram(prog);
-    let un = k => gl.getUniformLocation(prog, k);
-    gl.uniformMatrix3fv(un('cam'), false, cam[0].map((_, i) => cam.map(c => c[i])).flat());
-    gl.uniform3fv(un('center'), target);
-    gl.uniform2f(un('scale'), 2 * h / (w * span), 2 / span);
-    gl.uniformMatrix3fv(un('lamp'), false, lamp);
-    gl.uniform1f(un('span'), sSpan);
-    gl.activeTexture(gl.TEXTURE2);
-    gl.bindTexture(gl.TEXTURE_2D, shadow);
-    gl.uniform1i(un('shadow'), 2);
-    gl.uniform3fv(un('oblique'), projection(state));
-    let tr = false;
-    for (let p of parts) {
-      if (typeof showPart == "function" && !showPart(p)) continue;
-      let m = p.mat,
-        t = partWorld(p);
-      if (!tr && m.alpha < 1) {
-        gl.enable(gl.BLEND);
-        gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-        tr = true;
-      }
-      gl.bindVertexArray(p.va);
-      gl.uniformMatrix3fv(un('m'), false, t.r.flat());
-      gl.uniform3fv(un('trans'), t.p);
-      gl.uniform4fv(un('col'), [...colorRgb(m.c), m.alpha]);
-      gl.uniform1f(un('rough'), m.rough);
-      gl.uniform1f(un('metal'), m.metal);
-      const g=p.layer.ground;
-      if(g){
-        gl.uniform1f(un('gridStep'),g.grid?g.step:0);
-        gl.uniform3fv(un('minorLine'),colorRgb(g.minor));
-        gl.uniform3fv(un('majorLine'),colorRgb(g.major));
-      }
-      gl.uniform1i(un('glass'), g ? 4 : p.key == 'Visor' ? 1 : p.key == 'SoftCup' ? 2 : p.key == 'PM_Skin' ? 3 : 0);
-      gl.drawElements(gl.TRIANGLES, p.count, p.type, 0);
-    }
-    gl.disable(gl.BLEND);
-    gl.disable(gl.DEPTH_TEST);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.bindVertexArray(null);
-    gl.useProgram(screen);
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, ct);
-    gl.activeTexture(gl.TEXTURE1);
-    gl.bindTexture(gl.TEXTURE_2D, dt);
-    gl.uniform1i(gl.getUniformLocation(screen, 'scene'), 0);
-    gl.uniform1i(gl.getUniformLocation(screen, 'depth'), 1);
-    gl.uniform1f(gl.getUniformLocation(screen, 'span'), span);
-    gl.uniform2f(gl.getUniformLocation(screen, 'dim'), w, h);
-    gl.uniform1i(gl.getUniformLocation(screen, 'transparent'), transparent?1:0);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-    if(W && (gl.drawingBufferWidth!==W || gl.drawingBufferHeight!==H || gl.getError()!==gl.NO_ERROR))
-      throw Error('显卡无法完成本次出图，请减小分辨率后重试');
-  }
-  function setCamera(y, p, span, target) {
-    viewState = {
-      aspect:viewState.aspect || "auto", focal:viewState.focal || 0,
-      yaw: y,
-      pitch: p,
-      span,
-      target
-    };
-  }
-  return {
-    get viewState() {
-      return viewState;
-    },
-    camera,
-    cv,
-    draw,
-    get parts() {
-      return parts;
-    },
-    partWorld,
-    setCamera,
-    upload
-  };
-}
-
-// 24 mm vertical film gate. span remains the target-plane height in mm.
-function projection(state) {
-  const [x,y,z]=state.oblique || O;
-  return [x,y,state.focal ? 12/(state.focal*state.span) : z];
-}
-
-
-return { createRenderer, projection };
-})();
 // src/geometry/normals.js
-const _unit3 = (() => {
-const { hypot } = _unit1;
+const _unit1 = (() => {
+const { hypot } = _unit0;
 
 function normals(a) {
   let v = a.v,
@@ -1230,9 +890,9 @@ function normals(a) {
 return { normals };
 })();
 // src/io/mesh-reader.js
-const _unit4 = (() => {
-const { O, abs, at, clamp, compose, cross, dot, max, min, mix, mul, round, sub, xf } = _unit1;
-const { normals } = _unit3;
+const _unit2 = (() => {
+const { O, abs, at, clamp, compose, cross, dot, max, min, mix, mul, round, sub, xf } = _unit0;
+const { normals } = _unit1;
 
 function need(ok, msg = '模型格式不受支持，或网格数据不完整') {
   if (!ok) throw Error(msg);
@@ -1367,6 +1027,131 @@ function b64(bytes) {
 
 return { assetOf, b64, need };
 })();
+// src/project/objects.js
+const _unit3 = (() => {
+const { clamp, deg, mul, rot, xf } = _unit0;
+const { need } = _unit2;
+
+// The pivot is the bottom centre. World positions are in millimetres.
+const objectTypes={
+  case:{name:'设备箱',color:'#df8037',size:[590,365,394]},
+  bench:{name:'长凳',color:'#417e7d',size:[1320,455,425]},
+  block:{name:'台座',color:'#a0acb5',size:[900,240,650]}
+};
+const objectLimit=24;
+const objectRange=15000;
+function readObjects(values=[]){
+  need(Array.isArray(values) && values.length<=objectLimit,'场景最多支持 24 个物件');
+  const ids=new Set();
+  return values.map(o=>{
+    need(o && typeof o.id==='string' && /^o[1-9]\d{0,5}$/.test(o.id) && !ids.has(o.id),'无效或重复的物件编号');
+    ids.add(o.id);
+    need(typeof o.kind==='string' && Object.hasOwn(objectTypes,o.kind),'不支持的场景物件');
+    need(typeof o.visible==='boolean' && typeof o.color==='string' && /^#[a-f\d]{6}$/i.test(o.color),'物件外观无效');
+    need(typeof o.name==='string' && o.name.trim() && o.name.length<=60,'请填写物件名');
+    need(Number.isFinite(o.scale) && o.scale>=10 && o.scale<=400,'物件比例无效');
+    for(const [arr,limit] of [[o.position,objectRange],[o.rotation,180]])
+      need(Array.isArray(arr) && arr.length===3 && arr.every(x=>Number.isFinite(x) && Math.abs(x)<=limit),'物件位置或旋转无效');
+    return {id:o.id,kind:o.kind,name:o.name.trim(),visible:o.visible,color:o.color,scale:o.scale,
+      position:[...o.position],rotation:[...o.rotation]};
+  });
+}
+function addObject(doc,kind,copy=null){
+  const list=doc.world.objects,def=objectTypes[kind];
+  need(list.length<objectLimit && Object.hasOwn(objectTypes,kind),'请检查物件类型或数量');
+  let i=1;
+  while(list.some(o=>o.id==='o'+i))i++;
+  const actor=doc.actors.find(a=>a.id===doc.active);
+  const source=copy||{kind,name:def.name+' '+i,position:[actor.position[0],doc.world.ground.y,actor.position[2]],
+    rotation:[0,0,0],color:def.color,scale:100};
+  const o=readObjects([{...source,id:'o'+i,visible:true,name:copy?copy.name.slice(0,56)+' 副本':source.name}])[0];
+  const step=copy?(def.size[0]*o.scale/100+90):def.size[0]/2+400;
+  const [x,,z]=o.position;
+  const obstacles=[...doc.actors,...list.filter(v=>v.visible)];
+  for(let j=0;j<32;j++){
+    const next= Math.round(x+(j%2?-1:1)*(step+Math.floor(j/2)*580));
+    if(Math.abs(next)<=objectRange && !obstacles.some(p=>Math.hypot(next-p.position[0],z-p.position[2])<420)){
+      o.position[0]=next;break;
+    }
+  }
+  list.push(o);
+  return o;
+}
+function objectPose(o){
+  return xf([...o.position],rot(...o.rotation.map(a=>a*deg)).map(axis=>mul(axis,o.scale/100)));
+}
+function landObject(doc,o,model){
+  const r=objectPose(o).r;
+  let low=Infinity;
+  for(const n of model.nodes)for(const {v} of Object.values(n.data))
+    for(let i=0;i<v.length;i+=3)low=Math.min(low,r[0][1]*v[i]+r[1][1]*v[i+1]+r[2][1]*v[i+2]);
+  need(Number.isFinite(low),'没有可落地的网格');
+  o.position[1]=clamp(Math.round(doc.world.ground.y-low),-objectRange,objectRange);
+}
+
+return { objectTypes, objectLimit, objectRange, readObjects, addObject, objectPose, landObject };
+})();
+// src/project/seating.js
+const _unit4 = (() => {
+const { at, clamp, compose, deg, rot, world, xf } = _unit0;
+const { objectPose, objectTypes } = _unit3;
+const { need } = _unit2;
+
+// A one-time placement expressed as ordinary joint overrides. The actor and
+// bench remain editable independently. No constraint is added to the save.
+function seatActor(session,actor,bench,ground,place=0){
+  need(bench?.kind==='bench' && bench.visible && !bench.rotation[0] && !bench.rotation[2],
+    '请先显示长凳并将俯仰和侧倾归零');
+  const [w,h]=objectTypes.bench.size,d=420,scale=bench.scale/100;
+  need(scale>=.6 && scale<=1.5,'坐姿对齐适用于 60–150% 的长凳');
+  const target=at(objectPose(bench),[place*w*.25,h,d*.23]);
+  const state=structuredClone(actor.state);
+  const joints={Spine:[5,0,0],Neck:[-5,0,0]};
+  for(const sign of [-1,1]){
+    const s=sign>0?'L':'R';
+    joints['Arm_'+s]=[-5,-sign*11,sign*8];
+    joints['Elbow_'+s]=[-63,-sign*48,-sign*14];
+    joints['Hand_'+s]=[-8,-sign*27,-sign*4];
+    joints['Thigh_'+s]=[-90,0,0];
+    joints['Knee_'+s]=[90,0,0];
+  }
+  Object.assign(state,{guide:true,stance:'stand',joints,grip:false});
+  const {model,origin}=session.isolated(actor,state);
+  const {body,fit}=model.roots,hip=world(body.Pelvis);
+  const front=scale*d*.27;
+  function underside(delta){
+    let y=Infinity;
+    for(const n of [body.Pelvis,body.Thigh_L,body.Thigh_R]){
+      const t=n===body.Pelvis?hip:compose(hip,xf(n.t.p,rot((delta-90)*deg,0,0)));
+      for(const {v} of Object.values(n.data))for(let i=0;i<v.length;i+=3){
+        const z=t.p[2]+v[i]*t.r[0][2]+v[i+1]*t.r[1][2]+v[i+2]*t.r[2][2];
+        if(z<=front)y=Math.min(y,t.p[1]+v[i]*t.r[0][1]+v[i+1]*t.r[1][1]+v[i+2]*t.r[2][1]);
+      }
+    }
+    return y;
+  }
+  // A complementary knee angle keeps the shin vertical. Solve seat height
+  // using the real thigh and pelvis mesh, limiting extreme chair heights.
+  let delta=0;
+  for(let i=0;i<5;i++){
+    const gap=target[1]-ground.y-(underside(delta)-origin[1]);
+    delta=Math.asin(clamp(gap/fit.L,-.38,.38))/deg;
+  }
+  delta=Math.round(delta*10)/10;
+  for(const s of ['L','R']){
+    joints['Thigh_'+s][0]=delta-90;
+    joints['Knee_'+s][0]=90-delta;
+  }
+  const bottom=origin[1]-fit.L*Math.sin(delta*deg);
+  target[1]=Math.round(target[1]-(underside(delta)-bottom));
+  need(target.every(x=>Math.abs(x)<=6000),'座位超出人物可移动范围，请把长凳移近场景中心');
+  actor.state=state;
+  actor.position=target.map(Math.round);
+  actor.rotation=[0,bench.rotation[1],0];
+}
+
+return { seatActor };
+})();
 // src/io/zip.js
 const _unit5 = (() => {
 // ZIP container for UTF-8 files and binary PNGs, stored without compression.
@@ -1455,7 +1240,7 @@ return { storeZip };
 // src/io/export.js
 const _unit6 = (() => {
 const { storeZip } = _unit5;
-const { at, colorRgb, cross, inverse, matrix4, max, min, mul, mv, norm, round, world } = _unit1;
+const { at, colorRgb, cross, inverse, matrix4, max, min, mul, mv, norm, round, world } = _unit0;
 
 function createWriter(ctx) {
   const {
@@ -1689,8 +1474,9 @@ return { createWriter };
 })();
 // src/project/world.js
 const _unit7 = (() => {
-const { deg, xf, rot } = _unit1;
-const { need } = _unit4;
+const { readObjects } = _unit3;
+const { deg, xf, rot } = _unit0;
+const { need } = _unit2;
 const { createWriter } = _unit6;
 
 const groundLimits = {width:[100,30000],depth:[100,30000],x:[-15000,15000],z:[-15000,15000],y:[-6000,6000],yaw:[-180,180],rough:[0,1],metal:[0,1],step:[20,5000]};
@@ -1702,7 +1488,7 @@ function aspectRatio(key, fallback) {
 }
 
 function defaultWorld(){
-  return {ground:{visible:true,width:6000,depth:6000,x:0,y:0,z:0,yaw:0,color:'#d1dbde',rough:.84,metal:0,
+  return {objects:[],ground:{visible:true,width:6000,depth:6000,x:0,y:0,z:0,yaw:0,color:'#d1dbde',rough:.84,metal:0,
     grid:true,step:250,minor:'#a9babe',major:'#809ca2',includeGLB:false}};
 }
 
@@ -1710,6 +1496,7 @@ function readWorld(world){
   const defaults=defaultWorld();
   if (world===undefined) return defaults;
   need(world?.ground && typeof world.ground==='object','地面设置无效');
+  defaults.objects=readObjects(world.objects);
   const g=defaults.ground;
   for(const key of Object.keys(g)){
     if(!Object.hasOwn(world.ground,key)) continue;
@@ -1797,7 +1584,7 @@ return { groundLimits, formats, aspectRatio, defaultWorld, readWorld, groundLaye
 })();
 // src/project/limits.js
 const _unit8 = (() => {
-const { need } = _unit4;
+const { need } = _unit2;
 
 // Count a repeated mesh once for file size but once per instance for drawing cost.
 const MAX_ACTOR_PROPS = 20;
@@ -1813,9 +1600,1221 @@ function verifyProps(meshes) {
 
 return { MAX_ACTOR_PROPS, MAX_ASSET_BYTES, MAX_FILE_BYTES, verifyProps };
 })();
-// src/geometry/mesh.js
+// src/actors/neck.js
 const _unit9 = (() => {
-const { I, O, PI, X, Y, Z, abs, add, at, compose, cos, cross, deg, hypot, max, min, mm, mul, norm, orient, rot, sample, sin, sp, sub, tau, xf } = _unit1;
+// Coordinates in millimetres. Zero matches the neutral rig in V4.
+const NECK_RANGE = Object.freeze({ min: -26, max: 24, initial: -12 });
+
+function neckDelta(value) {
+  return Number.isFinite(value)
+    ? Math.max(NECK_RANGE.min, Math.min(NECK_RANGE.max, value))
+    : NECK_RANGE.initial;
+}
+
+/** The collar belongs to the spine. The skull keeps its own rigid pivot.
+ * Spread the edit through the intervening rings, never scaling the head. */
+function neckProfile(shape, u, headK) {
+  const delta = neckDelta(shape.neckDelta);
+  const collar = -181 * u;
+  const jaw = -81 * headK;
+  const ratio = (jaw - collar + delta) / (jaw - collar);
+  function skin(y) {
+    if (y <= collar) return y;
+    if (y >= jaw) return y + delta;
+    return collar + (y - collar) * ratio;
+  }
+  function hood(y) {
+    // The hood is in scaled skull space. Fix the fabric at the neckline.
+    const t = Math.min(1, Math.max(0, (-72 - y) / 125));
+    return y - (delta / headK) * t;
+  }
+  return {
+    delta, skin, hood,
+    pivot: -80 * headK + delta,
+    // Redistribute length along both leg segments to keep standing height.
+    legAdjustment: -delta,
+  };
+}
+
+return { NECK_RANGE, neckDelta, neckProfile };
+})();
+// src/actors/measurements.js
+const _unit10 = (() => {
+const { NECK_RANGE } = _unit9;
+const { PI, abs, clamp, cos, hypot, max, min, round, sin, sub, tau } = _unit0;
+
+const shapeDefaults = () => ({
+  neckDelta: NECK_RANGE.initial,
+  rib: 0,
+  seat: 0,
+  level: 0,
+  gap: 0,
+  round: 100
+});
+const chestBase = s => clamp(Math.round((autoFigure(s).bust - (s.sex === 'F' ? 11 : 6) + s.shape.rib) * 10) / 10, 51, 149);
+const hipBase = s => clamp(Math.round((autoFigure(s).hips - 7 + s.shape.seat) * 10) / 10, 57, 153);
+function bounds(s, key) {
+  const [, l, h] = measureList[key];
+  if (key === 'bust') return [max(l, chestBase(s) + 1), min(h, chestBase(s) + (s.sex === 'F' ? 41 : 37))];
+  if (key === 'hips') return [max(l, hipBase(s) + .5), min(h, hipBase(s) + 36)];
+  return [l, h];
+}
+function syncAnatomy(s) {
+  for (let [k, r, base, lo, hi] of [['bust', 'rib', chestBase, 1, s.sex === 'F' ? 41 : 37], ['hips', 'seat', hipBase, .5, 36]]) {
+    if (s.locks[k]) {
+      let diff = s[k] - base(s);
+      if (diff < lo || diff > hi) s.shape[r] = clamp(s.shape[r] + diff - clamp(diff, lo, hi), -32, 32);
+    }
+    s[k] = clamp(s[k], ...bounds(s, k));
+  }
+}
+const measurements = sex => sex == 'F' ? {
+  height: 168,
+  weight: 57,
+  bust: 88,
+  waistCm: 68,
+  hips: 94,
+  shoulders: 39
+} : {
+  height: 180,
+  weight: 76,
+  bust: 101,
+  waistCm: 82,
+  hips: 99,
+  shoulders: 45
+};
+const measureList = {
+  height: ['身高', 145, 205, 'cm'],
+  weight: ['体重', 38, 145, 'kg'],
+  shoulders: ['肩宽', 30, 60, 'cm'],
+  bust: ['胸围', 62, 153, 'cm'],
+  waistCm: ['腰围', 46, 155, 'cm'],
+  hips: ['臀围', 68, 158, 'cm']
+};
+const linkedKeys = ['shoulders', 'bust', 'waistCm', 'hips'];
+const autoFigure = s => {
+  let base = measurements(s.sex),
+    len = s.height / base.height,
+    m = clamp(s.weight / (base.weight * len ** 2), .52, 2.85),
+    t = {};
+  for (let [key, power, scale] of [['shoulders', .126, .75], ['bust', .365, .72], ['waistCm', .519, .71], ['hips', .322, .71]]) {
+    let [, a, b] = measureList[key];
+    t[key] = clamp(round(base[key] * len ** scale * m ** power), a, b);
+  }
+  return t;
+};
+function linkFigure(s) {
+  let auto = autoFigure(s);
+  for (let key of linkedKeys) if (!s.locks[key]) s[key] = auto[key];
+  syncAnatomy(s);
+}
+function editFigure(s, key, val) {
+  s[key] = clamp(val, ...bounds(s, key));
+  if (linkedKeys.includes(key)) s.locks[key] = true;else linkFigure(s);
+  syncAnatomy(s);
+}
+function circumference(pts) {
+  return pts.reduce((a, v, i) => a + hypot(...sub(v, pts[(i + 1) % pts.length])), 0);
+}
+function fitSection(cm, aspect, y, cz, shape) {
+  const xy = (w, a) => shape([w * sin(a), y, cz + aspect * w * cos(a)], cos(a));
+  let w = cm * 10 / (PI * (1 + aspect)),
+    points;
+  for (let n = 0; n < 7; n++) {
+    points = Array.from({
+      length: 128
+    }, (_, i) => xy(w, tau * i / 128));
+    let r = cm * 10 / circumference(points);
+    if (abs(r - 1) < .000001) break;
+    w *= r;
+  }
+  return {
+    x: w,
+    z: aspect * w,
+    points
+  };
+}
+const fineShape = {
+  rib: ['胸廓调整 cm', -32, 32],
+  level: ['胸线高度 mm', -19, 19],
+  gap: ['前胸间距 mm', -19, 22],
+  round: ['饱满度 %', 76, 140],
+  seat: ['骨盆调整 cm', -28, 28]
+};
+
+
+
+return { measurements, shapeDefaults, autoFigure, chestBase, hipBase, fitSection, circumference, measureList, linkedKeys, fineShape, linkFigure, syncAnatomy, bounds, editFigure };
+})();
+// src/core/defaults.js
+const _unit11 = (() => {
+const { measurements, shapeDefaults } = _unit10;
+
+const defaultsKit = () => ({
+  upper: 'active',
+  lower: 'active',
+  head: 'none',
+  mask: 'none',
+  air: 'none',
+  pack: 'none',
+  hands: 'none',
+  feet: 'boots',
+  color: '#137b84',
+  pants: '#263345',
+  trim: '#64e4df',
+  equip: '#e8b1b6',
+  rubber: '#252c39',
+  tank: '#ced6dc',
+  stash: true
+});
+const hairBase = sex => ({
+  style: sex === 'F' ? 'wave' : 'sweep',
+  color: '#392a29',
+  volume: 54,
+  length: 100,
+  fringe: 0,
+  part: 0,
+  templeL: 0,
+  templeR: 0,
+  tie: 0,
+  swing: 0,
+  lift: 0,
+  curl: 10,
+  tuck: true,
+  strap: 0
+});
+const bodyDefaults = () => ({
+  sex: 'F',
+  ...measurements('F'),
+  kit: defaultsKit(),
+  shape: shapeDefaults(),
+  locks: {},
+  lower: initialChin(),
+  hair: hairBase('F'),
+  skin: '#e3b097',
+  suit: '#25737d',
+  stance: 'stand',
+  joints: {},
+  grip: false,
+  tape: false,
+  extras: []
+});
+const defaults = () => ({
+  ...bodyDefaults(),
+  color: '#ffb125',
+  mode: 'scba',
+  side: 1,
+  glass: 21,
+  tank: 'silver',
+  fitX: 100,
+  fitY: 100,
+  fitZ: 100,
+  packSize: 100,
+  shoulder: 0,
+  waist: 0,
+  hoseDrop: 0,
+  offsets: {},
+  angles: {},
+  guide: false,
+  showStrap: true,
+  showHose: true
+});
+const cuts = {
+  wave: '偏分微卷',
+  pony: '高马尾',
+  bob: '齐颌波波头',
+  long: '中分长发',
+  bun: '盘发',
+  sweep: '侧分短发',
+  crop: '短碎发',
+  none: '无发'
+};
+function fittedHair(s) {
+  return !!(s.guide && s.hair?.style !== 'none' && s.hair?.tuck && (s.kit.mask !== 'none' || !['none', 'pack'].includes(s.mode)));
+}
+function strapSpace(s) {
+  if (s.kit.head === 'hood') return (s.kit.upper === 'haz' ? 15 : 11) + s.hair.strap;
+  return s.guide && s.hair?.style !== 'none' ? s.hair.strap + (fittedHair(s) ? 6.2 : 10.3) * s.hair.volume / 54 : 0;
+}
+const hairLimits = {
+  volume: [16, 115],
+  length: [50, 158],
+  fringe: [-30, 23],
+  part: [-26, 26],
+  templeL: [-25, 45],
+  templeR: [-25, 45],
+  tie: [-50, 32],
+  swing: [-65, 65],
+  lift: [-45, 52],
+  curl: [-30, 52],
+  strap: [-6, 30]
+};
+// Corrections in millimetres, degrees and percent. These live in mask space.
+const chinLimits = {
+  gridWidth: ['格栅宽 %', 89, 111],
+  gridUp: ['格栅升降', -3, 3],
+  ventSize: ['阀罩大小 %', 92, 107],
+  ventUp: ['阀体升降', -5, 4],
+  ventOut: ['阀体前伸', -4, 5],
+  ventPitch: ['阀体俯角 °', -10, 10]
+};
+const initialChin = () => ({
+  gridWidth: 100,
+  gridUp: 0,
+  ventSize: 100,
+  ventUp: 0,
+  ventOut: 0,
+  ventPitch: 0
+});
+
+
+
+return { defaultsKit, defaults, fittedHair, strapSpace, initialChin, chinLimits, hairBase, cuts, hairLimits };
+})();
+// src/equipment/records.js
+const _unit12 = (() => {
+// Generated by node scripts/gear-index.mjs. Change the JSON files in assets/equipment.
+const gear0 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"air.filter\",\"name\":\"侧置滤毒罐\",\"slot\":\"air\",\"order\":1,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Socket\",\"model\":{\"kind\":\"parametric\",\"base\":\"filter\"},\"compatibleMasks\":[\"pro\"],\"parameters\":[\"side\",\"kit.equip\"],\"defaults\":{\"side\":1,\"kit.equip\":\"#eca5b6\"},\"thumbnail\":\"iso\"}");
+const gear1 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"air.full\",\"name\":\"全面罩供气阀\",\"slot\":\"air\",\"order\":5,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Chin\",\"model\":{\"kind\":\"parametric\",\"base\":\"full\"},\"compatibleMasks\":[\"ocean\"],\"parameters\":[\"side\",\"kit.equip\"],\"defaults\":{\"side\":1,\"kit.equip\":\"#eca5b6\"},\"thumbnail\":\"iso\"}");
+const gear2 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"air.ldv\",\"name\":\"SCBA 调节器\",\"slot\":\"air\",\"order\":2,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Socket\",\"model\":{\"kind\":\"parametric\",\"base\":\"ldv\"},\"compatibleMasks\":[\"pro\"],\"parameters\":[\"side\",\"kit.equip\"],\"defaults\":{\"side\":1,\"kit.equip\":\"#eca5b6\"},\"thumbnail\":\"iso\"}");
+const gear3 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"air.none\",\"name\":\"无配件\",\"slot\":\"air\",\"order\":0,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Chin\",\"model\":{\"kind\":\"empty\",\"base\":\"none\"},\"compatibleMasks\":[],\"parameters\":[],\"defaults\":{},\"thumbnail\":\"iso\"}");
+const gear4 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"air.sas\",\"name\":\"SAS 二级头\",\"slot\":\"air\",\"order\":4,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Chin\",\"model\":{\"kind\":\"parametric\",\"base\":\"sas\",\"stock\":\"sas\",\"file\":\"SAS.glb\"},\"compatibleMasks\":[\"none\",\"sakura\",\"twin\"],\"parameters\":[\"side\",\"kit.equip\"],\"defaults\":{\"side\":1,\"kit.equip\":\"#eca5b6\"},\"thumbnail\":\"iso\"}");
+const gear5 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"air.snorkel\",\"name\":\"浮潜呼吸管\",\"slot\":\"air\",\"order\":3,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Head\",\"model\":{\"kind\":\"parametric\",\"base\":\"snorkel\"},\"compatibleMasks\":[\"none\",\"sakura\",\"twin\"],\"parameters\":[\"side\",\"kit.equip\"],\"defaults\":{\"side\":1,\"kit.equip\":\"#eca5b6\"},\"thumbnail\":\"iso\"}");
+const gear6 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"extra.Brow\",\"name\":\"头灯\",\"slot\":\"extra\",\"order\":0,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Brow\",\"model\":{\"kind\":\"factory\",\"base\":\"Brow\"},\"compatibleMasks\":[],\"parameters\":[\"offset\",\"rotation\",\"scale\",\"stretch\",\"center\"],\"defaults\":{\"offset\":[0,0,0],\"rotation\":[0,0,0],\"scale\":100,\"stretch\":[100,100,100],\"center\":false},\"thumbnail\":\"iso\"}");
+const gear7 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"extra.Wrist_L\",\"name\":\"腕表\",\"slot\":\"extra\",\"order\":1,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Wrist_L\",\"model\":{\"kind\":\"factory\",\"base\":\"Wrist_L\"},\"compatibleMasks\":[],\"parameters\":[\"offset\",\"rotation\",\"scale\",\"stretch\",\"center\"],\"defaults\":{\"offset\":[0,0,0],\"rotation\":[0,0,0],\"scale\":100,\"stretch\":[100,100,100],\"center\":false},\"thumbnail\":\"iso\"}");
+const gear8 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"extra.fieldCase\",\"name\":\"手提设备箱\",\"slot\":\"extra\",\"order\":3,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Hand_R\",\"model\":{\"kind\":\"factory\",\"base\":\"fieldCase\"},\"compatibleMasks\":[],\"parameters\":[\"offset\",\"rotation\",\"scale\",\"stretch\",\"center\"],\"defaults\":{\"offset\":[-20,-15,-15],\"rotation\":[0,0,0],\"scale\":100,\"stretch\":[100,100,100],\"center\":false},\"thumbnail\":\"iso\"}");
+const gear9 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"extra.radio\",\"name\":\"对讲机\",\"slot\":\"extra\",\"order\":2,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Chest\",\"model\":{\"kind\":\"factory\",\"base\":\"radio\"},\"compatibleMasks\":[],\"parameters\":[\"offset\",\"rotation\",\"scale\",\"stretch\",\"center\"],\"defaults\":{\"offset\":[-66,31,-1],\"rotation\":[0,0,0],\"scale\":100,\"stretch\":[100,100,100],\"center\":false},\"thumbnail\":\"iso\"}");
+const gear10 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"feet.boots\",\"name\":\"训练鞋\",\"slot\":\"feet\",\"order\":0,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Ankle_L\",\"model\":{\"kind\":\"parametric\",\"base\":\"boots\"},\"compatibleMasks\":[],\"parameters\":[\"kit.rubber\",\"kit.trim\"],\"defaults\":{\"kit.rubber\":\"#252c39\",\"kit.trim\":\"#80dccc\"},\"thumbnail\":\"iso\"}");
+const gear11 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"feet.fins\",\"name\":\"开放式脚蹼\",\"slot\":\"feet\",\"order\":2,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Ankle_L\",\"model\":{\"kind\":\"parametric\",\"base\":\"fins\"},\"compatibleMasks\":[],\"parameters\":[\"kit.rubber\",\"kit.trim\"],\"defaults\":{\"kit.rubber\":\"#252c39\",\"kit.trim\":\"#80dccc\"},\"thumbnail\":\"iso\"}");
+const gear12 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"feet.high\",\"name\":\"高筒胶靴\",\"slot\":\"feet\",\"order\":1,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Ankle_L\",\"model\":{\"kind\":\"parametric\",\"base\":\"high\"},\"compatibleMasks\":[],\"parameters\":[\"kit.rubber\",\"kit.trim\"],\"defaults\":{\"kit.rubber\":\"#252c39\",\"kit.trim\":\"#80dccc\"},\"thumbnail\":\"iso\"}");
+const gear13 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"hands.neoprene\",\"name\":\"短潜水手套\",\"slot\":\"hands\",\"order\":1,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Wrist_L\",\"model\":{\"kind\":\"parametric\",\"base\":\"neoprene\"},\"compatibleMasks\":[],\"parameters\":[\"kit.rubber\"],\"defaults\":{\"kit.rubber\":\"#252c39\"},\"thumbnail\":\"iso\"}");
+const gear14 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"hands.none\",\"name\":\"无手套\",\"slot\":\"hands\",\"order\":0,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Wrist_L\",\"model\":{\"kind\":\"empty\",\"base\":\"none\"},\"compatibleMasks\":[],\"parameters\":[],\"defaults\":{},\"thumbnail\":\"iso\"}");
+const gear15 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"hands.rubber\",\"name\":\"长橡胶手套\",\"slot\":\"hands\",\"order\":2,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Wrist_L\",\"model\":{\"kind\":\"parametric\",\"base\":\"rubber\"},\"compatibleMasks\":[],\"parameters\":[\"kit.rubber\"],\"defaults\":{\"kit.rubber\":\"#252c39\"},\"thumbnail\":\"iso\"}");
+const gear16 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"head.hood\",\"name\":\"连体头套\",\"slot\":\"head\",\"order\":1,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Head\",\"model\":{\"kind\":\"parametric\",\"base\":\"hood\"},\"compatibleMasks\":[],\"parameters\":[\"kit.rubber\"],\"defaults\":{\"kit.rubber\":\"#252c39\"},\"thumbnail\":\"iso\"}");
+const gear17 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"head.none\",\"name\":\"露出头发\",\"slot\":\"head\",\"order\":0,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Head\",\"model\":{\"kind\":\"empty\",\"base\":\"none\"},\"compatibleMasks\":[],\"parameters\":[],\"defaults\":{},\"thumbnail\":\"iso\"}");
+const gear18 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"lower.active\",\"name\":\"运动裤\",\"slot\":\"lower\",\"order\":0,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Pelvis\",\"model\":{\"kind\":\"parametric\",\"base\":\"active\",\"padding\":0,\"roughness\":0.47},\"compatibleMasks\":[],\"parameters\":[\"kit.pants\",\"kit.trim\"],\"defaults\":{\"kit.pants\":\"#24384d\",\"kit.trim\":\"#80dccc\"},\"thumbnail\":\"iso\"}");
+const gear19 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"lower.cargo\",\"name\":\"工装裤\",\"slot\":\"lower\",\"order\":1,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Pelvis\",\"model\":{\"kind\":\"parametric\",\"base\":\"cargo\",\"padding\":0,\"roughness\":0.47},\"compatibleMasks\":[],\"parameters\":[\"kit.pants\",\"kit.trim\"],\"defaults\":{\"kit.pants\":\"#24384d\",\"kit.trim\":\"#80dccc\"},\"thumbnail\":\"iso\"}");
+const gear20 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"lower.dry\",\"name\":\"干式潜水裤\",\"slot\":\"lower\",\"order\":3,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Pelvis\",\"model\":{\"kind\":\"parametric\",\"base\":\"dry\",\"padding\":8,\"roughness\":0.45},\"compatibleMasks\":[],\"parameters\":[\"kit.pants\",\"kit.trim\"],\"defaults\":{\"kit.pants\":\"#24384d\",\"kit.trim\":\"#80dccc\"},\"thumbnail\":\"iso\"}");
+const gear21 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"lower.haz\",\"name\":\"防化裤\",\"slot\":\"lower\",\"order\":4,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Pelvis\",\"model\":{\"kind\":\"parametric\",\"base\":\"haz\",\"padding\":15,\"roughness\":0.36},\"compatibleMasks\":[],\"parameters\":[\"kit.pants\",\"kit.trim\"],\"defaults\":{\"kit.pants\":\"#24384d\",\"kit.trim\":\"#80dccc\"},\"thumbnail\":\"iso\"}");
+const gear22 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"lower.latex\",\"name\":\"胶裤\",\"slot\":\"lower\",\"order\":5,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Pelvis\",\"model\":{\"kind\":\"parametric\",\"base\":\"latex\",\"padding\":0,\"roughness\":0.165},\"compatibleMasks\":[],\"parameters\":[\"kit.pants\",\"kit.trim\"],\"defaults\":{\"kit.pants\":\"#24384d\",\"kit.trim\":\"#80dccc\"},\"thumbnail\":\"iso\"}");
+const gear23 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"lower.wet\",\"name\":\"湿式潜水裤\",\"slot\":\"lower\",\"order\":2,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Pelvis\",\"model\":{\"kind\":\"parametric\",\"base\":\"wet\",\"padding\":2.8,\"roughness\":0.48},\"compatibleMasks\":[],\"parameters\":[\"kit.pants\",\"kit.trim\"],\"defaults\":{\"kit.pants\":\"#24384d\",\"kit.trim\":\"#80dccc\"},\"thumbnail\":\"iso\"}");
+const gear24 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"mask.dual\",\"name\":\"双罐半面罩\",\"slot\":\"mask\",\"order\":2,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Eyes\",\"model\":{\"kind\":\"parametric\",\"base\":\"dual\"},\"compatibleMasks\":[],\"parameters\":[\"kit.equip\",\"fitX\",\"fitY\",\"fitZ\",\"showStrap\",\"glass\"],\"defaults\":{\"kit.equip\":\"#eca5b6\",\"fitX\":100,\"fitY\":100,\"fitZ\":100,\"showStrap\":true,\"glass\":21},\"thumbnail\":\"iso\"}");
+const gear25 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"mask.none\",\"name\":\"不戴面罩\",\"slot\":\"mask\",\"order\":0,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Eyes\",\"model\":{\"kind\":\"empty\",\"base\":\"none\"},\"compatibleMasks\":[],\"parameters\":[],\"defaults\":{},\"thumbnail\":\"iso\"}");
+const gear26 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"mask.ocean\",\"name\":\"潜水全面罩\",\"slot\":\"mask\",\"order\":5,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Eyes\",\"model\":{\"kind\":\"parametric\",\"base\":\"ocean\"},\"compatibleMasks\":[],\"parameters\":[\"kit.equip\",\"fitX\",\"fitY\",\"fitZ\",\"showStrap\",\"glass\"],\"defaults\":{\"kit.equip\":\"#eca5b6\",\"fitX\":100,\"fitY\":100,\"fitZ\":100,\"showStrap\":true,\"glass\":21},\"thumbnail\":\"iso\"}");
+const gear27 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"mask.pro\",\"name\":\"Scott Promask\",\"slot\":\"mask\",\"order\":1,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Eyes\",\"model\":{\"kind\":\"parametric\",\"base\":\"pro\"},\"compatibleMasks\":[],\"parameters\":[\"kit.equip\",\"fitX\",\"fitY\",\"fitZ\",\"showStrap\",\"glass\",\"color\",\"side\"],\"defaults\":{\"kit.equip\":\"#eca5b6\",\"fitX\":100,\"fitY\":100,\"fitZ\":100,\"showStrap\":true,\"glass\":21,\"color\":\"#ffb125\",\"side\":1},\"thumbnail\":\"iso\"}");
+const gear28 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"mask.sakura\",\"name\":\"Sakura 面镜\",\"slot\":\"mask\",\"order\":3,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Eyes\",\"model\":{\"kind\":\"parametric\",\"base\":\"sakura\",\"stock\":\"sakura\",\"file\":\"Sakura.glb\"},\"compatibleMasks\":[],\"parameters\":[\"kit.equip\",\"fitX\",\"fitY\",\"fitZ\",\"showStrap\",\"glass\"],\"defaults\":{\"kit.equip\":\"#eca5b6\",\"fitX\":100,\"fitY\":100,\"fitZ\":100,\"showStrap\":true,\"glass\":21},\"thumbnail\":\"iso\"}");
+const gear29 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"mask.twin\",\"name\":\"双窗面镜\",\"slot\":\"mask\",\"order\":4,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Eyes\",\"model\":{\"kind\":\"parametric\",\"base\":\"twin\"},\"compatibleMasks\":[],\"parameters\":[\"kit.equip\",\"fitX\",\"fitY\",\"fitZ\",\"showStrap\",\"glass\"],\"defaults\":{\"kit.equip\":\"#eca5b6\",\"fitX\":100,\"fitY\":100,\"fitZ\":100,\"showStrap\":true,\"glass\":21},\"thumbnail\":\"iso\"}");
+const gear30 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"pack.bcd\",\"name\":\"BCD 与气瓶\",\"slot\":\"pack\",\"order\":2,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Back\",\"model\":{\"kind\":\"parametric\",\"base\":\"bcd\",\"stock\":\"sas\",\"file\":\"SAS.glb\"},\"compatibleMasks\":[],\"parameters\":[\"packSize\",\"shoulder\",\"waist\",\"hoseDrop\",\"showHose\",\"kit.tank\"],\"defaults\":{\"packSize\":100,\"shoulder\":0,\"waist\":0,\"hoseDrop\":0,\"showHose\":true,\"kit.tank\":\"#ced6dc\"},\"thumbnail\":\"iso\"}");
+const gear31 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"pack.none\",\"name\":\"无背负\",\"slot\":\"pack\",\"order\":0,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Back\",\"model\":{\"kind\":\"empty\",\"base\":\"none\"},\"compatibleMasks\":[],\"parameters\":[],\"defaults\":{},\"thumbnail\":\"iso\"}");
+const gear32 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"pack.scba\",\"name\":\"SCBA 背架\",\"slot\":\"pack\",\"order\":1,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Back\",\"model\":{\"kind\":\"parametric\",\"base\":\"scba\"},\"compatibleMasks\":[],\"parameters\":[\"packSize\",\"shoulder\",\"waist\",\"hoseDrop\",\"showHose\",\"kit.tank\",\"tank\"],\"defaults\":{\"packSize\":100,\"shoulder\":0,\"waist\":0,\"hoseDrop\":0,\"showHose\":true,\"kit.tank\":\"#ced6dc\",\"tank\":\"silver\"},\"thumbnail\":\"iso\"}");
+const gear33 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"upper.active\",\"name\":\"运动上衣\",\"slot\":\"upper\",\"order\":0,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Chest\",\"model\":{\"kind\":\"parametric\",\"base\":\"active\",\"padding\":0,\"roughness\":0.47},\"compatibleMasks\":[],\"parameters\":[\"suit\",\"kit.trim\"],\"defaults\":{\"suit\":\"#285469\",\"kit.trim\":\"#80dccc\"},\"thumbnail\":\"iso\"}");
+const gear34 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"upper.dry\",\"name\":\"干式潜水服\",\"slot\":\"upper\",\"order\":4,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Chest\",\"model\":{\"kind\":\"parametric\",\"base\":\"dry\",\"padding\":8,\"roughness\":0.45},\"compatibleMasks\":[],\"parameters\":[\"suit\",\"kit.trim\"],\"defaults\":{\"suit\":\"#285469\",\"kit.trim\":\"#80dccc\"},\"thumbnail\":\"iso\"}");
+const gear35 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"upper.haz\",\"name\":\"防化服\",\"slot\":\"upper\",\"order\":5,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Chest\",\"model\":{\"kind\":\"parametric\",\"base\":\"haz\",\"padding\":15,\"roughness\":0.36},\"compatibleMasks\":[],\"parameters\":[\"suit\",\"kit.trim\"],\"defaults\":{\"suit\":\"#285469\",\"kit.trim\":\"#80dccc\"},\"thumbnail\":\"iso\"}");
+const gear36 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"upper.jacket\",\"name\":\"工装夹克\",\"slot\":\"upper\",\"order\":2,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Chest\",\"model\":{\"kind\":\"parametric\",\"base\":\"jacket\",\"padding\":11,\"roughness\":0.68},\"compatibleMasks\":[],\"parameters\":[\"suit\",\"kit.trim\"],\"defaults\":{\"suit\":\"#285469\",\"kit.trim\":\"#80dccc\"},\"thumbnail\":\"iso\"}");
+const gear37 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"upper.latex\",\"name\":\"高光胶衣\",\"slot\":\"upper\",\"order\":6,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Chest\",\"model\":{\"kind\":\"parametric\",\"base\":\"latex\",\"padding\":0,\"roughness\":0.165},\"compatibleMasks\":[],\"parameters\":[\"suit\",\"kit.trim\"],\"defaults\":{\"suit\":\"#285469\",\"kit.trim\":\"#80dccc\"},\"thumbnail\":\"iso\"}");
+const gear38 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"upper.tee\",\"name\":\"短袖 T 恤\",\"slot\":\"upper\",\"order\":1,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Chest\",\"model\":{\"kind\":\"parametric\",\"base\":\"tee\",\"padding\":3,\"roughness\":0.73},\"compatibleMasks\":[],\"parameters\":[\"suit\",\"kit.trim\"],\"defaults\":{\"suit\":\"#285469\",\"kit.trim\":\"#80dccc\"},\"thumbnail\":\"iso\"}");
+const gear39 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"upper.wet\",\"name\":\"湿式潜水服\",\"slot\":\"upper\",\"order\":3,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Chest\",\"model\":{\"kind\":\"parametric\",\"base\":\"wet\",\"padding\":2.8,\"roughness\":0.48},\"compatibleMasks\":[],\"parameters\":[\"suit\",\"kit.trim\"],\"defaults\":{\"suit\":\"#285469\",\"kit.trim\":\"#80dccc\"},\"thumbnail\":\"iso\"}");
+const gearRecords = [gear0, gear1, gear2, gear3, gear4, gear5, gear6, gear7, gear8, gear9, gear10, gear11, gear12, gear13, gear14, gear15, gear16, gear17, gear18, gear19, gear20, gear21, gear22, gear23, gear24, gear25, gear26, gear27, gear28, gear29, gear30, gear31, gear32, gear33, gear34, gear35, gear36, gear37, gear38, gear39];
+
+return { gearRecords };
+})();
+// src/equipment/sockets.js
+const _unit13 = (() => {
+const anchors = {
+    Head: '头部中心',
+    Top: '头顶',
+    Brow: '额头',
+    Eyes: '眼前',
+    Chin: '下颌',
+    Socket: '面罩侧口',
+    Back: '背部',
+    Chest: '胸前',
+    Belt: '腰前',
+    Pelvis: '骨盆',
+    Shoulder_L: '左肩',
+    Shoulder_R: '右肩',
+    Wrist_L: '左腕',
+    Wrist_R: '右腕',
+    Hand_L: '左手掌',
+    Hand_R: '右手掌',
+    Thigh_L: '左大腿外侧',
+    Thigh_R: '右大腿外侧',
+    Knee_L: '左膝',
+    Knee_R: '右膝',
+    Ankle_L: '左踝',
+    Ankle_R: '右踝'
+  };
+
+return { anchors };
+})();
+// src/equipment/standard.js
+const _unit14 = (() => {
+const { need, assetOf } = _unit2;
+const { anchors } = _unit13;
+
+const slots={upper:'上装',lower:'下装',head:'头套',mask:'面部',air:'呼吸',pack:'背负',hands:'手套',feet:'鞋靴',extra:'挂件'};
+const validKey=v=>typeof v==='string' && /^[A-Za-z][A-Za-z0-9_-]{0,47}$/.test(v) && !Object.hasOwn(Object.prototype,v);
+const range=(v,a,b)=>Number.isFinite(v)&&v>=a&&v<=b;
+const triple=(v,a,b)=>Array.isArray(v)&&v.length===3&&v.every(x=>range(x,a,b));
+const color=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
+const allowed={
+  upper:['suit','kit.trim'],lower:['kit.pants','kit.trim'],head:['kit.rubber'],hands:['kit.rubber'],feet:['kit.rubber','kit.trim'],
+  mask:['kit.equip','fitX','fitY','fitZ','showStrap','glass','color','side'],air:['side','kit.equip'],
+  pack:['packSize','shoulder','waist','hoseDrop','showHose','kit.tank','tank'],
+  extra:['offset','rotation','scale','stretch','center']
+};
+const tests={
+  offset:v=>triple(v,-1200,1200),rotation:v=>triple(v,-180,180),scale:v=>range(v,.001,100000),stretch:v=>triple(v,10,400),
+  center:v=>typeof v==='boolean',side:v=>v===1||v===-1,tank:v=>['silver','sage'].includes(v),
+  showStrap:v=>typeof v==='boolean',showHose:v=>typeof v==='boolean',
+  glass:v=>range(v,4,75),shoulder:v=>range(v,-35,55),waist:v=>range(v,-36,60),hoseDrop:v=>range(v,-90,195)
+};
+for(const k of ['packSize','fitX','fitY','fitZ']) tests[k]=v=>range(v,65,140);
+
+function validateItem(obj){
+  need(obj?.format==='fitgear' && obj.schema===1,'需要 fitgear v1 装备文件');
+  const {id,name,slot,model,parameters,defaults,compatibleMasks:masks}=obj;
+  need(typeof slot==='string' && Object.hasOwn(slots,slot) && typeof id==='string' && id.startsWith(slot+'.') && validKey(id.slice(slot.length+1)),'装备 ID 与槽位不匹配');
+  for(const label of [name,obj.source,obj.license])need(typeof label==='string'&&label.trim() && label.length<=96,'请填写名称、来源及授权信息');
+  need(typeof obj.version==='string' && /^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(obj.version),'装备版本须为 x.y.z');
+  need(Number.isInteger(obj.order) && range(obj.order,0,9999) && obj.thumbnail==='iso','请检查顺序或缩略图模式');
+  need(typeof obj.anchor==='string' && Object.hasOwn(anchors,obj.anchor),'未知挂点');
+  need(Array.isArray(masks) && masks.every(validKey) && masks.length<=64,'面罩兼容表错误');
+  need(Array.isArray(parameters) && parameters.length<=16 && new Set(parameters).size===parameters.length &&
+    defaults && typeof defaults==='object' && !Array.isArray(defaults)&&Object.keys(defaults).length===parameters.length,'参数与默认值不一致');
+  for(const k of parameters)need(allowed[slot].includes(k)&&Object.hasOwn(defaults,k)&&(tests[k]||color)(defaults[k]),'参数范围或类型错误 · '+String(k).slice(0,32));
+  need(model && typeof model==='object','缺少模型定义');
+  if(slot==='extra'){
+    if(obj.dimensionsMm!==undefined)need(triple(obj.dimensionsMm,0,20000) && Math.max(...obj.dimensionsMm)>0,'装备标注尺寸无效');
+    need(allowed.extra.every(k=>parameters.includes(k)) && !masks.length,'挂件缺少变换参数');
+    need(model.kind==='glb'||(model.kind==='factory' && validKey(model.base)),'挂件需要内嵌 GLB 或已登记的工厂');
+    if(model.kind==='glb')need(typeof model.data==='string' && model.data.length>16 && model.data.length<=32000000 && model.data.length%4===0 && /^[A-Za-z0-9+/]+={0,2}$/.test(model.data),'GLB 数据缺失、过大或 Base64 不合法');
+  }else{
+    need(validKey(model.base) && (id===slot+'.none'?model.kind==='empty' && model.base==='none':model.kind==='parametric' && model.base!=='none'),'无效的参数化装备基础款');
+    need((slot==='air' && model.kind!=='empty')===!!masks.length,'呼吸件必须声明兼容面罩');
+    if(slot==='upper'||slot==='lower')need(range(model.padding,0,50)&&range(model.roughness,.05,.95),'请检查衣物厚度与粗糙度');
+    if('file' in model || 'stock' in model)need(validKey(model.stock)&&typeof model.file==='string'&&/^[A-Za-z0-9_-]+\.glb$/.test(model.file),'原始模型仅可引用项目内 GLB');
+  }
+  return obj;
+}
+
+function decodeGearMesh(record){
+  validateItem(record);
+  need(record.model.kind==='glb','需要独立 GLB 挂件包');
+  const bytes=Uint8Array.from(atob(record.model.data),c=>c.charCodeAt(0));
+  const v=new DataView(bytes.buffer);
+  need(bytes.length>=28 && v.getUint32(0,true)===0x46546c67 && v.getUint32(4,true)===2 && v.getUint32(8,true)===bytes.length &&
+    v.getUint32(16,true)===0x4e4f534a,'GLB 头或文件长度错误');
+  const size=v.getUint32(12,true);
+  need(size%4===0 && size+28<=bytes.length && v.getUint32(20+size,true)===bytes.length-28-size,'GLB 分块错误');
+  const j=JSON.parse(new TextDecoder().decode(bytes.subarray(20,20+size)));
+  need(j.asset?.version==='2.0' && j.buffers?.length===1 && !('uri' in j.buffers[0]) &&
+    !j.skins?.length && !j.animations?.length && !j.images?.length && !j.textures?.length && !j.extensionsRequired?.length,
+    '请导出无贴图、无骨骼、无动画、无外链的静态 GLB 2.0');
+  const len=j.buffers[0].byteLength;
+  need(Number.isInteger(len)&&len>0&&len<=bytes.length-size-28,'GLB 缓冲区越界');
+  for(const b of j.bufferViews||[]){
+    need(b.buffer===0 && Number.isInteger(b.byteOffset??0) && (b.byteOffset??0)>=0 && Number.isInteger(b.byteLength) && b.byteLength>0 &&
+      b.byteLength+(b.byteOffset??0)<=len && !b.extensions?.EXT_meshopt_compression,'无效的网格缓冲区');
+  }
+  for(const mesh of j.meshes||[])for(const p of mesh.primitives){
+    need(!p.targets && !p.extensions?.KHR_draco_mesh_compression && (p.mode??4)===4,'仅支持静态三角形');
+    for(const index of [p.attributes.POSITION,p.indices].filter(i=>i!=null)){
+      const a=j.accessors?.[index], b=j.bufferViews?.[a?.bufferView];
+      const stride=index===p.attributes.POSITION ? (a?.componentType===5126?12:0) : ({5121:1,5123:2,5125:4}[a?.componentType]||0);
+      need(stride && b && Number.isInteger(a.count) && a.count>0 && Number.isInteger(a.byteOffset??0) && (a.byteOffset??0)>=0 &&
+        Number.isInteger(b.byteStride??stride) && (b.byteStride??stride)>=stride &&
+        (a.byteOffset??0)+(a.count-1)*(b.byteStride??stride)+stride<=b.byteLength,'顶点或索引数据无效');
+    }
+  }
+  for(const m of j.materials||[]){
+    const p=m.pbrMetallicRoughness||{}, c=p.baseColorFactor || [1,1,1,1];
+    need(Array.isArray(c)&&c.length===4&&c.every(x=>range(x,0,1))&&range(p.roughnessFactor??1,0,1)&&range(p.metallicFactor??1,0,1),'材质参数无效');
+  }
+  const mesh=assetOf(bytes.buffer,record.name+'.glb');
+  if(record.dimensionsMm)need(record.dimensionsMm.every((v,i)=>Math.abs(mesh.dims[i]-v)<=Math.max(2,v*.1)),
+    'GLB 与标注尺寸不符，请检查单位和模型朝向');
+  return mesh;
+}
+
+return { slots, validateItem, decodeGearMesh };
+})();
+// src/equipment/registry.js
+const _unit15 = (() => {
+const { gearRecords } = _unit12;
+const { slots, validateItem } = _unit14;
+const { need } = _unit2;
+
+function registerItems(records){
+  const itemsById=Object.create(null), wardrobe={}, routes=Object.create(null);
+  for(const [slot,title] of Object.entries(slots)) if(slot!=='extra')wardrobe[slot]=[title,{}];
+  const items=[...records].map(validateItem).sort((a,b)=>a.order-b.order);
+  for(const rec of items){
+    const {id,slot,name,compatibleMasks}=rec;
+    need(!itemsById[id],'重复的装备编号 · '+id);
+    itemsById[id]=rec;
+    const key=id.split('.')[1];
+    if(slot!=='extra')wardrobe[slot][1][key]=name;
+    if(slot==='air'&&key!=='none')routes[key]=compatibleMasks;
+  }
+  for(const {slot,model,id,compatibleMasks} of items){
+    if(slot!=='extra'){
+      const original=itemsById[slot+'.'+model.base];
+      need(original && original.model.base===model.base,'找不到基础款 · '+id);
+      for(const mask of compatibleMasks)need(itemsById['mask.'+mask],'兼容面罩不存在 · '+mask);
+    }
+  }
+  return {itemsById,items,wardrobe,routes};
+}
+const {itemsById,items,wardrobe,routes}=registerItems(gearRecords);
+
+function modelKey(slot,key){
+  return itemsById[slot+'.'+key]?.model.base || key;
+}
+function rigSettings(s){
+  const kit={...s.kit};
+  let changed=false;
+  for(const slot of Object.keys(wardrobe)){
+    const key=modelKey(slot,kit[slot]);
+    if(key!==kit[slot]){changed=true;kit[slot]=key}
+  }
+  return changed?{...s,kit,variants:s.kit}:s;
+}
+function applyDefaults(s,rec){
+  for(const [key,value] of Object.entries(rec.defaults)){
+    if(key.startsWith('kit.'))s.kit[key.slice(4)]=value;
+    else s[key]=value;
+  }
+}
+
+return { itemsById, items, wardrobe, routes, registerItems, modelKey, rigSettings, applyDefaults };
+})();
+// src/equipment/catalog.js
+const _unit16 = (() => {
+const { defaults, defaultsKit } = _unit11;
+
+const { wardrobe, routes, modelKey, rigSettings, itemsById, applyDefaults } = _unit15;
+const looks = {
+  daily: ['日常', 'tee', 'cargo', 'none', 'none', 'none', 'none', 'none', 'boots', '#407683', '#303e52', '#ffbf6a', '#e8b1b6'],
+  fit: ['运动', 'active', 'active', 'none', 'none', 'none', 'none', 'none', 'boots', '#285469', '#24384d', '#80dccc', '#efb8bc'],
+  snorkel: ['浮潜', 'wet', 'wet', 'none', 'sakura', 'snorkel', 'none', 'none', 'fins', '#293243', '#293243', '#e7a3a9', '#ee9aa8'],
+  dive: ['水肺', 'wet', 'wet', 'none', 'sakura', 'sas', 'bcd', 'neoprene', 'fins', '#212e42', '#212e42', '#54c9d4', '#eca5b6'],
+  ocean: ['全面潜水', 'dry', 'dry', 'hood', 'ocean', 'full', 'bcd', 'neoprene', 'fins', '#b34a32', '#252935', '#eeb357', '#e8a836'],
+  rescue: ['空气呼吸器', 'jacket', 'cargo', 'none', 'pro', 'ldv', 'scba', 'neoprene', 'high', '#3b5156', '#373f48', '#ffb12e', '#f5b137'],
+  chemical: ['防化', 'haz', 'haz', 'hood', 'pro', 'filter', 'none', 'rubber', 'high', '#f0ac20', '#f0ac20', '#272d35', '#efb64e'],
+  gloss: ['胶衣', 'latex', 'latex', 'none', 'none', 'none', 'none', 'rubber', 'high', '#4e293b', '#4e293b', '#d59d81', '#dc6e94']
+};
+function syncMode(s) {
+  let c = rigSettings(s).kit;
+  s.mode = c.mask === 'pro' ? c.air === 'ldv' ? s.mode === 'loose' ? 'loose' : 'scba' : c.air === 'filter' ? 'filter' : 'bare' : c.pack === 'scba' ? 'pack' : 'none';
+}
+function legacyKit(s, mode) {
+  let c = s.kit;
+  c.mask = ['none', 'pack'].includes(mode) ? 'none' : 'pro';
+  c.pack = ['pack', 'scba', 'loose'].includes(mode) ? 'scba' : 'none';
+  c.air = mode === 'filter' ? 'filter' : ['scba', 'loose', 'pack'].includes(mode) ? 'ldv' : 'none';
+  s.mode = mode;
+}
+function wearLook(s, key) {
+  let [name, upper, lower, head, mask, air, pack, hands, feet, top, pants, trim, equip] = looks[key];
+  s.kit = {
+    ...defaultsKit(),
+    upper,
+    lower,
+    head,
+    mask,
+    air,
+    pack,
+    hands,
+    feet,
+    pants,
+    trim,
+    equip
+  };
+  s.suit = top;
+  s.color = key === 'chemical' ? '#23252b' : '#ffb125';
+  s.guide = true;
+  s.grip = false;
+  s.mode = 'none';
+  s.showHose = true;
+  s.showStrap = true;
+  for (let k of ['fitX', 'fitY', 'fitZ', 'packSize']) s[k] = 100;
+  for (let k of ['waist', 'shoulder', 'hoseDrop']) s[k] = 0;
+  for (let k of ['offsets', 'angles']) for (let id in s[k]) if (!/^(Extra|Hair)/.test(id)) delete s[k][id];
+  syncMode(s);
+  return s;
+}
+function matches(air,mask) {
+  return routes[air]?.some(id=>id===mask||id===modelKey('mask',mask));
+}
+function wearPiece(s, k, v) {
+  let c = s.kit,
+    other = '',
+    drop = ids => {
+      for (let id of ids) {
+        delete s.offsets[id];
+        delete s.angles[id];
+      }
+    };
+  if (!Object.hasOwn(wardrobe, k) || !Object.hasOwn(wardrobe[k][1], v)) return '';
+  c[k] = v;
+  if (k === 'mask') {
+    drop(['HEAD_PM']);
+    s.fitX = s.fitY = s.fitZ = 100;
+    if (c.air !== 'none' && !matches(c.air,v)) {
+      c.air = 'none';
+      other = '已移除不匹配的面部配件';
+    }
+  }
+  if (k === 'air' && v !== 'none' && !matches(v,c.mask)) {
+    c.mask = routes[v][0];
+    other = c.mask === 'none' ? '已为呼吸配件留出口部空间' : '已配套换上' + wardrobe.mask[1][c.mask];
+    drop(['HEAD_PM']);
+    s.fitX = s.fitY = s.fitZ = 100;
+  }
+  if (k === 'pack') {
+    drop(['BACK_SCBA']);
+    s.packSize = 100;
+  }
+  if (['air', 'mask'].includes(k)) {
+    s.mode = 'none';
+    s.grip = false;
+    drop(['LDV', 'FILTER', 'Primary']);
+  }
+  const rec=itemsById[k+'.'+v];
+  if(rec && rec.model.base!==v)applyDefaults(s,rec);
+  syncMode(s);
+  return other;
+}
+function equipmentPresent(s) {
+  return s.kit.mask !== 'none' || s.kit.air !== 'none' || s.kit.pack !== 'none';
+}
+function startStudio() {
+  return wearLook(defaults(), 'fit');
+}
+
+
+
+return { wardrobe, syncMode, legacyKit, equipmentPresent, startStudio, looks, wearLook, wearPiece };
+})();
+// src/project/document.js
+const _unit17 = (() => {
+const { defaultWorld, readWorld, readShots, readComposition, cameraOf, triplet } = _unit7;
+const { MAX_ASSET_BYTES } = _unit8;
+const { startStudio, wearLook } = _unit16;
+const { measurements } = _unit10;
+const { hairBase } = _unit11;
+const { need } = _unit2;
+
+const ACTOR_LIMIT = 4;
+const FORMAT = 'fit5';
+const safeName = (v, fallback) => String(v || fallback).trim().slice(0, 60) || fallback;
+
+function newActor(id, sex = 'F') {
+  const state = startStudio();
+  Object.assign(state, measurements(sex), { sex, hair: hairBase(sex) });
+  if (sex === 'M') wearLook(state, 'daily');
+  return { id, name: '角色 ' + id.slice(1), position: [0, 0, 0], rotation: [0, 0, 0], state };
+}
+
+function newProject() {
+  return { title: '未命名场景', actors: [newActor('p1')], active: 'p1', world:defaultWorld(), shots:[] };
+}
+
+function activeActor(doc) {
+  const actor = doc.actors.find(a => a.id === doc.active);
+  need(actor, '项目没有选中的角色');
+  return actor;
+}
+
+function addActor(doc, kind) {
+  need(doc.actors.length < ACTOR_LIMIT, '当前版本每个项目最多四人');
+  const prior = activeActor(doc);
+  let index = 1;
+  while (doc.actors.some(a => a.id === 'p' + index)) index++;
+  const actor = newActor('p' + index, kind === 'M' ? 'M' : 'F');
+  if (kind === 'copy') {
+    actor.state = structuredClone(prior.state);
+    actor.name = prior.name.slice(0, 49) + ' 副本 ' + index;
+    actor.rotation = [...prior.rotation];
+  }
+  const offsets = [780, -780, 1560, -1560, 2340, -2340];
+  const x = offsets.map(x => x + prior.position[0]).find(x =>
+    Math.abs(x) <= 6000 && doc.actors.every(a => Math.abs(a.position[0] - x) >= 640));
+  actor.position = [x ?? 0, doc.world.ground.y, prior.position[2]];
+  doc.actors.push(actor);
+  doc.active = actor.id;
+  return actor;
+}
+
+function removeActive(doc) {
+  need(doc.actors.length > 1, '至少保留一个角色');
+  doc.actors = doc.actors.filter(a => a.id !== doc.active);
+  doc.active = doc.actors.at(-1).id;
+}
+
+function arrangeLine(doc) {
+  doc.actors.forEach((a, i) => {
+    a.position = [(i - (doc.actors.length - 1) / 2) * 780, doc.world.ground.y, 0];
+    a.rotation = [0, 0, 0];
+  });
+}
+
+// Migrate at the document boundary. Actor payloads reuse the validated fit4 decoder.
+function decodeDocument(d, codec) {
+  need(d && typeof d === 'object', '请载入项目 JSON');
+  let doc, group = false, camera = null;
+  const scope = ['gear','body','both'].includes(d.scope) ? d.scope : 'both';
+  if (d.format === FORMAT) {
+    need(d.version === 1 && d.units === 'mm', '此项目需要兼容的新版本');
+    need(Array.isArray(d.actors) && d.actors.length && d.actors.length <= ACTOR_LIMIT, '角色数量无效');
+    const ids = new Set();
+    const actors = d.actors.map(entry => {
+      const { id, state } = entry;
+      need(/^p[1-9][0-9]{0,6}$/.test(id) && typeof id === 'string' && !ids.has(id), '角色编号无效');
+      ids.add(id);
+      need(Number.isFinite(state?.shape?.neckDelta), '颈部参数缺失');
+      return {
+        id, name: safeName(entry.name, id),
+        position: triplet(entry.position, 6000), rotation: triplet(entry.rotation, 180),
+        state: codec.restoreProject({ format:'fit4', state, assets: d.assets })
+      };
+    });
+    group = d.group === true;
+    doc = { title: safeName(d.title, '新项目'), actors, active:d.active, ...readComposition(d,group,scope) };
+    activeActor(doc);
+    camera = cameraOf(d.camera);
+  } else {
+    doc = newProject();
+    doc.title = '旧版项目';
+    doc.actors[0].state = codec.restoreProject(d);
+  }
+  const focus=group?'scene':['head','pack','all','full'].includes(d.focus)?d.focus:'full';
+  return { doc, scope, group, focus, camera, legacy: d.format !== FORMAT };
+}
+
+function encodeDocument(doc, options, store, encode) {
+  const assets = Object.create(null);
+  let size = 0;
+  for (const actor of doc.actors) {
+    for (const item of actor.state.extras) {
+      if (Object.hasOwn(assets, item.asset)) continue;
+      const entry = store.bank.get(item.asset);
+      need(entry, '找不到附件网格');
+      size += entry.bytes.length;
+      need(size <= MAX_ASSET_BYTES, '此项目的独立配件已超过 96 MB，请先减少配件');
+      assets[item.asset] = { name: entry.label, data: encode(entry.bytes) };
+    }
+  }
+  return { format: FORMAT, version: 1, units: 'mm', ...structuredClone(doc), world:readWorld(doc.world), shots:readShots(doc.shots), assets,
+    focus:options.group?'scene':options.focus||'full',camera: cameraOf(options.camera), group: !!options.group, scope: options.scope || 'both' };
+}
+
+return { ACTOR_LIMIT, FORMAT, newActor, newProject, activeActor, addActor, removeActive, arrangeLine, decodeDocument, encodeDocument };
+})();
+// src/editor/dom.js
+const _unit18 = (() => {
+
+
+const $ = id => document.getElementById(id);
+const all = q => [...document.querySelectorAll(q)],
+  on = (id, fn) => $(id).onclick = fn;
+function saveBlob(data, name, type) {
+  let link = document.createElement('a'),
+    url = URL.createObjectURL(new Blob([data], {
+      type
+    }));
+  link.href = url;
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 15000);
+}
+function fillList(id, items, val) {
+  let el = $(id);
+  el.replaceChildren();
+  for (let [k, l] of Object.entries(items)) el.append(new Option(l, k));
+  el.value = val;
+}
+function uiButton(name, op, box, style = 'tiny') {
+  let b = document.createElement('button');
+  b.className = style;
+  b.textContent = name;
+  b.onclick = op;
+  box.append(b);
+  return b;
+}
+
+
+
+return { $, on, all, fillList, uiButton, saveBlob };
+})();
+// src/editor/objects.js
+const _unit19 = (() => {
+const { seatActor } = _unit4;
+const { activeActor } = _unit17;
+const { $, all, fillList, on } = _unit18;
+const { addObject, landObject, objectLimit, objectPose, objectRange, objectTypes } = _unit3;
+const { at } = _unit0;
+
+function createObjectPanel(app){
+  let selected='',coordinates=[];
+  const entries=()=>app.doc.world.objects;
+  const current=()=>entries().find(o=>o.id===selected);
+  const layer=()=>app.stageLayers.find(l=>l.object?.id===selected);
+  function dimensions(o){
+    const mm=objectTypes[o.kind].size.map(d=>Math.round(d*o.scale/100));
+    $('objectSize').textContent='约 '+mm.join(' × ')+' mm';
+  }
+  function updatePose(){
+    const o=current(),live=layer();
+    if(live)live.transform=objectPose(o);
+    for(const [i,row] of coordinates.entries())row.a.value=row.b.value=o.position[i];
+    dimensions(o);
+    app.cast.plot();
+    app.camera.repaint();
+  }
+  function select(id){
+    selected=id;
+    sync();app.cast.plot();
+  }
+  function sync(){
+    const list=entries();
+    if(!current())selected=list.at(-1)?.id||'';
+    const o=current();
+    $('objectCount').textContent=list.length+' / '+objectLimit;
+    $('objectEditor').hidden=!o;
+    for(const el of all('[data-create]'))el.disabled=list.length>=objectLimit;
+    if(!o)return;
+    fillList('objectChoice',Object.fromEntries(list.map((p,i)=>[p.id,'◆ '+(i+1)+' · '+p.name+(p.visible?'':' （隐藏）')])),o.id);
+    $('objectName').value=o.name;
+    $('objectColor').value=o.color;
+    $('objectVisible').checked=o.visible;
+    $('benchSeats').hidden=o.kind!=='bench'||!o.visible;
+    $('objectZoom').disabled=$('objectLand').disabled=!o.visible;
+    $('objectCopy').disabled=list.length>=objectLimit;
+    dimensions(o);
+    $('objectRows').replaceChildren();
+    const slider=(name,limit,key,i)=>app.tools.slider('objectRows',name,-limit,limit,o[key][i],v=>{
+      o[key][i]=v;updatePose();
+    });
+    coordinates=['左右 X','高低 Y','前后 Z'].map((name,i)=>slider(name,objectRange,'position',i));
+    ['俯仰 X','转向 Y','侧倾 Z'].forEach((name,i)=>slider(name,180,'rotation',i));
+    app.tools.slider('objectRows','比例 %',10,400,o.scale,v=>{o.scale=v;updatePose()});
+  }
+  function change(fn){
+    app.history.record();fn();
+    app.camera.rebuild();
+  }
+  function spawn(kind,copy){
+    if(entries().length>=objectLimit)return;
+    change(()=>{selected=addObject(app.doc,kind,copy).id});
+    app.camera.frame('scene',app.angle||'iso');
+  }
+  for(const btn of all('[data-create]'))btn.onclick=()=>spawn(btn.dataset.create);
+  $('objectChoice').onchange=e=>select(e.target.value);
+  $('objectVisible').onchange=e=>change(()=>current().visible=e.target.checked);
+  $('objectName').onchange=e=>change(()=>current().name=e.target.value.trim().slice(0,60)||current().name);
+  $('objectColor').onchange=e=>change(()=>current().color=e.target.value);
+  on('objectLand',()=>change(()=>landObject(app.doc,current(),layer().model)));
+  on('objectCopy',()=>spawn(current().kind,current()));
+  on('objectDelete',()=>change(()=>app.doc.world.objects=entries().filter(o=>o.id!==selected)));
+  for(const b of all('[data-seat]'))b.onclick=()=>{
+    try{
+      const actor=activeActor(app.doc),candidate={...actor};
+      seatActor(app.session,candidate,current(),app.doc.world.ground,Number(b.dataset.seat));
+      change(()=>Object.assign(actor,candidate));
+      app.tools.note(actor.name+' 已坐下，可打开关节点微调');
+    }catch(err){app.tools.note(err.message)}
+  };
+  on('objectZoom',()=>{
+    const o=current(),r=app.renderer,[w,h,d]=objectTypes[o.kind].size;
+    const size=Math.hypot(w,h,d)*o.scale*.013*Math.max(1,r.cv.clientHeight/Math.max(1,r.cv.clientWidth));
+    r.setCamera(.55,.32,size,at(objectPose(o),[0,h/2,0]));
+    app.angle='';app.camera.repaint();
+  });
+  return {sync,select,current,updatePose};
+}
+
+return { createObjectPanel };
+})();
+// src/render/webgl.js
+const _unit20 = (() => {
+const { $ } = _unit18;
+const { O, X, add, colorRgb, compose, cos, cross, max, min, mul, mv, orient, round, sin, sub, world } = _unit0;
+
+function createRenderer(showPart, cv=$('cv')) {
+  const gl = cv.getContext('webgl2', {
+      antialias: true,
+      preserveDrawingBuffer: true,
+      alpha: true, premultipliedAlpha: true
+    });
+  if (!gl) {
+    $('notice').textContent = '请在 Chrome 或 Edge 中打开下载的 HTML，并启用 WebGL 2 和硬件加速。';
+    throw Error('WebGL 2 unavailable');
+  }
+  const shader = (type, src) => {
+    let sh = gl.createShader(type);
+    gl.shaderSource(sh, '#version 300 es\nprecision highp float;\n' + src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(sh));
+    return sh;
+  };
+  function program(v, f) {
+    let p = gl.createProgram();
+    gl.attachShader(p, shader(gl.VERTEX_SHADER, v));
+    gl.attachShader(p, shader(gl.FRAGMENT_SHADER, f));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p));
+    return p;
+  }
+  const lamps = program(`
+layout(location=0) in vec3 pos;uniform mat3 m,lamp;uniform vec3 trans,center;uniform float span;
+void main(){
+ vec3 p=lamp*(m*pos+trans-center);
+ gl_Position=vec4(p.xy*2./span,-p.z/20000.,1.);
+}`, `void main(){}`);
+  let shadow = gl.createTexture(),
+    shBuf = gl.createFramebuffer(),
+    sres = 1536;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, shBuf);
+  putTex(shadow, true, sres, sres);
+  gl.drawBuffers([gl.NONE]);
+  gl.readBuffer(gl.NONE);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  const prog = program(`
+layout(location=0) in vec3 pos;layout(location=1) in vec3 n;
+uniform mat3 m,cam;
+uniform vec3 center,trans;
+uniform vec2 scale; uniform vec3 oblique;
+out vec3 nor,world,view; out vec2 surface;
+void main(){
+ vec3 p=m*pos+trans;vec3 v=cam*(p-center);world=p;view=v;surface=pos.xz;
+ float w=1.-v.z*oblique.z;gl_Position=vec4(v.xy*scale+oblique.xy*w,-v.z/20000.,w);
+ nor=cam*transpose(inverse(m))*n;
+}`, `
+in vec3 nor,world,view; in vec2 surface;
+uniform float gridStep;
+uniform vec3 majorLine, minorLine;
+float lineMask(vec2 uv,float size){
+ vec2 px=max(fwidth(uv),vec2(.000001));
+ vec2 d=abs(fract(uv+.5)-.5)/px;
+ vec2 a=(1.-smoothstep(vec2(.0),vec2(size),d))*(1.-smoothstep(vec2(.10),vec2(.48),px));
+ return max(a.x,a.y);
+}
+uniform mat3 lamp;
+uniform vec3 center;
+uniform float span;
+uniform highp sampler2D shadow;
+uniform vec4 col;uniform float rough,metal;uniform int glass;
+out vec4 frag;
+float lit(float d){
+ vec3 q=lamp*(world-center);vec2 v=q.xy/span+.5;
+ if(any(greaterThan(abs(v-.5),vec2(.496))))return 1.;
+ float phase=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00583))))*6.283;
+ vec2 s=vec2(cos(phase),sin(phase));float acc=0.,dz=.5-q.z/40000.;
+ for(int i=0;i<14;i++){
+   s=mat2(-.737,.675,-.675,-.737)*s;
+   float rad=(float(i)+.36)/14.;
+   float dd=(dz-texture(shadow,v+s*.0039*rad).x)*40000./span;
+   float b=.00074+.00124*(1.-d)+.0048*rad*(1.-d);
+   acc+=smoothstep(b,b+.00161,dd);
+ }
+ return 1.-acc/14.;
+}
+float shine(vec3 n,vec3 l,float r){float x=clamp(dot(n,normalize(normalize(l)+vec3(0,0,1))),0.,1.);return pow(x,3.5/(.004+r*r));}
+float rect(vec2 p,vec2 s,float b){vec2 a=smoothstep(s,s+vec2(b),abs(p));return (1.-a.x)*(1.-a.y);}
+void main(){
+ vec3 n=normalize(nor);if(n.z<0.)n=-n;
+ vec3 key=normalize(vec3(-.65,.9,.7)),rim=normalize(vec3(.71,.5,-.25)),fill=normalize(vec3(.64,.09,.65));
+ float a=max(0.,dot(n,key)),b=max(0.,dot(n,fill)),c=max(0.,dot(n,rim));
+ vec3 env=reflect(vec3(0.,0.,-1.),n);
+ float f=pow(1.-n.z,3.);
+ float r=rough;float l=glass==1?1.:lit(a);float oc=.58+.42*l;
+ a*=.18+.82*l;b*=.68+.32*l;
+ vec3 kd=pow(col.rgb,vec3(2.2));
+ vec3 dc=kd*(vec3(.30,.298,.315)*oc+.096*n.y+a*vec3(1.08,.984,.922)+b*vec3(.26,.281,.34)+c*.53);
+ float h=l*shine(n,key,r)+.38*shine(n,fill,r*.8)+.85*shine(n,rim,.38);
+ float strip=rect(env.xy-vec2(-.54,.36),vec2(.109,.42),r*.42)+.7*rect(env.xy-vec2(.54,.38),vec2(.055,.55),r*.35);
+ float top=smoothstep(.52,.98,env.y);
+ vec3 sp=mix(vec3(.068,.071,.075),kd,metal);
+ vec3 light=dc*(1.-metal*.54)+sp*oc*((1.19-r)*(.53*strip+.61*top+1.56*h)+metal*(.08+.5*top))+(f*.074+pow(c,5.)*.088)*vec3(.82,.9,1.);
+ float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00583))))-.5;
+ light*=1.+grain*r*.105;
+ if(glass==4){
+  if(!gl_FrontFacing) discard;
+  vec3 base=col.rgb;
+  if(gridStep>0.){
+   vec2 coord=surface/gridStep;
+   base=mix(base,minorLine,lineMask(coord,1.35));
+   base=mix(base,majorLine,lineMask(coord/5.,1.95));
+  }
+  light=pow(base,vec3(2.2))*(.91+.09*a)*(.62+.38*l)
+    +vec3(.038*(1.-rough)+.13*metal*(.25+strip))*oc;
+ }
+ float opacity=col.a;
+ if(glass==1){
+  float hl=.50*rect(env.xy-vec2(-.61,.27),vec2(.05,.51),.052)+.24*rect(env.xy-vec2(-.45,.35),vec2(.019,.46),.033)+.22*rect(env.xy-vec2(.42,.46),vec2(.25,.062),.064)+.32*rect(env.xy-vec2(.81,.35),vec2(.04,.48),.035);
+  hl*=mix(.22,1.,smoothstep(-.32,.2,env.z));hl+=.13*rect(env.xy-vec2(-.04,.64),vec2(.38,.11),.124);
+  light=mix(vec3(.38,.43,.49),vec3(1.),clamp(hl*2.+f,0.,1.));
+  opacity=clamp(col.a*(.59+hl*2.87+f*1.72+.16*env.y),.014,.95);
+ }
+ if(glass==3){light=mix(light,kd*vec3(1.0,.891,.88),.29);light+=.04*kd*vec3(.85,.24,.14);}
+ if(glass==2)opacity+=.15*f;
+ frag=vec4(pow(max(light,vec3(0.)),vec3(.4545)),opacity);
+}`);
+  const screen = program(`
+out vec2 uv;
+void main(){vec2 v=vec2((gl_VertexID<<1)&2,gl_VertexID&2);uv=v;gl_Position=vec4(v*2.-1.,0.,1.);}
+`, `
+in vec2 uv;out vec4 frag;
+uniform highp sampler2D scene,depth;
+uniform vec2 dim;uniform float span; uniform bool transparent;
+float z(vec2 p){return texture(depth,p).r;}
+void main(){
+ float d=z(uv);float asp=dim.x/dim.y;
+ vec2 v=(uv-vec2(.49,.54))*vec2(asp*.77,1.);
+ vec3 bg=mix(vec3(.977,.982,.987),vec3(.793,.834,.874),min(1.,dot(v,v)*1.52+.11*(1.-uv.y)));
+ if(d>.99999){frag=transparent?vec4(0.):vec4(bg,1.);return;}
+ vec4 rgba=texture(scene,uv);
+ vec3 c=rgba.rgb;
+ float oc=0.;float angle=fract(sin(dot(floor(gl_FragCoord.xy),vec2(18.237,33.234)))*12975.3)*6.2832;
+ vec2 p=vec2(cos(angle),sin(angle));float range=clamp(span*.045,8.,32.);
+ for(int i=0;i<18;i++){
+  p=mat2(-.737,.675,-.675,-.737)*p;
+  float dist=(float(i)+.8)/18.;
+  float dd=(d-z(uv+p*dist*range*dim.y/(dim*span)))*40000.;
+  oc+=smoothstep(.16,.94,dd/(dist*range))*(1.-smoothstep(.16,1.2,dd/range));
+ }
+ c*=1.-oc*.043;
+ frag=transparent?vec4(c,rgba.a):vec4(c+bg*(1.-rgba.a),1.);
+}`);
+  let buf = gl.createFramebuffer(),
+    ct = gl.createTexture(),
+    dt = gl.createTexture(),
+    bw = 0,
+    bh = 0,
+    parts = [],
+    triCount = 0,
+    viewState = {
+      yaw: 0,
+      pitch: 0,
+      span: 340,
+      target: O
+    };
+  function putTex(tex, depth, w, h) {
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, depth ? gl.DEPTH_COMPONENT24 : gl.RGBA8, w, h, 0, depth ? gl.DEPTH_COMPONENT : gl.RGBA, depth ? gl.UNSIGNED_INT : gl.UNSIGNED_BYTE, null);
+    for (let k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST);
+    for (let k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, depth ? gl.DEPTH_ATTACHMENT : gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+  }
+  function upload(layers, include=null) {
+    // Reuse immutable mesh buffers across joint edits and rigid moves. Live
+    // matrices and materials are refreshed even on a cache hit. Each WebGL
+    // context owns only the buffers from its most recent upload.
+    const prior=new Map();
+    for(const p of parts){
+      if(!prior.has(p.mesh))prior.set(p.mesh,[]);
+      prior.get(p.mesh).push(p);
+    }
+    parts = [];
+    triCount = 0;
+    for (const layer of layers) for (let n of layer.model.nodes) for (let [key, a] of Object.entries(n.data)) {
+      if (include && !include({layer,n,key})) continue;
+      const mat=layer.model.mats[key], reused=prior.get(a)?.pop();
+      if(reused){
+        parts.push({...reused,n,key,mat,layer});
+        triCount+=a.i.length/3;
+        continue;
+      }
+      let va = gl.createVertexArray(),
+        b = [];
+      gl.bindVertexArray(va);
+      [a.v, a.n, a.i].forEach((data, i) => {
+        let k = i == 2 ? gl.ELEMENT_ARRAY_BUFFER : gl.ARRAY_BUFFER;
+        let bf = gl.createBuffer();
+        b.push(bf);
+        gl.bindBuffer(k, bf);
+        gl.bufferData(k, data, gl.STATIC_DRAW);
+        if (i !== 2) {
+          gl.enableVertexAttribArray(i);
+          gl.vertexAttribPointer(i, 3, gl.FLOAT, false, 0, 0);
+        }
+      });
+      triCount += a.i.length / 3;
+      parts.push({
+        mesh:a,
+        layer,
+        va,
+        b,
+        n,
+        key,
+        count: a.i.length,
+        type: a.i.BYTES_PER_ELEMENT === 2 ? gl.UNSIGNED_SHORT : gl.UNSIGNED_INT,
+        mat
+      });
+    }
+    gl.bindVertexArray(null);
+    for(const group of prior.values())for(const p of group){
+      gl.deleteVertexArray(p.va);
+      p.b.forEach(x=>gl.deleteBuffer(x));
+    }
+    parts.sort((a, b) => (b.key == 'Visor' ? 0 : b.mat.alpha) - (a.key == 'Visor' ? 0 : a.mat.alpha));
+  }
+  function partWorld(p) {
+    return compose(p.layer.transform, world(p.n));
+  }
+  function camera(state=viewState) {
+    let {
+      yaw: y,
+      pitch: p
+    } = state;
+    let z = [cos(p) * sin(y), sin(p), cos(y) * cos(p)],
+      x = [cos(y), 0, -sin(y)];
+    let a = state.roll || 0,
+      r = cross(z, x);
+    return [add(mul(x, cos(a)), mul(r, sin(a))), sub(mul(r, cos(a)), mul(x, sin(a))), z];
+  }
+  function draw(W, H, state=viewState, transparent=false) {
+    let dpr = min(2.5, (devicePixelRatio || 1) * 1.7),
+      w = W || round(cv.clientWidth * dpr),
+      h = H || round(cv.clientHeight * dpr);
+    if (!w || !h) return;
+    if (cv.width != w || cv.height != h) {
+      cv.width = w;
+      cv.height = h;
+    }
+    let {
+      target,
+      span
+    } = state;
+    let cam = camera(state),
+      lt = orient(mv(cam, [-.65, .9, .7]), cam[1]),
+      lamp = X.map((_, i) => lt.map(c => c[i])).flat(),
+      sSpan = max(210, span * 1.66);
+    gl.viewport(0, 0, sres, sres);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, shBuf);
+    gl.useProgram(lamps);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    let su = k => gl.getUniformLocation(lamps, k);
+    gl.uniform3fv(su('center'), target);
+    gl.uniformMatrix3fv(su('lamp'), false, lamp);
+    gl.uniform1f(su('span'), sSpan);
+    for (let p of parts) {
+      if (p.layer.ground || p.mat.alpha < 1 || typeof showPart == "function" && !showPart(p)) continue;
+      const t = partWorld(p);
+      gl.bindVertexArray(p.va);
+      gl.uniformMatrix3fv(su('m'), false, t.r.flat());
+      gl.uniform3fv(su('trans'), t.p);
+      gl.drawElements(gl.TRIANGLES, p.count, p.type, 0);
+    }
+    gl.viewport(0, 0, w, h);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, buf);
+    if (bw != w || bh != h) {
+      putTex(ct, false, w, h);
+      putTex(dt, true, w, h);
+      bw = w;
+      bh = h;
+    }
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+    gl.clearColor(0,0,0,0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.useProgram(prog);
+    let un = k => gl.getUniformLocation(prog, k);
+    gl.uniformMatrix3fv(un('cam'), false, cam[0].map((_, i) => cam.map(c => c[i])).flat());
+    gl.uniform3fv(un('center'), target);
+    gl.uniform2f(un('scale'), 2 * h / (w * span), 2 / span);
+    gl.uniformMatrix3fv(un('lamp'), false, lamp);
+    gl.uniform1f(un('span'), sSpan);
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, shadow);
+    gl.uniform1i(un('shadow'), 2);
+    gl.uniform3fv(un('oblique'), projection(state));
+    let tr = false;
+    for (let p of parts) {
+      if (typeof showPart == "function" && !showPart(p)) continue;
+      let m = p.mat,
+        t = partWorld(p);
+      if (!tr && m.alpha < 1) {
+        gl.enable(gl.BLEND);
+        gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+        tr = true;
+      }
+      gl.bindVertexArray(p.va);
+      gl.uniformMatrix3fv(un('m'), false, t.r.flat());
+      gl.uniform3fv(un('trans'), t.p);
+      gl.uniform4fv(un('col'), [...colorRgb(m.c), m.alpha]);
+      gl.uniform1f(un('rough'), m.rough);
+      gl.uniform1f(un('metal'), m.metal);
+      const g=p.layer.ground;
+      if(g){
+        gl.uniform1f(un('gridStep'),g.grid?g.step:0);
+        gl.uniform3fv(un('minorLine'),colorRgb(g.minor));
+        gl.uniform3fv(un('majorLine'),colorRgb(g.major));
+      }
+      gl.uniform1i(un('glass'), g ? 4 : p.key == 'Visor' ? 1 : p.key == 'SoftCup' ? 2 : p.key == 'PM_Skin' ? 3 : 0);
+      gl.drawElements(gl.TRIANGLES, p.count, p.type, 0);
+    }
+    gl.disable(gl.BLEND);
+    gl.disable(gl.DEPTH_TEST);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.bindVertexArray(null);
+    gl.useProgram(screen);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, ct);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, dt);
+    gl.uniform1i(gl.getUniformLocation(screen, 'scene'), 0);
+    gl.uniform1i(gl.getUniformLocation(screen, 'depth'), 1);
+    gl.uniform1f(gl.getUniformLocation(screen, 'span'), span);
+    gl.uniform2f(gl.getUniformLocation(screen, 'dim'), w, h);
+    gl.uniform1i(gl.getUniformLocation(screen, 'transparent'), transparent?1:0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if(W && (gl.drawingBufferWidth!==W || gl.drawingBufferHeight!==H || gl.getError()!==gl.NO_ERROR))
+      throw Error('显卡无法完成本次出图，请减小分辨率后重试');
+  }
+  function setCamera(y, p, span, target) {
+    viewState = {
+      aspect:viewState.aspect || "auto", focal:viewState.focal || 0,
+      yaw: y,
+      pitch: p,
+      span,
+      target
+    };
+  }
+  return {
+    get viewState() {
+      return viewState;
+    },
+    camera,
+    cv,
+    draw,
+    get parts() {
+      return parts;
+    },
+    partWorld,
+    setCamera,
+    upload
+  };
+}
+
+// 24 mm vertical film gate. span remains the target-plane height in mm.
+function projection(state) {
+  const [x,y,z]=state.oblique || O;
+  return [x,y,state.focal ? 12/(state.focal*state.span) : z];
+}
+
+
+return { createRenderer, projection };
+})();
+// src/geometry/mesh.js
+const _unit21 = (() => {
+const { I, O, PI, X, Y, Z, abs, add, at, compose, cos, cross, deg, hypot, max, min, mm, mul, norm, orient, rot, sample, sin, sp, sub, tau, xf } = _unit0;
 
 function createShapes(ctx) {
   function group(name, up, p = O, r = I, meta = {}) {
@@ -2098,9 +3097,108 @@ function createShapes(ctx) {
 
 return { createShapes };
 })();
+// src/geometry/scenery.js
+const _unit22 = (() => {
+const { createShapes } = _unit21;
+const { normals } = _unit1;
+const { createWriter } = _unit6;
+const { objectPose } = _unit3;
+const { X, Z } = _unit0;
+
+// All authored vertices are relative to the object's bottom centre.
+function equipmentCase({box,cyl}){
+  box('Shell',[0,173,0],[560,332,360],18,.2);
+  box('Seal',[0,272,0],[583,16,380],6,.16);
+  box('Shell',[0,312,0],[576,68,376],11,.16);
+  box('Seal',[0,23,0],[572,20,370],6,.16);
+  for(const x of [-170,-85,0,85,170])box('Shell',[x,348,0],[44,12,260],4);
+  for(const side of [-1,1]){
+    for(const x of [-239,239]){
+      box('Seal',[x,15,side*150],[63,30,64],5);
+      box('Seal',[x,328,side*150],[79,74,81],10);
+      box('Alloy',[x,339,side*191],[44,13,6],1);
+      box('Shell',[x,161,side*178],[37,227,22],6);
+    }
+    for(const x of [-167,167]){
+      box('Seal',[x,259,side*183],[54,98,22],6);
+      box('Alloy',[x,264,side*192],[36,51,6],2);
+      box('Dark',[x,253,side*195],[26,8,4],1);
+    }
+    for(const z of [-146,146])box('Seal',[side*276,158,z],[32,268,34],5);
+    box('Seal',[side*278,173,0],[12,86,192],4);
+    for(const z of [-70,70])cyl('Alloy',[side*285,186,z],11,20,X,2,16);
+    box('Dark',[side*289,177,0],[12,24,150],4);
+    box('Seal',[0,200,side*179],[202,79,13],4);
+    box('Alloy',[0,227,side*189],[174,14,9],2);
+    for(const x of [-81,81]) box('Dark',[x,207,side*191],[15,47,7],2);
+    box('Dark',[0,184,side*191],[173,22,8],2);
+    box('Mark',[0,94,side*181],[111,32,5],2);
+    for(let x=-42;x<38;x+=12)box('Seal',[x,94,side*184],[x%4?4:2,19,2],.3);
+  }
+}
+function bench({box,cyl}){
+  for(const z of [-142,0,142]){
+    box('Shell',[0,432,z],[1320,46,136],7,.14);
+    for(const x of [-508,508])box('Alloy',[x,399,z],[70,23,134],3);
+  }
+  for(const x of [-508,508]){
+    for(const z of [-146,146]){
+      box('Frame',[x,207,z],[54,394,54],5);
+      box('Seal',[x,11,z],[67,22,68],4);
+      cyl('Alloy',[x,365,z+Math.sign(z)*27],8,5,Z,1,16);
+    }
+    box('Frame',[x,386,0],[62,44,380],6);
+    box('Frame',[x,72,0],[48,36,294],3);
+  }
+  box('Frame',[0,255,0],[1040,66,52],5);
+  for(const x of [-577,577])box('Mark',[x,430,211],[96,11,3],1);
+}
+function plinth({box}){
+  box('Seal',[0,15,0],[866,30,616],5,.12);
+  box('Shell',[0,125,0],[894,204,644],7,.1);
+  box('Frame',[0,220,0],[897,9,647],2,.1);
+  box('Shell',[0,232,0],[900,16,650],4,.1);
+}
+const models={case:equipmentCase,bench,block:plinth};
+function buildObject(o){
+  const ctx={nodes:[],mats:{},model:{},rig:{}};
+  const shapes=createShapes(ctx);
+  shapes.material('Shell',o.color,.55,.11);
+  shapes.material('Seal','#273336',.72);
+  shapes.material('Dark','#151d24',.47);
+  shapes.material('Frame','#465961',.32,.48);
+  shapes.material('Mark','#f9d36f',.43);
+  shapes.material('Alloy','#b6c7c9',.27,.69);
+  const n=shapes.use(shapes.group('World_'+o.kind,null));
+  models[o.kind](shapes);
+  for(const mesh of Object.values(n.data))normals(mesh);
+  ctx.writer=createWriter(ctx);
+  return ctx;
+}
+
+// Session-scoped cache. Editing transforms never rebuilds the model.
+function objectLayers(){
+  const cache=new Map();
+  return doc=>{
+    const live=new Set(doc.world.objects.filter(o=>o.visible).map(o=>o.id));
+    for(const id of cache.keys())if(!live.has(id))cache.delete(id);
+    return doc.world.objects.filter(o=>o.visible).map(o=>{
+      let rec=cache.get(o.id);
+      if(rec?.kind!==o.kind){
+        rec={kind:o.kind,model:buildObject(o)};
+        cache.set(o.id,rec);
+      }
+      rec.model.mats.Shell.c=o.color;
+      return {kind:'object',object:o,model:rec.model,transform:objectPose(o)};
+    });
+  };
+}
+
+return { objectLayers };
+})();
 // src/actors/skin.js
-const _unit10 = (() => {
-const { tint } = _unit1;
+const _unit23 = (() => {
+const { tint } = _unit0;
 
 function createSkin(ctx) {
   const {
@@ -2137,9 +3235,9 @@ function createSkin(ctx) {
 return { createSkin };
 })();
 // src/actors/face.js
-const _unit11 = (() => {
-const { O, PI, abs, add, clamp, cos, curve, max, min, mix, rot, sample, sin, sqrt, tau } = _unit1;
-const { normals } = _unit3;
+const _unit24 = (() => {
+const { O, PI, abs, add, clamp, cos, curve, max, min, mix, rot, sample, sin, sqrt, tau } = _unit0;
+const { normals } = _unit1;
 
 function createFace(ctx) {
   const {
@@ -2314,281 +3412,10 @@ function createFace(ctx) {
 
 return { createFace };
 })();
-// src/actors/neck.js
-const _unit12 = (() => {
-// Coordinates in millimetres. Zero matches the neutral rig in V4.
-const NECK_RANGE = Object.freeze({ min: -26, max: 24, initial: -12 });
-
-function neckDelta(value) {
-  return Number.isFinite(value)
-    ? Math.max(NECK_RANGE.min, Math.min(NECK_RANGE.max, value))
-    : NECK_RANGE.initial;
-}
-
-/** The collar belongs to the spine. The skull keeps its own rigid pivot.
- * Spread the edit through the intervening rings, never scaling the head. */
-function neckProfile(shape, u, headK) {
-  const delta = neckDelta(shape.neckDelta);
-  const collar = -181 * u;
-  const jaw = -81 * headK;
-  const ratio = (jaw - collar + delta) / (jaw - collar);
-  function skin(y) {
-    if (y <= collar) return y;
-    if (y >= jaw) return y + delta;
-    return collar + (y - collar) * ratio;
-  }
-  function hood(y) {
-    // The hood is in scaled skull space. Fix the fabric at the neckline.
-    const t = Math.min(1, Math.max(0, (-72 - y) / 125));
-    return y - (delta / headK) * t;
-  }
-  return {
-    delta, skin, hood,
-    pivot: -80 * headK + delta,
-    // Redistribute length along both leg segments to keep standing height.
-    legAdjustment: -delta,
-  };
-}
-
-return { NECK_RANGE, neckDelta, neckProfile };
-})();
-// src/actors/measurements.js
-const _unit13 = (() => {
-const { NECK_RANGE } = _unit12;
-const { PI, abs, clamp, cos, hypot, max, min, round, sin, sub, tau } = _unit1;
-
-const shapeDefaults = () => ({
-  neckDelta: NECK_RANGE.initial,
-  rib: 0,
-  seat: 0,
-  level: 0,
-  gap: 0,
-  round: 100
-});
-const chestBase = s => clamp(Math.round((autoFigure(s).bust - (s.sex === 'F' ? 11 : 6) + s.shape.rib) * 10) / 10, 51, 149);
-const hipBase = s => clamp(Math.round((autoFigure(s).hips - 7 + s.shape.seat) * 10) / 10, 57, 153);
-function bounds(s, key) {
-  const [, l, h] = measureList[key];
-  if (key === 'bust') return [max(l, chestBase(s) + 1), min(h, chestBase(s) + (s.sex === 'F' ? 41 : 37))];
-  if (key === 'hips') return [max(l, hipBase(s) + .5), min(h, hipBase(s) + 36)];
-  return [l, h];
-}
-function syncAnatomy(s) {
-  for (let [k, r, base, lo, hi] of [['bust', 'rib', chestBase, 1, s.sex === 'F' ? 41 : 37], ['hips', 'seat', hipBase, .5, 36]]) {
-    if (s.locks[k]) {
-      let diff = s[k] - base(s);
-      if (diff < lo || diff > hi) s.shape[r] = clamp(s.shape[r] + diff - clamp(diff, lo, hi), -32, 32);
-    }
-    s[k] = clamp(s[k], ...bounds(s, k));
-  }
-}
-const measurements = sex => sex == 'F' ? {
-  height: 168,
-  weight: 57,
-  bust: 88,
-  waistCm: 68,
-  hips: 94,
-  shoulders: 39
-} : {
-  height: 180,
-  weight: 76,
-  bust: 101,
-  waistCm: 82,
-  hips: 99,
-  shoulders: 45
-};
-const measureList = {
-  height: ['身高', 145, 205, 'cm'],
-  weight: ['体重', 38, 145, 'kg'],
-  shoulders: ['肩宽', 30, 60, 'cm'],
-  bust: ['胸围', 62, 153, 'cm'],
-  waistCm: ['腰围', 46, 155, 'cm'],
-  hips: ['臀围', 68, 158, 'cm']
-};
-const linkedKeys = ['shoulders', 'bust', 'waistCm', 'hips'];
-const autoFigure = s => {
-  let base = measurements(s.sex),
-    len = s.height / base.height,
-    m = clamp(s.weight / (base.weight * len ** 2), .52, 2.85),
-    t = {};
-  for (let [key, power, scale] of [['shoulders', .126, .75], ['bust', .365, .72], ['waistCm', .519, .71], ['hips', .322, .71]]) {
-    let [, a, b] = measureList[key];
-    t[key] = clamp(round(base[key] * len ** scale * m ** power), a, b);
-  }
-  return t;
-};
-function linkFigure(s) {
-  let auto = autoFigure(s);
-  for (let key of linkedKeys) if (!s.locks[key]) s[key] = auto[key];
-  syncAnatomy(s);
-}
-function editFigure(s, key, val) {
-  s[key] = clamp(val, ...bounds(s, key));
-  if (linkedKeys.includes(key)) s.locks[key] = true;else linkFigure(s);
-  syncAnatomy(s);
-}
-function circumference(pts) {
-  return pts.reduce((a, v, i) => a + hypot(...sub(v, pts[(i + 1) % pts.length])), 0);
-}
-function fitSection(cm, aspect, y, cz, shape) {
-  const xy = (w, a) => shape([w * sin(a), y, cz + aspect * w * cos(a)], cos(a));
-  let w = cm * 10 / (PI * (1 + aspect)),
-    points;
-  for (let n = 0; n < 7; n++) {
-    points = Array.from({
-      length: 128
-    }, (_, i) => xy(w, tau * i / 128));
-    let r = cm * 10 / circumference(points);
-    if (abs(r - 1) < .000001) break;
-    w *= r;
-  }
-  return {
-    x: w,
-    z: aspect * w,
-    points
-  };
-}
-const fineShape = {
-  rib: ['胸廓调整 cm', -32, 32],
-  level: ['胸线高度 mm', -19, 19],
-  gap: ['前胸间距 mm', -19, 22],
-  round: ['饱满度 %', 76, 140],
-  seat: ['骨盆调整 cm', -28, 28]
-};
-
-
-
-return { measurements, shapeDefaults, autoFigure, chestBase, hipBase, fitSection, circumference, measureList, linkedKeys, fineShape, linkFigure, syncAnatomy, bounds, editFigure };
-})();
-// src/core/defaults.js
-const _unit14 = (() => {
-const { measurements, shapeDefaults } = _unit13;
-
-const defaultsKit = () => ({
-  upper: 'active',
-  lower: 'active',
-  head: 'none',
-  mask: 'none',
-  air: 'none',
-  pack: 'none',
-  hands: 'none',
-  feet: 'boots',
-  color: '#137b84',
-  pants: '#263345',
-  trim: '#64e4df',
-  equip: '#e8b1b6',
-  rubber: '#252c39',
-  tank: '#ced6dc',
-  stash: true
-});
-const hairBase = sex => ({
-  style: sex === 'F' ? 'wave' : 'sweep',
-  color: '#392a29',
-  volume: 54,
-  length: 100,
-  fringe: 0,
-  part: 0,
-  templeL: 0,
-  templeR: 0,
-  tie: 0,
-  swing: 0,
-  lift: 0,
-  curl: 10,
-  tuck: true,
-  strap: 0
-});
-const bodyDefaults = () => ({
-  sex: 'F',
-  ...measurements('F'),
-  kit: defaultsKit(),
-  shape: shapeDefaults(),
-  locks: {},
-  lower: initialChin(),
-  hair: hairBase('F'),
-  skin: '#e3b097',
-  suit: '#25737d',
-  stance: 'stand',
-  joints: {},
-  grip: false,
-  tape: false,
-  extras: []
-});
-const defaults = () => ({
-  ...bodyDefaults(),
-  color: '#ffb125',
-  mode: 'scba',
-  side: 1,
-  glass: 21,
-  tank: 'silver',
-  fitX: 100,
-  fitY: 100,
-  fitZ: 100,
-  packSize: 100,
-  shoulder: 0,
-  waist: 0,
-  hoseDrop: 0,
-  offsets: {},
-  angles: {},
-  guide: false,
-  showStrap: true,
-  showHose: true
-});
-const cuts = {
-  wave: '偏分微卷',
-  pony: '高马尾',
-  bob: '齐颌波波头',
-  long: '中分长发',
-  bun: '盘发',
-  sweep: '侧分短发',
-  crop: '短碎发',
-  none: '无发'
-};
-function fittedHair(s) {
-  return !!(s.guide && s.hair?.style !== 'none' && s.hair?.tuck && (s.kit.mask !== 'none' || !['none', 'pack'].includes(s.mode)));
-}
-function strapSpace(s) {
-  if (s.kit.head === 'hood') return (s.kit.upper === 'haz' ? 15 : 11) + s.hair.strap;
-  return s.guide && s.hair?.style !== 'none' ? s.hair.strap + (fittedHair(s) ? 6.2 : 10.3) * s.hair.volume / 54 : 0;
-}
-const hairLimits = {
-  volume: [16, 115],
-  length: [50, 158],
-  fringe: [-30, 23],
-  part: [-26, 26],
-  templeL: [-25, 45],
-  templeR: [-25, 45],
-  tie: [-50, 32],
-  swing: [-65, 65],
-  lift: [-45, 52],
-  curl: [-30, 52],
-  strap: [-6, 30]
-};
-// Corrections in millimetres, degrees and percent. These live in mask space.
-const chinLimits = {
-  gridWidth: ['格栅宽 %', 89, 111],
-  gridUp: ['格栅升降', -3, 3],
-  ventSize: ['阀罩大小 %', 92, 107],
-  ventUp: ['阀体升降', -5, 4],
-  ventOut: ['阀体前伸', -4, 5],
-  ventPitch: ['阀体俯角 °', -10, 10]
-};
-const initialChin = () => ({
-  gridWidth: 100,
-  gridUp: 0,
-  ventSize: 100,
-  ventUp: 0,
-  ventOut: 0,
-  ventPitch: 0
-});
-
-
-
-return { defaultsKit, defaults, fittedHair, strapSpace, initialChin, chinLimits, hairBase, cuts, hairLimits };
-})();
 // src/actors/hair.js
-const _unit15 = (() => {
-const { fittedHair } = _unit14;
-const { I, O, PI, X, Y, Z, abs, add, atan2, clamp, cos, cross, deg, hypot, max, min, mul, norm, rot, sample, sin, sub, tau, tint } = _unit1;
+const _unit25 = (() => {
+const { fittedHair } = _unit11;
+const { I, O, PI, X, Y, Z, abs, add, atan2, clamp, cos, cross, deg, hypot, max, min, mul, norm, rot, sample, sin, sub, tau, tint } = _unit0;
 
 function createHair(ctx) {
   const {
@@ -2783,228 +3610,10 @@ function createHair(ctx) {
 
 return { createHair };
 })();
-// src/equipment/records.js
-const _unit16 = (() => {
-// Generated by node scripts/gear-index.mjs. Change the JSON files in assets/equipment.
-const gear0 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"air.filter\",\"name\":\"侧置滤毒罐\",\"slot\":\"air\",\"order\":1,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Socket\",\"model\":{\"kind\":\"parametric\",\"base\":\"filter\"},\"compatibleMasks\":[\"pro\"],\"parameters\":[\"side\",\"kit.equip\"],\"defaults\":{\"side\":1,\"kit.equip\":\"#eca5b6\"},\"thumbnail\":\"iso\"}");
-const gear1 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"air.full\",\"name\":\"全面罩供气阀\",\"slot\":\"air\",\"order\":5,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Chin\",\"model\":{\"kind\":\"parametric\",\"base\":\"full\"},\"compatibleMasks\":[\"ocean\"],\"parameters\":[\"side\",\"kit.equip\"],\"defaults\":{\"side\":1,\"kit.equip\":\"#eca5b6\"},\"thumbnail\":\"iso\"}");
-const gear2 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"air.ldv\",\"name\":\"SCBA 调节器\",\"slot\":\"air\",\"order\":2,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Socket\",\"model\":{\"kind\":\"parametric\",\"base\":\"ldv\"},\"compatibleMasks\":[\"pro\"],\"parameters\":[\"side\",\"kit.equip\"],\"defaults\":{\"side\":1,\"kit.equip\":\"#eca5b6\"},\"thumbnail\":\"iso\"}");
-const gear3 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"air.none\",\"name\":\"无配件\",\"slot\":\"air\",\"order\":0,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Chin\",\"model\":{\"kind\":\"empty\",\"base\":\"none\"},\"compatibleMasks\":[],\"parameters\":[],\"defaults\":{},\"thumbnail\":\"iso\"}");
-const gear4 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"air.sas\",\"name\":\"SAS 二级头\",\"slot\":\"air\",\"order\":4,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Chin\",\"model\":{\"kind\":\"parametric\",\"base\":\"sas\",\"stock\":\"sas\",\"file\":\"SAS.glb\"},\"compatibleMasks\":[\"none\",\"sakura\",\"twin\"],\"parameters\":[\"side\",\"kit.equip\"],\"defaults\":{\"side\":1,\"kit.equip\":\"#eca5b6\"},\"thumbnail\":\"iso\"}");
-const gear5 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"air.snorkel\",\"name\":\"浮潜呼吸管\",\"slot\":\"air\",\"order\":3,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Head\",\"model\":{\"kind\":\"parametric\",\"base\":\"snorkel\"},\"compatibleMasks\":[\"none\",\"sakura\",\"twin\"],\"parameters\":[\"side\",\"kit.equip\"],\"defaults\":{\"side\":1,\"kit.equip\":\"#eca5b6\"},\"thumbnail\":\"iso\"}");
-const gear6 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"extra.Brow\",\"name\":\"头灯\",\"slot\":\"extra\",\"order\":0,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Brow\",\"model\":{\"kind\":\"factory\",\"base\":\"Brow\"},\"compatibleMasks\":[],\"parameters\":[\"offset\",\"rotation\",\"scale\",\"stretch\",\"center\"],\"defaults\":{\"offset\":[0,0,0],\"rotation\":[0,0,0],\"scale\":100,\"stretch\":[100,100,100],\"center\":false},\"thumbnail\":\"iso\"}");
-const gear7 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"extra.Wrist_L\",\"name\":\"腕表\",\"slot\":\"extra\",\"order\":1,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Wrist_L\",\"model\":{\"kind\":\"factory\",\"base\":\"Wrist_L\"},\"compatibleMasks\":[],\"parameters\":[\"offset\",\"rotation\",\"scale\",\"stretch\",\"center\"],\"defaults\":{\"offset\":[0,0,0],\"rotation\":[0,0,0],\"scale\":100,\"stretch\":[100,100,100],\"center\":false},\"thumbnail\":\"iso\"}");
-const gear8 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"extra.fieldCase\",\"name\":\"手提设备箱\",\"slot\":\"extra\",\"order\":3,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Hand_R\",\"model\":{\"kind\":\"factory\",\"base\":\"fieldCase\"},\"compatibleMasks\":[],\"parameters\":[\"offset\",\"rotation\",\"scale\",\"stretch\",\"center\"],\"defaults\":{\"offset\":[-20,-15,-15],\"rotation\":[0,0,0],\"scale\":100,\"stretch\":[100,100,100],\"center\":false},\"thumbnail\":\"iso\"}");
-const gear9 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"extra.radio\",\"name\":\"对讲机\",\"slot\":\"extra\",\"order\":2,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Chest\",\"model\":{\"kind\":\"factory\",\"base\":\"radio\"},\"compatibleMasks\":[],\"parameters\":[\"offset\",\"rotation\",\"scale\",\"stretch\",\"center\"],\"defaults\":{\"offset\":[-66,31,-1],\"rotation\":[0,0,0],\"scale\":100,\"stretch\":[100,100,100],\"center\":false},\"thumbnail\":\"iso\"}");
-const gear10 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"feet.boots\",\"name\":\"训练鞋\",\"slot\":\"feet\",\"order\":0,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Ankle_L\",\"model\":{\"kind\":\"parametric\",\"base\":\"boots\"},\"compatibleMasks\":[],\"parameters\":[\"kit.rubber\",\"kit.trim\"],\"defaults\":{\"kit.rubber\":\"#252c39\",\"kit.trim\":\"#80dccc\"},\"thumbnail\":\"iso\"}");
-const gear11 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"feet.fins\",\"name\":\"开放式脚蹼\",\"slot\":\"feet\",\"order\":2,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Ankle_L\",\"model\":{\"kind\":\"parametric\",\"base\":\"fins\"},\"compatibleMasks\":[],\"parameters\":[\"kit.rubber\",\"kit.trim\"],\"defaults\":{\"kit.rubber\":\"#252c39\",\"kit.trim\":\"#80dccc\"},\"thumbnail\":\"iso\"}");
-const gear12 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"feet.high\",\"name\":\"高筒胶靴\",\"slot\":\"feet\",\"order\":1,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Ankle_L\",\"model\":{\"kind\":\"parametric\",\"base\":\"high\"},\"compatibleMasks\":[],\"parameters\":[\"kit.rubber\",\"kit.trim\"],\"defaults\":{\"kit.rubber\":\"#252c39\",\"kit.trim\":\"#80dccc\"},\"thumbnail\":\"iso\"}");
-const gear13 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"hands.neoprene\",\"name\":\"短潜水手套\",\"slot\":\"hands\",\"order\":1,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Wrist_L\",\"model\":{\"kind\":\"parametric\",\"base\":\"neoprene\"},\"compatibleMasks\":[],\"parameters\":[\"kit.rubber\"],\"defaults\":{\"kit.rubber\":\"#252c39\"},\"thumbnail\":\"iso\"}");
-const gear14 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"hands.none\",\"name\":\"无手套\",\"slot\":\"hands\",\"order\":0,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Wrist_L\",\"model\":{\"kind\":\"empty\",\"base\":\"none\"},\"compatibleMasks\":[],\"parameters\":[],\"defaults\":{},\"thumbnail\":\"iso\"}");
-const gear15 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"hands.rubber\",\"name\":\"长橡胶手套\",\"slot\":\"hands\",\"order\":2,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Wrist_L\",\"model\":{\"kind\":\"parametric\",\"base\":\"rubber\"},\"compatibleMasks\":[],\"parameters\":[\"kit.rubber\"],\"defaults\":{\"kit.rubber\":\"#252c39\"},\"thumbnail\":\"iso\"}");
-const gear16 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"head.hood\",\"name\":\"连体头套\",\"slot\":\"head\",\"order\":1,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Head\",\"model\":{\"kind\":\"parametric\",\"base\":\"hood\"},\"compatibleMasks\":[],\"parameters\":[\"kit.rubber\"],\"defaults\":{\"kit.rubber\":\"#252c39\"},\"thumbnail\":\"iso\"}");
-const gear17 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"head.none\",\"name\":\"露出头发\",\"slot\":\"head\",\"order\":0,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Head\",\"model\":{\"kind\":\"empty\",\"base\":\"none\"},\"compatibleMasks\":[],\"parameters\":[],\"defaults\":{},\"thumbnail\":\"iso\"}");
-const gear18 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"lower.active\",\"name\":\"运动裤\",\"slot\":\"lower\",\"order\":0,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Pelvis\",\"model\":{\"kind\":\"parametric\",\"base\":\"active\",\"padding\":0,\"roughness\":0.47},\"compatibleMasks\":[],\"parameters\":[\"kit.pants\",\"kit.trim\"],\"defaults\":{\"kit.pants\":\"#24384d\",\"kit.trim\":\"#80dccc\"},\"thumbnail\":\"iso\"}");
-const gear19 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"lower.cargo\",\"name\":\"工装裤\",\"slot\":\"lower\",\"order\":1,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Pelvis\",\"model\":{\"kind\":\"parametric\",\"base\":\"cargo\",\"padding\":0,\"roughness\":0.47},\"compatibleMasks\":[],\"parameters\":[\"kit.pants\",\"kit.trim\"],\"defaults\":{\"kit.pants\":\"#24384d\",\"kit.trim\":\"#80dccc\"},\"thumbnail\":\"iso\"}");
-const gear20 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"lower.dry\",\"name\":\"干式潜水裤\",\"slot\":\"lower\",\"order\":3,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Pelvis\",\"model\":{\"kind\":\"parametric\",\"base\":\"dry\",\"padding\":8,\"roughness\":0.45},\"compatibleMasks\":[],\"parameters\":[\"kit.pants\",\"kit.trim\"],\"defaults\":{\"kit.pants\":\"#24384d\",\"kit.trim\":\"#80dccc\"},\"thumbnail\":\"iso\"}");
-const gear21 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"lower.haz\",\"name\":\"防化裤\",\"slot\":\"lower\",\"order\":4,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Pelvis\",\"model\":{\"kind\":\"parametric\",\"base\":\"haz\",\"padding\":15,\"roughness\":0.36},\"compatibleMasks\":[],\"parameters\":[\"kit.pants\",\"kit.trim\"],\"defaults\":{\"kit.pants\":\"#24384d\",\"kit.trim\":\"#80dccc\"},\"thumbnail\":\"iso\"}");
-const gear22 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"lower.latex\",\"name\":\"胶裤\",\"slot\":\"lower\",\"order\":5,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Pelvis\",\"model\":{\"kind\":\"parametric\",\"base\":\"latex\",\"padding\":0,\"roughness\":0.165},\"compatibleMasks\":[],\"parameters\":[\"kit.pants\",\"kit.trim\"],\"defaults\":{\"kit.pants\":\"#24384d\",\"kit.trim\":\"#80dccc\"},\"thumbnail\":\"iso\"}");
-const gear23 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"lower.wet\",\"name\":\"湿式潜水裤\",\"slot\":\"lower\",\"order\":2,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Pelvis\",\"model\":{\"kind\":\"parametric\",\"base\":\"wet\",\"padding\":2.8,\"roughness\":0.48},\"compatibleMasks\":[],\"parameters\":[\"kit.pants\",\"kit.trim\"],\"defaults\":{\"kit.pants\":\"#24384d\",\"kit.trim\":\"#80dccc\"},\"thumbnail\":\"iso\"}");
-const gear24 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"mask.dual\",\"name\":\"双罐半面罩\",\"slot\":\"mask\",\"order\":2,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Eyes\",\"model\":{\"kind\":\"parametric\",\"base\":\"dual\"},\"compatibleMasks\":[],\"parameters\":[\"kit.equip\",\"fitX\",\"fitY\",\"fitZ\",\"showStrap\",\"glass\"],\"defaults\":{\"kit.equip\":\"#eca5b6\",\"fitX\":100,\"fitY\":100,\"fitZ\":100,\"showStrap\":true,\"glass\":21},\"thumbnail\":\"iso\"}");
-const gear25 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"mask.none\",\"name\":\"不戴面罩\",\"slot\":\"mask\",\"order\":0,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Eyes\",\"model\":{\"kind\":\"empty\",\"base\":\"none\"},\"compatibleMasks\":[],\"parameters\":[],\"defaults\":{},\"thumbnail\":\"iso\"}");
-const gear26 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"mask.ocean\",\"name\":\"潜水全面罩\",\"slot\":\"mask\",\"order\":5,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Eyes\",\"model\":{\"kind\":\"parametric\",\"base\":\"ocean\"},\"compatibleMasks\":[],\"parameters\":[\"kit.equip\",\"fitX\",\"fitY\",\"fitZ\",\"showStrap\",\"glass\"],\"defaults\":{\"kit.equip\":\"#eca5b6\",\"fitX\":100,\"fitY\":100,\"fitZ\":100,\"showStrap\":true,\"glass\":21},\"thumbnail\":\"iso\"}");
-const gear27 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"mask.pro\",\"name\":\"Scott Promask\",\"slot\":\"mask\",\"order\":1,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Eyes\",\"model\":{\"kind\":\"parametric\",\"base\":\"pro\"},\"compatibleMasks\":[],\"parameters\":[\"kit.equip\",\"fitX\",\"fitY\",\"fitZ\",\"showStrap\",\"glass\",\"color\",\"side\"],\"defaults\":{\"kit.equip\":\"#eca5b6\",\"fitX\":100,\"fitY\":100,\"fitZ\":100,\"showStrap\":true,\"glass\":21,\"color\":\"#ffb125\",\"side\":1},\"thumbnail\":\"iso\"}");
-const gear28 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"mask.sakura\",\"name\":\"Sakura 面镜\",\"slot\":\"mask\",\"order\":3,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Eyes\",\"model\":{\"kind\":\"parametric\",\"base\":\"sakura\",\"stock\":\"sakura\",\"file\":\"Sakura.glb\"},\"compatibleMasks\":[],\"parameters\":[\"kit.equip\",\"fitX\",\"fitY\",\"fitZ\",\"showStrap\",\"glass\"],\"defaults\":{\"kit.equip\":\"#eca5b6\",\"fitX\":100,\"fitY\":100,\"fitZ\":100,\"showStrap\":true,\"glass\":21},\"thumbnail\":\"iso\"}");
-const gear29 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"mask.twin\",\"name\":\"双窗面镜\",\"slot\":\"mask\",\"order\":4,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Eyes\",\"model\":{\"kind\":\"parametric\",\"base\":\"twin\"},\"compatibleMasks\":[],\"parameters\":[\"kit.equip\",\"fitX\",\"fitY\",\"fitZ\",\"showStrap\",\"glass\"],\"defaults\":{\"kit.equip\":\"#eca5b6\",\"fitX\":100,\"fitY\":100,\"fitZ\":100,\"showStrap\":true,\"glass\":21},\"thumbnail\":\"iso\"}");
-const gear30 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"pack.bcd\",\"name\":\"BCD 与气瓶\",\"slot\":\"pack\",\"order\":2,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Back\",\"model\":{\"kind\":\"parametric\",\"base\":\"bcd\",\"stock\":\"sas\",\"file\":\"SAS.glb\"},\"compatibleMasks\":[],\"parameters\":[\"packSize\",\"shoulder\",\"waist\",\"hoseDrop\",\"showHose\",\"kit.tank\"],\"defaults\":{\"packSize\":100,\"shoulder\":0,\"waist\":0,\"hoseDrop\":0,\"showHose\":true,\"kit.tank\":\"#ced6dc\"},\"thumbnail\":\"iso\"}");
-const gear31 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"pack.none\",\"name\":\"无背负\",\"slot\":\"pack\",\"order\":0,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Back\",\"model\":{\"kind\":\"empty\",\"base\":\"none\"},\"compatibleMasks\":[],\"parameters\":[],\"defaults\":{},\"thumbnail\":\"iso\"}");
-const gear32 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"pack.scba\",\"name\":\"SCBA 背架\",\"slot\":\"pack\",\"order\":1,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Back\",\"model\":{\"kind\":\"parametric\",\"base\":\"scba\"},\"compatibleMasks\":[],\"parameters\":[\"packSize\",\"shoulder\",\"waist\",\"hoseDrop\",\"showHose\",\"kit.tank\",\"tank\"],\"defaults\":{\"packSize\":100,\"shoulder\":0,\"waist\":0,\"hoseDrop\":0,\"showHose\":true,\"kit.tank\":\"#ced6dc\",\"tank\":\"silver\"},\"thumbnail\":\"iso\"}");
-const gear33 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"upper.active\",\"name\":\"运动上衣\",\"slot\":\"upper\",\"order\":0,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Chest\",\"model\":{\"kind\":\"parametric\",\"base\":\"active\",\"padding\":0,\"roughness\":0.47},\"compatibleMasks\":[],\"parameters\":[\"suit\",\"kit.trim\"],\"defaults\":{\"suit\":\"#285469\",\"kit.trim\":\"#80dccc\"},\"thumbnail\":\"iso\"}");
-const gear34 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"upper.dry\",\"name\":\"干式潜水服\",\"slot\":\"upper\",\"order\":4,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Chest\",\"model\":{\"kind\":\"parametric\",\"base\":\"dry\",\"padding\":8,\"roughness\":0.45},\"compatibleMasks\":[],\"parameters\":[\"suit\",\"kit.trim\"],\"defaults\":{\"suit\":\"#285469\",\"kit.trim\":\"#80dccc\"},\"thumbnail\":\"iso\"}");
-const gear35 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"upper.haz\",\"name\":\"防化服\",\"slot\":\"upper\",\"order\":5,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Chest\",\"model\":{\"kind\":\"parametric\",\"base\":\"haz\",\"padding\":15,\"roughness\":0.36},\"compatibleMasks\":[],\"parameters\":[\"suit\",\"kit.trim\"],\"defaults\":{\"suit\":\"#285469\",\"kit.trim\":\"#80dccc\"},\"thumbnail\":\"iso\"}");
-const gear36 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"upper.jacket\",\"name\":\"工装夹克\",\"slot\":\"upper\",\"order\":2,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Chest\",\"model\":{\"kind\":\"parametric\",\"base\":\"jacket\",\"padding\":11,\"roughness\":0.68},\"compatibleMasks\":[],\"parameters\":[\"suit\",\"kit.trim\"],\"defaults\":{\"suit\":\"#285469\",\"kit.trim\":\"#80dccc\"},\"thumbnail\":\"iso\"}");
-const gear37 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"upper.latex\",\"name\":\"高光胶衣\",\"slot\":\"upper\",\"order\":6,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Chest\",\"model\":{\"kind\":\"parametric\",\"base\":\"latex\",\"padding\":0,\"roughness\":0.165},\"compatibleMasks\":[],\"parameters\":[\"suit\",\"kit.trim\"],\"defaults\":{\"suit\":\"#285469\",\"kit.trim\":\"#80dccc\"},\"thumbnail\":\"iso\"}");
-const gear38 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"upper.tee\",\"name\":\"短袖 T 恤\",\"slot\":\"upper\",\"order\":1,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Chest\",\"model\":{\"kind\":\"parametric\",\"base\":\"tee\",\"padding\":3,\"roughness\":0.73},\"compatibleMasks\":[],\"parameters\":[\"suit\",\"kit.trim\"],\"defaults\":{\"suit\":\"#285469\",\"kit.trim\":\"#80dccc\"},\"thumbnail\":\"iso\"}");
-const gear39 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"upper.wet\",\"name\":\"湿式潜水服\",\"slot\":\"upper\",\"order\":3,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Chest\",\"model\":{\"kind\":\"parametric\",\"base\":\"wet\",\"padding\":2.8,\"roughness\":0.48},\"compatibleMasks\":[],\"parameters\":[\"suit\",\"kit.trim\"],\"defaults\":{\"suit\":\"#285469\",\"kit.trim\":\"#80dccc\"},\"thumbnail\":\"iso\"}");
-const gearRecords = [gear0, gear1, gear2, gear3, gear4, gear5, gear6, gear7, gear8, gear9, gear10, gear11, gear12, gear13, gear14, gear15, gear16, gear17, gear18, gear19, gear20, gear21, gear22, gear23, gear24, gear25, gear26, gear27, gear28, gear29, gear30, gear31, gear32, gear33, gear34, gear35, gear36, gear37, gear38, gear39];
-
-return { gearRecords };
-})();
-// src/equipment/sockets.js
-const _unit17 = (() => {
-const anchors = {
-    Head: '头部中心',
-    Top: '头顶',
-    Brow: '额头',
-    Eyes: '眼前',
-    Chin: '下颌',
-    Socket: '面罩侧口',
-    Back: '背部',
-    Chest: '胸前',
-    Belt: '腰前',
-    Pelvis: '骨盆',
-    Shoulder_L: '左肩',
-    Shoulder_R: '右肩',
-    Wrist_L: '左腕',
-    Wrist_R: '右腕',
-    Hand_L: '左手掌',
-    Hand_R: '右手掌',
-    Thigh_L: '左大腿外侧',
-    Thigh_R: '右大腿外侧',
-    Knee_L: '左膝',
-    Knee_R: '右膝',
-    Ankle_L: '左踝',
-    Ankle_R: '右踝'
-  };
-
-return { anchors };
-})();
-// src/equipment/standard.js
-const _unit18 = (() => {
-const { need, assetOf } = _unit4;
-const { anchors } = _unit17;
-
-const slots={upper:'上装',lower:'下装',head:'头套',mask:'面部',air:'呼吸',pack:'背负',hands:'手套',feet:'鞋靴',extra:'挂件'};
-const validKey=v=>typeof v==='string' && /^[A-Za-z][A-Za-z0-9_-]{0,47}$/.test(v) && !Object.hasOwn(Object.prototype,v);
-const range=(v,a,b)=>Number.isFinite(v)&&v>=a&&v<=b;
-const triple=(v,a,b)=>Array.isArray(v)&&v.length===3&&v.every(x=>range(x,a,b));
-const color=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
-const allowed={
-  upper:['suit','kit.trim'],lower:['kit.pants','kit.trim'],head:['kit.rubber'],hands:['kit.rubber'],feet:['kit.rubber','kit.trim'],
-  mask:['kit.equip','fitX','fitY','fitZ','showStrap','glass','color','side'],air:['side','kit.equip'],
-  pack:['packSize','shoulder','waist','hoseDrop','showHose','kit.tank','tank'],
-  extra:['offset','rotation','scale','stretch','center']
-};
-const tests={
-  offset:v=>triple(v,-1200,1200),rotation:v=>triple(v,-180,180),scale:v=>range(v,.001,100000),stretch:v=>triple(v,10,400),
-  center:v=>typeof v==='boolean',side:v=>v===1||v===-1,tank:v=>['silver','sage'].includes(v),
-  showStrap:v=>typeof v==='boolean',showHose:v=>typeof v==='boolean',
-  glass:v=>range(v,4,75),shoulder:v=>range(v,-35,55),waist:v=>range(v,-36,60),hoseDrop:v=>range(v,-90,195)
-};
-for(const k of ['packSize','fitX','fitY','fitZ']) tests[k]=v=>range(v,65,140);
-
-function validateItem(obj){
-  need(obj?.format==='fitgear' && obj.schema===1,'需要 fitgear v1 装备文件');
-  const {id,name,slot,model,parameters,defaults,compatibleMasks:masks}=obj;
-  need(typeof slot==='string' && Object.hasOwn(slots,slot) && typeof id==='string' && id.startsWith(slot+'.') && validKey(id.slice(slot.length+1)),'装备 ID 与槽位不匹配');
-  for(const label of [name,obj.source,obj.license])need(typeof label==='string'&&label.trim() && label.length<=96,'请填写名称、来源及授权信息');
-  need(typeof obj.version==='string' && /^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(obj.version),'装备版本须为 x.y.z');
-  need(Number.isInteger(obj.order) && range(obj.order,0,9999) && obj.thumbnail==='iso','请检查顺序或缩略图模式');
-  need(typeof obj.anchor==='string' && Object.hasOwn(anchors,obj.anchor),'未知挂点');
-  need(Array.isArray(masks) && masks.every(validKey) && masks.length<=64,'面罩兼容表错误');
-  need(Array.isArray(parameters) && parameters.length<=16 && new Set(parameters).size===parameters.length &&
-    defaults && typeof defaults==='object' && !Array.isArray(defaults)&&Object.keys(defaults).length===parameters.length,'参数与默认值不一致');
-  for(const k of parameters)need(allowed[slot].includes(k)&&Object.hasOwn(defaults,k)&&(tests[k]||color)(defaults[k]),'参数范围或类型错误 · '+String(k).slice(0,32));
-  need(model && typeof model==='object','缺少模型定义');
-  if(slot==='extra'){
-    if(obj.dimensionsMm!==undefined)need(triple(obj.dimensionsMm,0,20000) && Math.max(...obj.dimensionsMm)>0,'装备标注尺寸无效');
-    need(allowed.extra.every(k=>parameters.includes(k)) && !masks.length,'挂件缺少变换参数');
-    need(model.kind==='glb'||(model.kind==='factory' && validKey(model.base)),'挂件需要内嵌 GLB 或已登记的工厂');
-    if(model.kind==='glb')need(typeof model.data==='string' && model.data.length>16 && model.data.length<=32000000 && model.data.length%4===0 && /^[A-Za-z0-9+/]+={0,2}$/.test(model.data),'GLB 数据缺失、过大或 Base64 不合法');
-  }else{
-    need(validKey(model.base) && (id===slot+'.none'?model.kind==='empty' && model.base==='none':model.kind==='parametric' && model.base!=='none'),'无效的参数化装备基础款');
-    need((slot==='air' && model.kind!=='empty')===!!masks.length,'呼吸件必须声明兼容面罩');
-    if(slot==='upper'||slot==='lower')need(range(model.padding,0,50)&&range(model.roughness,.05,.95),'请检查衣物厚度与粗糙度');
-    if('file' in model || 'stock' in model)need(validKey(model.stock)&&typeof model.file==='string'&&/^[A-Za-z0-9_-]+\.glb$/.test(model.file),'原始模型仅可引用项目内 GLB');
-  }
-  return obj;
-}
-
-function decodeGearMesh(record){
-  validateItem(record);
-  need(record.model.kind==='glb','需要独立 GLB 挂件包');
-  const bytes=Uint8Array.from(atob(record.model.data),c=>c.charCodeAt(0));
-  const v=new DataView(bytes.buffer);
-  need(bytes.length>=28 && v.getUint32(0,true)===0x46546c67 && v.getUint32(4,true)===2 && v.getUint32(8,true)===bytes.length &&
-    v.getUint32(16,true)===0x4e4f534a,'GLB 头或文件长度错误');
-  const size=v.getUint32(12,true);
-  need(size%4===0 && size+28<=bytes.length && v.getUint32(20+size,true)===bytes.length-28-size,'GLB 分块错误');
-  const j=JSON.parse(new TextDecoder().decode(bytes.subarray(20,20+size)));
-  need(j.asset?.version==='2.0' && j.buffers?.length===1 && !('uri' in j.buffers[0]) &&
-    !j.skins?.length && !j.animations?.length && !j.images?.length && !j.textures?.length && !j.extensionsRequired?.length,
-    '请导出无贴图、无骨骼、无动画、无外链的静态 GLB 2.0');
-  const len=j.buffers[0].byteLength;
-  need(Number.isInteger(len)&&len>0&&len<=bytes.length-size-28,'GLB 缓冲区越界');
-  for(const b of j.bufferViews||[]){
-    need(b.buffer===0 && Number.isInteger(b.byteOffset??0) && (b.byteOffset??0)>=0 && Number.isInteger(b.byteLength) && b.byteLength>0 &&
-      b.byteLength+(b.byteOffset??0)<=len && !b.extensions?.EXT_meshopt_compression,'无效的网格缓冲区');
-  }
-  for(const mesh of j.meshes||[])for(const p of mesh.primitives){
-    need(!p.targets && !p.extensions?.KHR_draco_mesh_compression && (p.mode??4)===4,'仅支持静态三角形');
-    for(const index of [p.attributes.POSITION,p.indices].filter(i=>i!=null)){
-      const a=j.accessors?.[index], b=j.bufferViews?.[a?.bufferView];
-      const stride=index===p.attributes.POSITION ? (a?.componentType===5126?12:0) : ({5121:1,5123:2,5125:4}[a?.componentType]||0);
-      need(stride && b && Number.isInteger(a.count) && a.count>0 && Number.isInteger(a.byteOffset??0) && (a.byteOffset??0)>=0 &&
-        Number.isInteger(b.byteStride??stride) && (b.byteStride??stride)>=stride &&
-        (a.byteOffset??0)+(a.count-1)*(b.byteStride??stride)+stride<=b.byteLength,'顶点或索引数据无效');
-    }
-  }
-  for(const m of j.materials||[]){
-    const p=m.pbrMetallicRoughness||{}, c=p.baseColorFactor || [1,1,1,1];
-    need(Array.isArray(c)&&c.length===4&&c.every(x=>range(x,0,1))&&range(p.roughnessFactor??1,0,1)&&range(p.metallicFactor??1,0,1),'材质参数无效');
-  }
-  const mesh=assetOf(bytes.buffer,record.name+'.glb');
-  if(record.dimensionsMm)need(record.dimensionsMm.every((v,i)=>Math.abs(mesh.dims[i]-v)<=Math.max(2,v*.1)),
-    'GLB 与标注尺寸不符，请检查单位和模型朝向');
-  return mesh;
-}
-
-return { slots, validateItem, decodeGearMesh };
-})();
-// src/equipment/registry.js
-const _unit19 = (() => {
-const { gearRecords } = _unit16;
-const { slots, validateItem } = _unit18;
-const { need } = _unit4;
-
-function registerItems(records){
-  const itemsById=Object.create(null), wardrobe={}, routes=Object.create(null);
-  for(const [slot,title] of Object.entries(slots)) if(slot!=='extra')wardrobe[slot]=[title,{}];
-  const items=[...records].map(validateItem).sort((a,b)=>a.order-b.order);
-  for(const rec of items){
-    const {id,slot,name,compatibleMasks}=rec;
-    need(!itemsById[id],'重复的装备编号 · '+id);
-    itemsById[id]=rec;
-    const key=id.split('.')[1];
-    if(slot!=='extra')wardrobe[slot][1][key]=name;
-    if(slot==='air'&&key!=='none')routes[key]=compatibleMasks;
-  }
-  for(const {slot,model,id,compatibleMasks} of items){
-    if(slot!=='extra'){
-      const original=itemsById[slot+'.'+model.base];
-      need(original && original.model.base===model.base,'找不到基础款 · '+id);
-      for(const mask of compatibleMasks)need(itemsById['mask.'+mask],'兼容面罩不存在 · '+mask);
-    }
-  }
-  return {itemsById,items,wardrobe,routes};
-}
-const {itemsById,items,wardrobe,routes}=registerItems(gearRecords);
-
-function modelKey(slot,key){
-  return itemsById[slot+'.'+key]?.model.base || key;
-}
-function rigSettings(s){
-  const kit={...s.kit};
-  let changed=false;
-  for(const slot of Object.keys(wardrobe)){
-    const key=modelKey(slot,kit[slot]);
-    if(key!==kit[slot]){changed=true;kit[slot]=key}
-  }
-  return changed?{...s,kit,variants:s.kit}:s;
-}
-function applyDefaults(s,rec){
-  for(const [key,value] of Object.entries(rec.defaults)){
-    if(key.startsWith('kit.'))s.kit[key.slice(4)]=value;
-    else s[key]=value;
-  }
-}
-
-return { itemsById, items, wardrobe, routes, registerItems, modelKey, rigSettings, applyDefaults };
-})();
 // src/equipment/clothes.js
-const _unit20 = (() => {
-const { itemsById } = _unit19;
-const { I, O, PI, X, abs, add, atan2, clamp, cos, curve, max, mul, orient, rot, round, sample, sin, sp, tau, tint } = _unit1;
+const _unit26 = (() => {
+const { itemsById } = _unit15;
+const { I, O, PI, X, abs, add, atan2, clamp, cos, curve, max, mul, orient, rot, round, sample, sin, sp, tau, tint } = _unit0;
 
 function createClothes(ctx) {
   const {
@@ -3312,7 +3921,7 @@ function createClothes(ctx) {
 return { createClothes };
 })();
 // src/actors/poses.js
-const _unit21 = (() => {
+const _unit27 = (() => {
 
 
 const jointNames = {
@@ -3417,11 +4026,11 @@ function preset(id, side = 1) {
 return { preset, poses, jointNames };
 })();
 // src/actors/body.js
-const _unit22 = (() => {
-const { autoFigure, chestBase, circumference, fitSection, hipBase, measurements } = _unit13;
-const { I, O, PI, Y, abs, add, clamp, cos, deg, max, min, mul, orient, rot, sample, sin, sqrt, tau } = _unit1;
-const { neckProfile } = _unit12;
-const { preset } = _unit21;
+const _unit28 = (() => {
+const { autoFigure, chestBase, circumference, fitSection, hipBase, measurements } = _unit10;
+const { I, O, PI, Y, abs, add, clamp, cos, deg, max, min, mul, orient, rot, sample, sin, sqrt, tau } = _unit0;
+const { neckProfile } = _unit9;
+const { preset } = _unit27;
 
 function createBody(ctx) {
   const {
@@ -3699,10 +4308,10 @@ function createBody(ctx) {
 return { createBody };
 })();
 // src/actors/cache.js
-const _unit23 = (() => {
-const { fittedHair } = _unit14;
-const { preset } = _unit21;
-const { I, deg, mm, rot, xf } = _unit1;
+const _unit29 = (() => {
+const { fittedHair } = _unit11;
+const { preset } = _unit27;
+const { I, deg, mm, rot, xf } = _unit0;
 
 function createCache(ctx) {
   const {
@@ -3765,9 +4374,9 @@ function createCache(ctx) {
 return { createCache };
 })();
 // src/equipment/respirator.js
-const _unit24 = (() => {
-const { I, O, PI, X, Y, Z, abs, add, atan2, clamp, cos, cross, curve, deg, dot, hypot, inv3, max, min, mix, mm, mul, mv, norm, orient, rot, sample, sign, sin, sp, sqrt, sub, tau, world, xf } = _unit1;
-const { initialChin, strapSpace } = _unit14;
+const _unit30 = (() => {
+const { I, O, PI, X, Y, Z, abs, add, atan2, clamp, cos, cross, curve, deg, dot, hypot, inv3, max, min, mix, mm, mul, mv, norm, orient, rot, sample, sign, sin, sp, sqrt, sub, tau, world, xf } = _unit0;
+const { initialChin, strapSpace } = _unit11;
 
 function createRespirator(ctx) {
   const {
@@ -4298,8 +4907,8 @@ function createRespirator(ctx) {
 return { createRespirator };
 })();
 // src/equipment/scba.js
-const _unit25 = (() => {
-const { I, O, PI, X, Y, Z, add, at, cos, deg, max, min, mix, orient, rot, sample, sin, world } = _unit1;
+const _unit31 = (() => {
+const { I, O, PI, X, Y, Z, add, at, cos, deg, max, min, mix, orient, rot, sample, sin, world } = _unit0;
 
 function createPack(ctx) {
   const {
@@ -4492,10 +5101,10 @@ function createPack(ctx) {
 return { createPack };
 })();
 // src/equipment/dive.js
-const _unit26 = (() => {
-const { assetOf } = _unit4;
-const { I, O, PI, X, Y, Z, abs, add, at, cos, curve, hypot, mul, orient, rot, sample, sin, sqrt, sub, tau, tint, world } = _unit1;
-const { strapSpace } = _unit14;
+const _unit32 = (() => {
+const { assetOf } = _unit2;
+const { I, O, PI, X, Y, Z, abs, add, at, cos, curve, hypot, mul, orient, rot, sample, sin, sqrt, sub, tau, tint, world } = _unit0;
+const { strapSpace } = _unit11;
 
 function createDive(ctx) {
   const {
@@ -4828,8 +5437,8 @@ function createDive(ctx) {
 return { createDive };
 })();
 // src/equipment/assemble.js
-const _unit27 = (() => {
-const { PI, rot } = _unit1;
+const _unit33 = (() => {
+const { PI, rot } = _unit0;
 
 function createEquipment(ctx) {
   const {
@@ -4891,9 +5500,9 @@ function createEquipment(ctx) {
 return { createEquipment };
 })();
 // src/equipment/anchors.js
-const _unit28 = (() => {
-const { anchors } = _unit17;
-const { I, O, Y, at, mm, mul, rot, tau } = _unit1;
+const _unit34 = (() => {
+const { anchors } = _unit13;
+const { I, O, Y, at, mm, mul, rot, tau } = _unit0;
 
 function createAnchors(ctx) {
   const {
@@ -4986,117 +5595,9 @@ function createAnchors(ctx) {
 
 return { createAnchors };
 })();
-// src/equipment/catalog.js
-const _unit29 = (() => {
-const { defaults, defaultsKit } = _unit14;
-
-const { wardrobe, routes, modelKey, rigSettings, itemsById, applyDefaults } = _unit19;
-const looks = {
-  daily: ['日常', 'tee', 'cargo', 'none', 'none', 'none', 'none', 'none', 'boots', '#407683', '#303e52', '#ffbf6a', '#e8b1b6'],
-  fit: ['运动', 'active', 'active', 'none', 'none', 'none', 'none', 'none', 'boots', '#285469', '#24384d', '#80dccc', '#efb8bc'],
-  snorkel: ['浮潜', 'wet', 'wet', 'none', 'sakura', 'snorkel', 'none', 'none', 'fins', '#293243', '#293243', '#e7a3a9', '#ee9aa8'],
-  dive: ['水肺', 'wet', 'wet', 'none', 'sakura', 'sas', 'bcd', 'neoprene', 'fins', '#212e42', '#212e42', '#54c9d4', '#eca5b6'],
-  ocean: ['全面潜水', 'dry', 'dry', 'hood', 'ocean', 'full', 'bcd', 'neoprene', 'fins', '#b34a32', '#252935', '#eeb357', '#e8a836'],
-  rescue: ['空气呼吸器', 'jacket', 'cargo', 'none', 'pro', 'ldv', 'scba', 'neoprene', 'high', '#3b5156', '#373f48', '#ffb12e', '#f5b137'],
-  chemical: ['防化', 'haz', 'haz', 'hood', 'pro', 'filter', 'none', 'rubber', 'high', '#f0ac20', '#f0ac20', '#272d35', '#efb64e'],
-  gloss: ['胶衣', 'latex', 'latex', 'none', 'none', 'none', 'none', 'rubber', 'high', '#4e293b', '#4e293b', '#d59d81', '#dc6e94']
-};
-function syncMode(s) {
-  let c = rigSettings(s).kit;
-  s.mode = c.mask === 'pro' ? c.air === 'ldv' ? s.mode === 'loose' ? 'loose' : 'scba' : c.air === 'filter' ? 'filter' : 'bare' : c.pack === 'scba' ? 'pack' : 'none';
-}
-function legacyKit(s, mode) {
-  let c = s.kit;
-  c.mask = ['none', 'pack'].includes(mode) ? 'none' : 'pro';
-  c.pack = ['pack', 'scba', 'loose'].includes(mode) ? 'scba' : 'none';
-  c.air = mode === 'filter' ? 'filter' : ['scba', 'loose', 'pack'].includes(mode) ? 'ldv' : 'none';
-  s.mode = mode;
-}
-function wearLook(s, key) {
-  let [name, upper, lower, head, mask, air, pack, hands, feet, top, pants, trim, equip] = looks[key];
-  s.kit = {
-    ...defaultsKit(),
-    upper,
-    lower,
-    head,
-    mask,
-    air,
-    pack,
-    hands,
-    feet,
-    pants,
-    trim,
-    equip
-  };
-  s.suit = top;
-  s.color = key === 'chemical' ? '#23252b' : '#ffb125';
-  s.guide = true;
-  s.grip = false;
-  s.mode = 'none';
-  s.showHose = true;
-  s.showStrap = true;
-  for (let k of ['fitX', 'fitY', 'fitZ', 'packSize']) s[k] = 100;
-  for (let k of ['waist', 'shoulder', 'hoseDrop']) s[k] = 0;
-  for (let k of ['offsets', 'angles']) for (let id in s[k]) if (!/^(Extra|Hair)/.test(id)) delete s[k][id];
-  syncMode(s);
-  return s;
-}
-function matches(air,mask) {
-  return routes[air]?.some(id=>id===mask||id===modelKey('mask',mask));
-}
-function wearPiece(s, k, v) {
-  let c = s.kit,
-    other = '',
-    drop = ids => {
-      for (let id of ids) {
-        delete s.offsets[id];
-        delete s.angles[id];
-      }
-    };
-  if (!Object.hasOwn(wardrobe, k) || !Object.hasOwn(wardrobe[k][1], v)) return '';
-  c[k] = v;
-  if (k === 'mask') {
-    drop(['HEAD_PM']);
-    s.fitX = s.fitY = s.fitZ = 100;
-    if (c.air !== 'none' && !matches(c.air,v)) {
-      c.air = 'none';
-      other = '已移除不匹配的面部配件';
-    }
-  }
-  if (k === 'air' && v !== 'none' && !matches(v,c.mask)) {
-    c.mask = routes[v][0];
-    other = c.mask === 'none' ? '已为呼吸配件留出口部空间' : '已配套换上' + wardrobe.mask[1][c.mask];
-    drop(['HEAD_PM']);
-    s.fitX = s.fitY = s.fitZ = 100;
-  }
-  if (k === 'pack') {
-    drop(['BACK_SCBA']);
-    s.packSize = 100;
-  }
-  if (['air', 'mask'].includes(k)) {
-    s.mode = 'none';
-    s.grip = false;
-    drop(['LDV', 'FILTER', 'Primary']);
-  }
-  const rec=itemsById[k+'.'+v];
-  if(rec && rec.model.base!==v)applyDefaults(s,rec);
-  syncMode(s);
-  return other;
-}
-function equipmentPresent(s) {
-  return s.kit.mask !== 'none' || s.kit.air !== 'none' || s.kit.pack !== 'none';
-}
-function startStudio() {
-  return wearLook(defaults(), 'fit');
-}
-
-
-
-return { wardrobe, syncMode, legacyKit, equipmentPresent, startStudio, looks, wearLook, wearPiece };
-})();
 // src/equipment/import.js
-const _unit30 = (() => {
-const { b64, need } = _unit4;
+const _unit35 = (() => {
+const { b64, need } = _unit2;
 
 // The paired-file draft allowed IDs outside the eight native slots. Keep the
 // original ID and revision on the actor. The inventory namespaces them separately.
@@ -5143,16 +5644,16 @@ async function readGearFiles(files){
 return { readGearFiles, draftIdentity };
 })();
 // src/project/actor-codec.js
-const _unit31 = (() => {
+const _unit36 = (() => {
 const { verifyProps, MAX_ACTOR_PROPS } = _unit8;
-const { assetOf, b64, need } = _unit4;
-const { chinLimits, cuts, defaults, hairBase, hairLimits } = _unit14;
-const { jointNames, poses } = _unit21;
-const { clamp, max, tint } = _unit1;
-const { fineShape, linkFigure, linkedKeys, measureList, measurements, syncAnatomy } = _unit13;
-const { equipmentPresent, legacyKit, syncMode, wardrobe } = _unit29;
-const { neckDelta } = _unit12;
-const { draftIdentity } = _unit30;
+const { assetOf, b64, need } = _unit2;
+const { chinLimits, cuts, defaults, hairBase, hairLimits } = _unit11;
+const { jointNames, poses } = _unit27;
+const { clamp, max, tint } = _unit0;
+const { fineShape, linkFigure, linkedKeys, measureList, measurements, syncAnatomy } = _unit10;
+const { equipmentPresent, legacyKit, syncMode, wardrobe } = _unit16;
+const { neckDelta } = _unit9;
+const { draftIdentity } = _unit35;
 
 function gearIdentity(o){
   if(o.gearId===undefined)return {};
@@ -5295,10 +5796,10 @@ function createAssets(ctx) {
 return { createAssets, gearIdentity };
 })();
 // src/geometry/assemble.js
-const _unit32 = (() => {
-const { I, O, X, Y, Z, mm, mul } = _unit1;
-const { rigSettings } = _unit19;
-const { normals } = _unit3;
+const _unit37 = (() => {
+const { I, O, X, Y, Z, mm, mul } = _unit0;
+const { rigSettings } = _unit15;
+const { normals } = _unit1;
 
 function createModel(ctx) {
   const {
@@ -5353,8 +5854,8 @@ function createModel(ctx) {
 return { createModel };
 })();
 // src/io/rig.js
-const _unit33 = (() => {
-const { abs, at, clamp, cross, inverse, max, mv, norm, world, xf } = _unit1;
+const _unit38 = (() => {
+const { abs, at, clamp, cross, inverse, max, mv, norm, world, xf } = _unit0;
 
 function createRig(ctx) {
   const {
@@ -5488,8 +5989,8 @@ function createRig(ctx) {
 return { createRig };
 })();
 // src/extensions/items/Brow.js
-const _unit34 = (() => {
-const { I, O, X, Y, orient, rot, tau } = _unit1;
+const _unit39 = (() => {
+const { I, O, X, Y, orient, rot, tau } = _unit0;
 
 function Brow({box,cyl,ring,local,material}) {
   material('LED','#9de0e8',.18,.21);
@@ -5511,8 +6012,8 @@ function Brow({box,cyl,ring,local,material}) {
 return { Brow };
 })();
 // src/extensions/items/Wrist_L.js
-const _unit35 = (() => {
-const { I, O, X, Y, orient, rot, tau } = _unit1;
+const _unit40 = (() => {
+const { I, O, X, Y, orient, rot, tau } = _unit0;
 
 function Wrist_L({box,cyl,ring,local,material}) {
   material('LED','#9de0e8',.18,.21);
@@ -5533,8 +6034,8 @@ function Wrist_L({box,cyl,ring,local,material}) {
 return { Wrist_L };
 })();
 // src/extensions/items/fieldCase.js
-const _unit36 = (() => {
-const { O, X, Y } = _unit1;
+const _unit41 = (() => {
+const { O, X, Y } = _unit0;
 
 function fieldCase({box, cyl}) {
   box('Graphite', [0,-157,0], [126,213,324], 14,.32);
@@ -5552,8 +6053,8 @@ function fieldCase({box, cyl}) {
 return { fieldCase };
 })();
 // src/extensions/items/radio.js
-const _unit37 = (() => {
-const { O, X, Y } = _unit1;
+const _unit42 = (() => {
+const { O, X, Y } = _unit0;
 
 function radio({box, cyl, material}) {
   material('Display', '#8ac6a6', .22);
@@ -5572,12 +6073,12 @@ function radio({box, cyl, material}) {
 return { radio };
 })();
 // src/extensions/props.js
-const _unit38 = (() => {
-const { items } = _unit19;
-const { Brow } = _unit34;
-const { Wrist_L } = _unit35;
-const { fieldCase } = _unit36;
-const { radio } = _unit37;
+const _unit43 = (() => {
+const { items } = _unit15;
+const { Brow } = _unit39;
+const { Wrist_L } = _unit40;
+const { fieldCase } = _unit41;
+const { radio } = _unit42;
 
 const factories={Brow,Wrist_L,fieldCase,radio};
 const props = [
@@ -5591,10 +6092,10 @@ const props = [
 return { props };
 })();
 // src/equipment/samples.js
-const _unit39 = (() => {
-const { props } = _unit38;
-const { defaults } = _unit14;
-const { normals } = _unit3;
+const _unit44 = (() => {
+const { props } = _unit43;
+const { defaults } = _unit11;
+const { normals } = _unit1;
 
 function createSamples(ctx) {
   const {group,palette,use}=ctx.shapes;
@@ -5626,24 +6127,24 @@ function createSamples(ctx) {
 return { createSamples };
 })();
 // src/core/engine.js
-const _unit40 = (() => {
-const { createShapes } = _unit9;
-const { createSkin } = _unit10;
-const { createFace } = _unit11;
-const { createHair } = _unit15;
-const { createClothes } = _unit20;
-const { createBody } = _unit22;
-const { createCache } = _unit23;
-const { createRespirator } = _unit24;
-const { createPack } = _unit25;
-const { createDive } = _unit26;
-const { createEquipment } = _unit27;
-const { createAnchors } = _unit28;
-const { createAssets } = _unit31;
-const { createModel } = _unit32;
-const { createRig } = _unit33;
+const _unit45 = (() => {
+const { createShapes } = _unit21;
+const { createSkin } = _unit23;
+const { createFace } = _unit24;
+const { createHair } = _unit25;
+const { createClothes } = _unit26;
+const { createBody } = _unit28;
+const { createCache } = _unit29;
+const { createRespirator } = _unit30;
+const { createPack } = _unit31;
+const { createDive } = _unit32;
+const { createEquipment } = _unit33;
+const { createAnchors } = _unit34;
+const { createAssets } = _unit36;
+const { createModel } = _unit37;
+const { createRig } = _unit38;
 const { createWriter } = _unit6;
-const { createSamples } = _unit39;
+const { createSamples } = _unit44;
 
 // Mesh buffers and mutable caches belong to exactly one actor or export job.
 function createEngine(store = { uid: 0, bank: new Map() }, stock = {}) {
@@ -5671,8 +6172,8 @@ function createEngine(store = { uid: 0, bank: new Map() }, stock = {}) {
 return { createEngine };
 })();
 // src/io/scene-glb.js
-const _unit41 = (() => {
-const { matrix4 } = _unit1;
+const _unit46 = (() => {
+const { matrix4 } = _unit0;
 
 // Combine only the GLBs written by our actor exporter. Each actor keeps its own
 // skeleton, inverse bind matrices, materials, accessory hierarchy and mesh space.
@@ -5682,8 +6183,8 @@ function sceneGLB(layers, rigged) {
     materials:[], bufferViews:[], accessors:[], buffers:[] };
   const chunks = [];
   let length = 0;
-  for (const { actor, transform, model, kind } of layers) {
-    const bytes = model.writer.glb(kind==='ground' ? false : rigged, 'both');
+  for (const { actor, object, transform, model, kind } of layers) {
+    const bytes = model.writer.glb(actor ? rigged : false, 'both');
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     const end = 20 + view.getUint32(12, true);
     const src = JSON.parse(new TextDecoder().decode(bytes.subarray(20, end)));
@@ -5694,12 +6195,13 @@ function sceneGLB(layers, rigged) {
     const toNode = n => n + base;
     out.scenes[0].nodes.push(out.nodes.length);
     out.nodes.push({
-      name: actor ? actor.id + ' · ' + actor.name : 'Ground', extras:actor ? {actor:actor.id} : {world:kind},
+      name: actor ? actor.id + ' · ' + actor.name : object ? object.id+' · '+object.name : 'Ground',
+      extras: actor ? {actor:actor.id} : object ? {world:kind,object:object.id,kind:object.kind} : {world:kind},
       matrix: matrix4(transform),
       children:src.scenes[src.scene].nodes.map(toNode)
     });
     for (const n of src.nodes) {
-      if (actor) n.name = actor.id + '_' + n.name;
+      if (actor || object) n.name = (actor || object).id + '_' + n.name;
       if (n.mesh != null) n.mesh += g;
       if (n.skin != null) n.skin += s;
       if (n.children) n.children = n.children.map(toNode);
@@ -5750,130 +6252,16 @@ function sceneGLB(layers, rigged) {
 
 return { sceneGLB };
 })();
-// src/project/document.js
-const _unit42 = (() => {
-const { defaultWorld, readWorld, readShots, readComposition, cameraOf, triplet } = _unit7;
-const { MAX_ASSET_BYTES } = _unit8;
-const { startStudio, wearLook } = _unit29;
-const { measurements } = _unit13;
-const { hairBase } = _unit14;
-const { need } = _unit4;
-
-const ACTOR_LIMIT = 4;
-const FORMAT = 'fit5';
-const safeName = (v, fallback) => String(v || fallback).trim().slice(0, 60) || fallback;
-
-function newActor(id, sex = 'F') {
-  const state = startStudio();
-  Object.assign(state, measurements(sex), { sex, hair: hairBase(sex) });
-  if (sex === 'M') wearLook(state, 'daily');
-  return { id, name: '角色 ' + id.slice(1), position: [0, 0, 0], rotation: [0, 0, 0], state };
-}
-
-function newProject() {
-  return { title: '未命名场景', actors: [newActor('p1')], active: 'p1', world:defaultWorld(), shots:[] };
-}
-
-function activeActor(doc) {
-  const actor = doc.actors.find(a => a.id === doc.active);
-  need(actor, '项目没有选中的角色');
-  return actor;
-}
-
-function addActor(doc, kind) {
-  need(doc.actors.length < ACTOR_LIMIT, '当前版本每个项目最多四人');
-  const prior = activeActor(doc);
-  let index = 1;
-  while (doc.actors.some(a => a.id === 'p' + index)) index++;
-  const actor = newActor('p' + index, kind === 'M' ? 'M' : 'F');
-  if (kind === 'copy') {
-    actor.state = structuredClone(prior.state);
-    actor.name = prior.name.slice(0, 49) + ' 副本 ' + index;
-    actor.rotation = [...prior.rotation];
-  }
-  const offsets = [780, -780, 1560, -1560, 2340, -2340];
-  const x = offsets.map(x => x + prior.position[0]).find(x =>
-    Math.abs(x) <= 6000 && doc.actors.every(a => Math.abs(a.position[0] - x) >= 640));
-  actor.position = [x ?? 0, doc.world.ground.y, prior.position[2]];
-  doc.actors.push(actor);
-  doc.active = actor.id;
-  return actor;
-}
-
-function removeActive(doc) {
-  need(doc.actors.length > 1, '至少保留一个角色');
-  doc.actors = doc.actors.filter(a => a.id !== doc.active);
-  doc.active = doc.actors.at(-1).id;
-}
-
-function arrangeLine(doc) {
-  doc.actors.forEach((a, i) => {
-    a.position = [(i - (doc.actors.length - 1) / 2) * 780, doc.world.ground.y, 0];
-    a.rotation = [0, 0, 0];
-  });
-}
-
-// Migrate at the document boundary. Actor payloads reuse the validated fit4 decoder.
-function decodeDocument(d, codec) {
-  need(d && typeof d === 'object', '请载入项目 JSON');
-  let doc, group = false, camera = null;
-  const scope = ['gear','body','both'].includes(d.scope) ? d.scope : 'both';
-  if (d.format === FORMAT) {
-    need(d.version === 1 && d.units === 'mm', '此项目需要兼容的新版本');
-    need(Array.isArray(d.actors) && d.actors.length && d.actors.length <= ACTOR_LIMIT, '角色数量无效');
-    const ids = new Set();
-    const actors = d.actors.map(entry => {
-      const { id, state } = entry;
-      need(/^p[1-9][0-9]{0,6}$/.test(id) && typeof id === 'string' && !ids.has(id), '角色编号无效');
-      ids.add(id);
-      need(Number.isFinite(state?.shape?.neckDelta), '颈部参数缺失');
-      return {
-        id, name: safeName(entry.name, id),
-        position: triplet(entry.position, 6000), rotation: triplet(entry.rotation, 180),
-        state: codec.restoreProject({ format:'fit4', state, assets: d.assets })
-      };
-    });
-    group = d.group === true;
-    doc = { title: safeName(d.title, '新项目'), actors, active:d.active, ...readComposition(d,group,scope) };
-    activeActor(doc);
-    camera = cameraOf(d.camera);
-  } else {
-    doc = newProject();
-    doc.title = '旧版项目';
-    doc.actors[0].state = codec.restoreProject(d);
-  }
-  const focus=group?'scene':['head','pack','all','full'].includes(d.focus)?d.focus:'full';
-  return { doc, scope, group, focus, camera, legacy: d.format !== FORMAT };
-}
-
-function encodeDocument(doc, options, store, encode) {
-  const assets = Object.create(null);
-  let size = 0;
-  for (const actor of doc.actors) {
-    for (const item of actor.state.extras) {
-      if (Object.hasOwn(assets, item.asset)) continue;
-      const entry = store.bank.get(item.asset);
-      need(entry, '找不到附件网格');
-      size += entry.bytes.length;
-      need(size <= MAX_ASSET_BYTES, '此项目的独立配件已超过 96 MB，请先减少配件');
-      assets[item.asset] = { name: entry.label, data: encode(entry.bytes) };
-    }
-  }
-  return { format: FORMAT, version: 1, units: 'mm', ...structuredClone(doc), world:readWorld(doc.world), shots:readShots(doc.shots), assets,
-    focus:options.group?'scene':options.focus||'full',camera: cameraOf(options.camera), group: !!options.group, scope: options.scope || 'both' };
-}
-
-return { ACTOR_LIMIT, FORMAT, newActor, newProject, activeActor, addActor, removeActive, arrangeLine, decodeDocument, encodeDocument };
-})();
 // src/project/session.js
-const _unit43 = (() => {
+const _unit47 = (() => {
+const { objectLayers } = _unit22;
 const { groundLayer } = _unit7;
 const { MAX_ASSET_BYTES } = _unit8;
-const { createEngine } = _unit40;
-const { O, add, at, deg, mul, mv, rot, world, xf } = _unit1;
-const { b64, need } = _unit4;
-const { sceneGLB } = _unit41;
-const { activeActor, encodeDocument, decodeDocument } = _unit42;
+const { createEngine } = _unit45;
+const { O, add, at, deg, mul, mv, rot, world, xf } = _unit0;
+const { b64, need } = _unit2;
+const { sceneGLB } = _unit46;
+const { activeActor, encodeDocument, decodeDocument } = _unit17;
 
 // The lowest foot in a pose defines floor height before the user offsets the actor.
 function floorOrigin(model) {
@@ -5902,6 +6290,7 @@ function placement(actor, origin) {
 function createSession(stock = {}) {
   const store = { uid:0, bank:new Map() };
   const slots = new Map();
+  const objects=objectLayers();
   const engine = id => {
     if (!slots.has(id)) slots.set(id, { model:createEngine(store,stock) });
     return slots.get(id).model;
@@ -5944,6 +6333,7 @@ function createSession(stock = {}) {
       model.model.build(layer.model.settings);
       return {...layer, model};
     });
+    if (group) outputs.push(...objects(doc));
     if (group && includeGround) outputs.push(groundLayer(doc.world.ground));
     return group ? sceneGLB(outputs,rigged) : outputs[0].model.writer.glb(rigged,scope);
   }
@@ -5954,17 +6344,208 @@ function createSession(stock = {}) {
     const origin=floorOrigin(model);
     return {actor,model,origin,transform:placement({...actor,position:O,rotation:O},origin)};
   }
-  return { engine, layers, isolated, save, load, exportGLB, clear:()=>slots.clear() };
+  return { engine, layers, objects, isolated, save, load, exportGLB, clear:()=>slots.clear() };
 }
 
 return { floorOrigin, placement, createSession };
 })();
+// src/actors/handles.js
+const _unit48 = (() => {
+const { at, clamp, compose, deg, dot, mm, rot, sub, world } = _unit0;
+const { jointNames } = _unit27;
+const { projection } = _unit20;
+
+// Use the film gate in CSS pixels. The shader's perspective divisor and offsets
+// must match on high-DPI displays, with a tilted camera or a cropped gate.
+function screenPoint(renderer,p){
+  const {viewState:state,cv}=renderer;
+  const [right,up,eye]=renderer.camera(),[u,v,q]=projection(state);
+  const d=sub(p,state.target),z=dot(eye,d),w=1-z*q;
+  if(w<=.001 || Math.abs(z)>20000*w)return null;
+  const scale=cv.clientHeight/(state.span*w);
+  return {x:cv.clientWidth*(1+u)*.5+dot(right,d)*scale,
+    y:cv.clientHeight*(1-v)*.5-dot(up,d)*scale,z,scale};
+}
+
+function jointsOnScreen(renderer,layer){
+  const body=layer.model.roots.body;
+  if(!body)return [];
+  return Object.keys(jointNames).flatMap(id=>{
+    const n=body[id];
+    if(!n)return [];
+    const p=screenPoint(renderer,compose(layer.transform,world(n)).p);
+    return p?[{id,...p}]:[];
+  });
+}
+// Analytic estimates for occlusion, never a GPU readback. Compare the joint
+// against the projected centre lines of nearer limbs and torsos.
+function segments(points){
+  const byId=Object.fromEntries(points.map(p=>[p.id,p]));
+  const out=[];
+  function link(a,b,r){
+    if(byId[a]&&byId[b])out.push([byId[a],byId[b],r]);
+  }
+  link('Pelvis','Spine',93);link('Spine','Neck',108);link('Arm_L','Arm_R',52);
+  for(const side of ['_L','_R']){
+    link('Arm'+side,'Elbow'+side,41);link('Elbow'+side,'Hand'+side,33);
+    link('Thigh'+side,'Knee'+side,67);link('Knee'+side,'Foot'+side,48);
+  }
+  return out;
+}
+function covered(p,[a,b,r]){
+  if(p===a||p===b)return false;
+  const dx=b.x-a.x,dy=b.y-a.y;
+  const t=clamp(((p.x-a.x)*dx+(p.y-a.y)*dy)/Math.max(1,dx*dx+dy*dy),0,1);
+  return (a.z+(b.z-a.z)*t>p.z+45) &&
+    Math.hypot(p.x-a.x-dx*t,p.y-a.y-dy*t)<r*(a.scale+(b.scale-a.scale)*t);
+}
+
+function jointHandles(renderer,layers,active){
+  const sets=layers.map(l=>({id:l.actor.id,points:jointsOnScreen(renderer,l)}));
+  const foreground=sets.flatMap(set=>segments(set.points));
+  const points=sets.find(s=>s.id===active)?.points||[];
+  const {clientWidth:w,clientHeight:h}=renderer.cv;
+  const placed=[];
+  // Always offer the far side as a separate target, with a leader back to
+  // the true pivot. A 30px gap keeps targets usable on touch screens.
+  for(const p of points.sort((a,b)=>b.z-a.z)){
+    if(p.x<0||p.x>w||p.y<0||p.y>h)continue;
+    p.behind=foreground.some(seg=>covered(p,seg)) ||
+      placed.some(q=>q.z-p.z>40&&Math.hypot(q.x-p.x,q.y-p.y)<20);
+    const side=p.id.endsWith('_R')?-1:1;
+    for(let i=0;i<=80;i++){
+      const dist=i?31*Math.ceil(i/12):0;
+      const angle=(i-1)*Math.PI/6;
+      p.left=clamp(p.x+side*dist*Math.cos(angle),13,w-13);
+      p.top=clamp(p.y+dist*Math.sin(angle),13,h-13);
+      if(placed.every(q=>Math.hypot(q.left-p.left,q.top-p.top)>=29))break;
+    }
+    placed.push(p);
+  }
+  return placed;
+}
+
+// Differentiate a virtual endpoint about each local Euler axis. A damped
+// least-squares solve maps a screen drag to the rotation of just this joint.
+function makeRotation(renderer,layer,id,angles,mode,sensitivity){
+  const origin=[...angles];
+  const node=layer.model.roots.body[id];
+  const parent=node.up?compose(layer.transform,world(node.up)):layer.transform;
+  const pivot=at(parent,node.t.p);
+  const end=id==='Neck'||id.startsWith('Foot')?[0,0,145]:
+    id==='Spine'||id==='Pelvis'?[0,200,0]:[0,-200,0];
+  const tip=a=>screenPoint(renderer,at({p:pivot,r:mm(parent.r,rot(...a.map(v=>v*deg)))},end));
+  const axes=origin.map((_,i)=>{
+    const nudge=d=>tip(origin.map((a,j)=>i===j?a+d:a));
+    const plus=nudge(.5),minus=nudge(-.5);
+    return plus&&minus?[plus.x-minus.x,plus.y-minus.y]:[0,0];
+  });
+  const size=Math.max(.001,...axes.map(a=>Math.hypot(...a)));
+  const x=axes.map(a=>a[0]/size),y=axes.map(a=>a[1]/size);
+  const a=dot(x,x)+.16,b=dot(x,y),c=dot(y,y)+.16,det=a*c-b*b;
+  return (dx,dy)=>{
+    const u=(c*dx-b*dy)/det,v=(a*dy-b*dx)/det;
+    return origin.map((base,i)=>{
+      const change=mode==='screen'?1.16*(x[i]*u+y[i]*v):mode==='xyz'[i]?dx-dy:0;
+      return clamp(base+Math.round(change*sensitivity),-180,180);
+    });
+  };
+}
+
+return { screenPoint, jointHandles, makeRotation };
+})();
+// src/editor/joints.js
+const _unit49 = (() => {
+const { jointHandles, makeRotation } = _unit48;
+const { jointNames, preset } = _unit27;
+const { $, fillList } = _unit18;
+
+function createJointControls(app){
+  const enabled={pose:true,scene:false};
+  const angles=()=>app.state.joints[app.jointId] || preset(app.state.stance,app.state.side)[app.jointId];
+  const showing=()=>enabled[app.tab] && !app.compose?.isOpen() &&
+    (app.tab==='scene'||app.tools.viewScope()!=='gear');
+  let sliders=[],host=null;
+  function sync(){
+    if(!Object.hasOwn(enabled,app.tab))return;
+    const slot=$(app.tab==='scene'?'sceneJoints':'poseJoints');
+    if(slot!==host){slot.append($('jointPanel'));host=slot}
+    $('jointVisible').checked=enabled[app.tab];
+    $('jointOptions').hidden=!enabled[app.tab];
+    $('jointDetails').hidden=app.tab==='scene'&&!enabled.scene;
+    fillList('joint',jointNames,app.jointId);
+    const origin=angles();
+    $('jrot').replaceChildren();
+    sliders=origin.map((v,i)=>app.tools.slider('jrot',['X 屈伸','Y 转动','Z 侧摆'][i],-180,180,v,
+      x=>(app.state.joints[app.jointId]??=[...origin])[i]=x));
+  }
+  function select(id){
+    if(!Object.hasOwn(jointNames,id))return;
+    app.jointId=id;sync();app.camera.pins();
+  }
+  $('joint').onchange=()=>select($('joint').value);
+  function show(visible){
+    enabled[app.tab]=visible;
+    sync();app.camera.pins();
+  }
+  $('jointVisible').onchange=()=>show($('jointVisible').checked);
+  function pins(){
+    if(!showing())return;
+    const box=$('pins');
+    for(const p of jointHandles(app.renderer,app.layers,app.doc.active)){
+      const dx=p.left-p.x,dy=p.top-p.y;
+      if(Math.hypot(dx,dy)>1){
+        const line=document.createElement('i');
+        line.className='pivotStem';
+        Object.assign(line.style,{left:p.x+'px',top:p.y+'px',width:Math.hypot(dx,dy)+'px',
+          transform:'rotate('+Math.atan2(dy,dx)+'rad)'});
+        box.append(line);
+      }
+      const btn=document.createElement('button');
+      const chosen=p.id===app.jointId;
+      btn.type='button';btn.dataset.joint=p.id;
+      btn.className='jointPin'+(p.behind?' far':'')+(chosen?' selected':'');
+      btn.style.left=p.left+'px';btn.style.top=p.top+'px';
+      btn.setAttribute('aria-label',jointNames[p.id]+(p.behind?' · 后方':''));
+      btn.setAttribute('aria-pressed',String(chosen));
+      btn.dataset.caption=jointNames[p.id]+(chosen?'  '+angles().map(a=>Math.round(a)+'°').join('  '):'');
+      if(p.left>app.renderer.cv.clientWidth-150)btn.className+=' flip';
+      btn.onclick=e=>{if(!e?.detail)select(p.id)};
+      box.append(btn);
+    }
+  }
+  function begin(id,e){
+    if(!showing() || !Object.hasOwn(jointNames,id))return;
+    const layer=app.layers.find(l=>l.actor.id===app.doc.active);
+    if(!layer?.model.roots.body?.[id])return;
+    select(id);
+    const mode=$('jointAxis').value||'screen';
+    const speed=(Number($('jointSpeed').value)||.6)*(e.shiftKey ? .25 : 1);
+    const compute=makeRotation(app.renderer,layer,id,angles(),mode,speed);
+    const actor=layer.actor;
+    let recorded=false;
+    return (dx,dy)=>{
+      if(app.doc.active!==actor.id||actor.state!==app.state||app.jointId!==id||!showing())return;
+      if(!recorded&&Math.hypot(dx,dy)<3)return;
+      const next=compute(dx,dy);
+      if(next.every((a,i)=>a===angles()[i]))return;
+      if(!recorded){app.history.record();recorded=true}
+      app.state.joints[id]=next;
+      for(const [i,s] of sliders.entries())s.a.value=s.b.value=next[i];
+      app.tools.requestBuild();
+    };
+  }
+  return {sync,pins,begin,show};
+}
+
+return { createJointControls };
+})();
 // src/editor/tools.js
-const _unit44 = (() => {
-const { modelKey } = _unit19;
-const { $ } = _unit0;
-const { at, clamp, world } = _unit1;
-const { equipmentPresent, wardrobe } = _unit29;
+const _unit50 = (() => {
+const { modelKey } = _unit15;
+const { $ } = _unit18;
+const { at, clamp, world } = _unit0;
+const { equipmentPresent, wardrobe } = _unit16;
 
 function createTools(app) {
   let noticeTimer;
@@ -6012,7 +6593,7 @@ function createTools(app) {
       d.type = i ? 'number' : 'range';
       d.min = low;
       d.max = high;
-      d.step = parent === 'dims' ? .1 : 1;
+      d.step = ['dims','jrot'].includes(parent) ? .1 : 1;
       d.value = value;
       d.setAttribute('aria-label', title);
       el.append(d);
@@ -6025,7 +6606,7 @@ function createTools(app) {
         let x = clamp(+d.value, +d.min, +d.max);
         if (d == b) a.value = x;else b.value = x;
         fn(x);
-        if (parent !== 'offsetRows' && parent !== 'rotationRows') requestBuild();
+        if (!['offsetRows','rotationRows','objectRows'].includes(parent)) requestBuild();
       };
       d.onchange = () => {
         if (d == b) b.value = a.value;
@@ -6101,9 +6682,9 @@ function createTools(app) {
 return { createTools };
 })();
 // src/editor/history.js
-const _unit45 = (() => {
-const { on } = _unit0;
-const { startStudio } = _unit29;
+const _unit51 = (() => {
+const { on } = _unit18;
+const { startStudio } = _unit16;
 
 function createHistory(app) {
   let historyList = [],
@@ -6125,7 +6706,7 @@ function createHistory(app) {
     app.pieceId = "";
     app.selected = "HEAD_PM";
     app.camera.rebuild();
-    if(!app.compose?.isOpen()) app.camera.frame();
+    if(!app.compose?.isOpen() && !['pose','scene'].includes(app.tab)) app.camera.frame();
   }
   on('undo', () => undo());
   on('redo', () => undo(true));
@@ -6152,12 +6733,12 @@ function createHistory(app) {
 return { createHistory };
 })();
 // src/editor/camera.js
-const _unit46 = (() => {
-const { modelKey } = _unit19;
-const { $, all, on } = _unit0;
-const { I, O, PI, abs, add, at, clamp, cos, cross, dot, hypot, max, min, mix, mul, round, sin, sub, world } = _unit1;
-const { projection } = _unit2;
-const { wardrobe } = _unit29;
+const _unit52 = (() => {
+const { modelKey } = _unit15;
+const { $, all, on } = _unit18;
+const { I, O, PI, abs, add, at, clamp, cos, cross, dot, hypot, max, min, mix, mul, round, sin, sub, world } = _unit0;
+const { projection } = _unit20;
+const { wardrobe } = _unit16;
 
 function createCamera(app) {
   let drag = null,
@@ -6165,6 +6746,8 @@ function createCamera(app) {
     pinch = null;
   function pins() {
     $('pins').replaceChildren();
+    if(app.compose?.isOpen())return;
+    if(app.tab==='pose'||app.tab==='scene')return app.joints.pins();
     if (app.focus === 'scene') return;
     let pick = app.tab === 'hair' && app.hDrag && app.tools.viewScope() !== 'gear' ? app.hairPick : app.tab === 'addons' && app.eDrag && app.tools.viewScope() !== 'body' ? app.pieceId : app.editing && app.tab === 'gear' && app.tools.viewScope() !== 'body' ? app.selected : null;
     if (!pick || !app.engine.handles[pick]) return;
@@ -6256,8 +6839,14 @@ function createCamera(app) {
         maxV[i] = max(maxV[i], v[i]);
       }
       center = mix(minV, maxV, .5);
-      let [sx, sy, sz] = sub(maxV, minV);
-      size = max(235, 1.158 * (sy * abs(cos(pitch)) + sz * abs(sin(pitch))), 1.2 * (sx * abs(cos(yaw)) + sz * abs(sin(yaw))) / wide);
+      const [right,up,eye]=app.renderer.camera({yaw,pitch});
+      const focal=app.renderer.viewState.focal;
+      size=235;
+      for(const p of positions){
+        const d=sub(p,center);
+        const extent=max(abs(dot(d,right))/max(.01,wide),abs(dot(d,up)));
+        size=max(size,extent*2.34+(focal?12*dot(d,eye)/focal:0));
+      }
     } else if (app.angle == 'top' && app.focus != 'head') size = 647;
     app.renderer.setCamera(yaw, pitch, max(size, (app.focus == 'head' ? size : 635) / wide), center);
     if (app.angle == 'iso' && app.focus == 'head' && !app.state.guide) app.renderer.viewState.roll = app.state.side * (app.state.mode == 'bare' ? .147 : app.state.mode == 'filter' ? -.095 : .025);
@@ -6283,8 +6872,10 @@ function createCamera(app) {
     passive: false
   });
   stage.onpointerdown = e => {
-    if (e.target != app.renderer.cv && !e.target.dataset.pin) return;
-    stage.setPointerCapture(e.pointerId);
+    if(drag?.rotate)return;
+    const joint=e.target.dataset.joint;
+    if(e.target!==app.renderer.cv && !e.target.dataset.pin && !joint)return;
+    if(e.isTrusted!==false)stage.setPointerCapture(e.pointerId);
     contacts.set(e.pointerId, [e.clientX, e.clientY]);
     if (contacts.size == 2) {
       pinch = {
@@ -6292,6 +6883,11 @@ function createCamera(app) {
         span: app.renderer.viewState.span
       };
       drag = null;
+      return;
+    }
+    if(joint){
+      e.preventDefault();
+      drag={x:e.clientX,y:e.clientY,rotate:app.joints.begin(joint,e),pointer:e.pointerId};
       return;
     }
     let id = e.target.dataset.pin;
@@ -6317,6 +6913,7 @@ function createCamera(app) {
       return;
     }
     if (!drag) return;
+    if(drag.rotate)return drag.rotate(e.clientX-drag.x,e.clientY-drag.y);
     let dx = e.clientX - drag.x,
       dy = e.clientY - drag.y,
       [x, y, z] = app.renderer.camera(),
@@ -6345,7 +6942,8 @@ function createCamera(app) {
     drag.y = e.clientY;
     repaint();
   };
-  stage.onpointerup = stage.onpointercancel = e => {
+  stage.onpointerup = stage.onpointercancel = stage.onlostpointercapture = e => {
+    if(!contacts.has(e.pointerId))return;
     contacts.delete(e.pointerId);
     drag = null;
     pinch = null;
@@ -6376,11 +6974,11 @@ function createCamera(app) {
 return { createCamera };
 })();
 // src/editor/equipment.js
-const _unit47 = (() => {
-const { $, all, on } = _unit0;
-const { O, at, max, world } = _unit1;
-const { legacyKit } = _unit29;
-const { chinLimits, initialChin } = _unit14;
+const _unit53 = (() => {
+const { $, all, on } = _unit18;
+const { O, at, max, world } = _unit0;
+const { legacyKit } = _unit16;
+const { chinLimits, initialChin } = _unit11;
 
 function createGear(app) {
   function sizeSliders() {
@@ -6547,11 +7145,10 @@ function createGear(app) {
 return { createGear };
 })();
 // src/editor/layout.js
-const _unit48 = (() => {
-const { modelKey } = _unit19;
-const { $, all, fillList } = _unit0;
-const { jointNames, preset } = _unit21;
-const { legacyKit } = _unit29;
+const _unit54 = (() => {
+const { modelKey } = _unit15;
+const { $, all } = _unit18;
+const { legacyKit } = _unit16;
 
 function createLayout(app) {
   function refresh() {
@@ -6633,11 +7230,8 @@ function createLayout(app) {
       app.figurePanel.drawFigure();
       app.figurePanel.advancedPanel();
     }
+    app.joints.sync();
     if (app.tab === 'pose') {
-      fillList('joint', jointNames, app.jointId);
-      $('jrot').replaceChildren();
-      let ang = app.state.joints[app.jointId] || preset(app.state.stance, app.state.side)[app.jointId];
-      for (let i = 0; i < 3; i++) app.tools.slider('jrot', ['X 屈伸', 'Y 转动', 'Z 侧摆'][i], -180, 180, ang[i], x => (app.state.joints[app.jointId] ??= [...ang])[i] = x);
       $('grip').checked = app.state.grip;
       $('griprow').hidden = !app.tools.hasAir() || app.scope === 'body';
     }
@@ -6688,12 +7282,12 @@ function createLayout(app) {
 return { createLayout };
 })();
 // src/editor/measurements.js
-const _unit49 = (() => {
-const { $, all, on } = _unit0;
-const { autoFigure, bounds, editFigure, fineShape, linkFigure, linkedKeys, measureList, measurements, shapeDefaults } = _unit13;
-const { hairBase } = _unit14;
-const { PI, at, clamp, max, world } = _unit1;
-const { NECK_RANGE, neckDelta } = _unit12;
+const _unit55 = (() => {
+const { $, all, on } = _unit18;
+const { autoFigure, bounds, editFigure, fineShape, linkFigure, linkedKeys, measureList, measurements, shapeDefaults } = _unit10;
+const { hairBase } = _unit11;
+const { PI, at, clamp, max, world } = _unit0;
+const { NECK_RANGE, neckDelta } = _unit9;
 
 function createFigurePanel(app) {
   function syncLabels() {
@@ -6906,10 +7500,10 @@ function createFigurePanel(app) {
 return { createFigurePanel };
 })();
 // src/editor/hair.js
-const _unit50 = (() => {
-const { $, fillList, on } = _unit0;
-const { cuts, hairBase, hairLimits } = _unit14;
-const { O } = _unit1;
+const _unit56 = (() => {
+const { $, fillList, on } = _unit18;
+const { cuts, hairBase, hairLimits } = _unit11;
+const { O } = _unit0;
 
 function createHairPanel(app) {
   function resetHairMovement() {
@@ -7019,9 +7613,9 @@ function createHairPanel(app) {
 return { createHairPanel };
 })();
 // src/editor/poses.js
-const _unit51 = (() => {
-const { legacyKit } = _unit29;
-const { $, all, on } = _unit0;
+const _unit57 = (() => {
+const { legacyKit } = _unit16;
+const { $, all, on } = _unit18;
 
 function createPosePanel(app) {
   function applyPose(id) {
@@ -7041,10 +7635,6 @@ function createPosePanel(app) {
     app.camera.frame(['check', 'carry'].includes(id) ? 'all' : 'full', 'iso');
   }
   for (let el of all('[data-pose]')) el.onclick = () => applyPose(el.dataset.pose);
-  $('joint').onchange = () => {
-    app.jointId = $('joint').value;
-    app.layout.avatarPanel();
-  };
   on('jointZero', () => {
     app.history.record();
     app.state.joints[app.jointId] = [0, 0, 0];
@@ -7073,14 +7663,14 @@ function createPosePanel(app) {
 return { createPosePanel };
 })();
 // src/editor/attachments.js
-const _unit52 = (() => {
+const _unit58 = (() => {
 const { verifyProps, MAX_ASSET_BYTES } = _unit8;
-const { props } = _unit38;
-const { $, all, fillList, on } = _unit0;
-const { O, add, at, clamp, max, min, world } = _unit1;
-const { decodeGearMesh } = _unit18;
-const { assetOf, need } = _unit4;
-const { legacyKit } = _unit29;
+const { props } = _unit43;
+const { $, all, fillList, on } = _unit18;
+const { O, add, at, clamp, max, min, world } = _unit0;
+const { decodeGearMesh } = _unit14;
+const { assetOf, need } = _unit2;
+const { legacyKit } = _unit16;
 
 function createExtras(app) {
   const samples = app.engine.samples.examples();
@@ -7326,9 +7916,9 @@ function createExtras(app) {
 return { createExtras };
 })();
 // src/editor/wardrobe.js
-const _unit53 = (() => {
-const { legacyKit, looks, wardrobe, wearLook, wearPiece } = _unit29;
-const { $, on, uiButton } = _unit0;
+const _unit59 = (() => {
+const { legacyKit, looks, wardrobe, wearLook, wearPiece } = _unit16;
+const { $, on, uiButton } = _unit18;
 
 function createCloset(app) {
   let lookBtns = {},
@@ -7464,12 +8054,12 @@ function createCloset(app) {
 return { createCloset };
 })();
 // src/editor/shelf.js
-const _unit54 = (() => {
-const { gearIdentity } = _unit31;
-const { $, on, saveBlob, uiButton } = _unit0;
-const { defaults } = _unit14;
-const { assetOf, b64, need } = _unit4;
-const { O } = _unit1;
+const _unit60 = (() => {
+const { gearIdentity } = _unit36;
+const { $, on, saveBlob, uiButton } = _unit18;
+const { defaults } = _unit11;
+const { assetOf, b64, need } = _unit2;
+const { O } = _unit0;
 
 function createShelf(app) {
   const catalogue = new Map();
@@ -7707,10 +8297,10 @@ function createShelf(app) {
 return { createShelf };
 })();
 // src/equipment/inventory.js
-const _unit55 = (() => {
-const { wardrobe } = _unit29;
-const { itemsById } = _unit19;
-const { activeActor } = _unit42;
+const _unit61 = (() => {
+const { wardrobe } = _unit16;
+const { itemsById } = _unit15;
+const { activeActor } = _unit17;
 
 // Assign each drawable primitive to at most one garment, rigid accessory or air system.
 function ownerOf(n,key) {
@@ -7762,9 +8352,9 @@ function inventory(doc,group=false){
 return { ownerOf, inventory };
 })();
 // src/render/framing.js
-const _unit56 = (() => {
-const { compose, world, mix, sub } = _unit1;
-const { need } = _unit4;
+const _unit62 = (() => {
+const { compose, world, mix, sub } = _unit0;
+const { need } = _unit2;
 
 const directions={front:'正面',right:'右视',back:'背面',left:'左视',top:'俯视'};
 const standardViews=['front','right','back'];
@@ -7819,14 +8409,14 @@ function cleanFilename(parts,date=new Date()){
 return { directions, standardViews, imageSize, boundsOf, planViews, cleanFilename };
 })();
 // src/equipment/preview.js
-const _unit57 = (() => {
-const { activeActor } = _unit42;
-const { ownerOf } = _unit55;
-const { wearPiece } = _unit29;
-const { applyDefaults } = _unit19;
-const { xf, world, sub } = _unit1;
+const _unit63 = (() => {
+const { activeActor } = _unit17;
+const { ownerOf } = _unit61;
+const { wearPiece } = _unit16;
+const { applyDefaults } = _unit15;
+const { xf, world, sub } = _unit0;
 const { createWriter } = _unit6;
-const { boundsOf } = _unit56;
+const { boundsOf } = _unit62;
 
 // Build an isolated sample without changing the current outfit, pose or active engine.
 function sampleLayer(session,actor,rec,mesh){
@@ -7870,14 +8460,14 @@ function gearGLB(layer){
 return { sampleLayer, gearPreview, gearGLB };
 })();
 // src/editor/gear-files.js
-const _unit58 = (() => {
-const { $, on, fillList, saveBlob } = _unit0;
-const { items, itemsById, applyDefaults } = _unit19;
-const { slots, validateItem } = _unit18;
-const { gearPreview, gearGLB } = _unit57;
-const { wearPiece } = _unit29;
-const { b64, need } = _unit4;
-const { readGearFiles } = _unit30;
+const _unit64 = (() => {
+const { $, on, fillList, saveBlob } = _unit18;
+const { items, itemsById, applyDefaults } = _unit15;
+const { slots, validateItem } = _unit14;
+const { gearPreview, gearGLB } = _unit63;
+const { wearPiece } = _unit16;
+const { b64, need } = _unit2;
+const { readGearFiles } = _unit35;
 
 function installGearFiles(app){
   const entries=items.filter(r=>r.model.kind!=='empty');
@@ -7953,13 +8543,13 @@ function installGearFiles(app){
 return { installGearFiles };
 })();
 // src/render/prints.js
-const _unit59 = (() => {
-const { createRenderer } = _unit2;
-const { directions, standardViews, imageSize, boundsOf, planViews } = _unit56;
-const { activeActor } = _unit42;
-const { inventory, ownerOf } = _unit55;
-const { defaultsKit } = _unit14;
-const { need } = _unit4;
+const _unit65 = (() => {
+const { createRenderer } = _unit20;
+const { directions, standardViews, imageSize, boundsOf, planViews } = _unit62;
+const { activeActor } = _unit17;
+const { inventory, ownerOf } = _unit61;
+const { defaultsKit } = _unit11;
+const { need } = _unit2;
 
 // Keep neutral fitted coverage. Body topology shares surfaces with the base garment.
 function baseFigure(state){
@@ -8007,7 +8597,7 @@ function createPrints(app){
     const [w,h]=imageSize(options.px,options.ratio);
     const gl=renderer();
     gl.upload(cleanShot(app.stageLayers,options),p=>!p.n.measure && app.tools.showPart(p) &&
-      (options.range!=='actor'||p.layer.ground||p.layer.actor.id===app.doc.active));
+      (options.range!=='actor'||p.layer.ground||p.layer.actor?.id===app.doc.active));
     gl.draw(w,h,view,options.alpha);
     const c=paper(w,h);
     c.drawImage(gl.cv,0,0);
@@ -8187,13 +8777,13 @@ function createPrints(app){
 return { baseFigure, createPrints };
 })();
 // src/editor/print-panel.js
-const _unit60 = (() => {
-const { $, on, fillList, saveBlob } = _unit0;
-const { createPrints } = _unit59;
-const { imageSize, directions, standardViews, cleanFilename } = _unit56;
+const _unit66 = (() => {
+const { $, on, fillList, saveBlob } = _unit18;
+const { createPrints } = _unit65;
+const { imageSize, directions, standardViews, cleanFilename } = _unit62;
 const { aspectRatio } = _unit7;
-const { activeActor } = _unit42;
-const { inventory } = _unit55;
+const { activeActor } = _unit17;
+const { inventory } = _unit61;
 const { storeZip } = _unit5;
 
 function createPrintPanel(app){
@@ -8298,12 +8888,12 @@ function createPrintPanel(app){
 return { createPrintPanel };
 })();
 // src/editor/composition.js
-const _unit61 = (() => {
-const { $, all, on, fillList, uiButton } = _unit0;
-const { activeActor } = _unit42;
+const _unit67 = (() => {
+const { $, all, on, fillList, uiButton } = _unit18;
+const { activeActor } = _unit17;
 const { cameraOf, recordShot, defaultWorld, groundLimits, formats, aspectRatio } = _unit7;
-const { deg, clamp } = _unit1;
-const { createPrintPanel } = _unit60;
+const { deg, clamp } = _unit0;
+const { createPrintPanel } = _unit66;
 
 function restoreCamera(app,state) {
   const current=app.renderer.viewState;
@@ -8469,12 +9059,13 @@ function createComposition(app) {
       $(tab.dataset.pane).hidden=!active;
       tab.classList.toggle('active',active);
     }
-    $('sidebar').scrollTop=0;sync();
+    $('sidebar').scrollTop=0;sync();app.camera.pins();
   }
   function close(){
     $('composition').hidden=true;$('editPanels').hidden=false;
     $('composeOpen').classList.remove('active');
     $('sidebar').scrollTop=0;
+    if(app.layers)app.camera.pins();
   }
   close();
   for(const tab of all('[data-pane]'))tab.onclick=()=>open(tab.dataset.pane);
@@ -8486,11 +9077,11 @@ function createComposition(app) {
 return { restoreCamera, createComposition };
 })();
 // src/editor/files.js
-const _unit62 = (() => {
+const _unit68 = (() => {
 const { MAX_FILE_BYTES } = _unit8;
-const { $, on, saveBlob } = _unit0;
-const { restoreCamera } = _unit61;
-const { need } = _unit4;
+const { $, on, saveBlob } = _unit18;
+const { restoreCamera } = _unit67;
+const { need } = _unit2;
 
 function createSaves(app) {
   function stem() {
@@ -8518,7 +9109,7 @@ function createSaves(app) {
         focus:app.focus,group: app.tab === 'scene'
       });
       saveBlob(JSON.stringify(data), app.doc.title.replace(/[^\w.\u4e00-\u9fff-]/g, '_') + '.fit.json', 'application/json');
-      app.tools.note('已保存整套项目，含角色、挂件、站位与当前视角');
+      app.tools.note('已保存整套项目，含角色、装备、场景物件和机位');
     } catch (e) {
       app.tools.note(e.message || '保存失败');
     }
@@ -8573,21 +9164,22 @@ function createSaves(app) {
 return { createSaves };
 })();
 // src/editor/panels.js
-const _unit63 = (() => {
-const { createTools } = _unit44;
-const { createHistory } = _unit45;
-const { createCamera } = _unit46;
-const { createGear } = _unit47;
-const { createLayout } = _unit48;
-const { createFigurePanel } = _unit49;
-const { createHairPanel } = _unit50;
-const { createPosePanel } = _unit51;
-const { createExtras } = _unit52;
-const { createCloset } = _unit53;
-const { createShelf } = _unit54;
-const { installGearFiles } = _unit58;
-const { createComposition } = _unit61;
-const { createSaves } = _unit62;
+const _unit69 = (() => {
+const { createJointControls } = _unit49;
+const { createTools } = _unit50;
+const { createHistory } = _unit51;
+const { createCamera } = _unit52;
+const { createGear } = _unit53;
+const { createLayout } = _unit54;
+const { createFigurePanel } = _unit55;
+const { createHairPanel } = _unit56;
+const { createPosePanel } = _unit57;
+const { createExtras } = _unit58;
+const { createCloset } = _unit59;
+const { createShelf } = _unit60;
+const { installGearFiles } = _unit64;
+const { createComposition } = _unit67;
+const { createSaves } = _unit68;
 
 function installPanels(app) {
   app.tools = createTools(app);
@@ -8597,6 +9189,7 @@ function installPanels(app) {
   app.layout = createLayout(app);
   app.figurePanel = createFigurePanel(app);
   app.hairPanel = createHairPanel(app);
+  app.joints=createJointControls(app);
   app.posePanel = createPosePanel(app);
   app.extras = createExtras(app);
   app.closet = createCloset(app);
@@ -8609,10 +9202,11 @@ function installPanels(app) {
 return { installPanels };
 })();
 // src/editor/cast.js
-const _unit64 = (() => {
-const { $, all, on, fillList } = _unit0;
-const { activeActor, addActor, arrangeLine, removeActive, ACTOR_LIMIT } = _unit42;
-const { placement } = _unit43;
+const _unit70 = (() => {
+const { objectRange } = _unit3;
+const { $, all, on, fillList } = _unit18;
+const { activeActor, addActor, arrangeLine, removeActive, ACTOR_LIMIT } = _unit17;
+const { placement } = _unit47;
 
 function createCast(app) {
   const current = () => activeActor(app.doc);
@@ -8653,13 +9247,27 @@ function createCast(app) {
   const map = $('stageMap');
   let rect, down;
   function plot() {
-    const actors = app.doc.actors;
+    const actors = app.doc.actors,objects=app.doc.world.objects.filter(o=>o.visible);
     if (!down) {
-      const xs=actors.map(a=>a.position[0]), zs=actors.map(a=>a.position[2]);
+      const points=[...actors,...objects];
+      const xs=points.map(a=>a.position[0]), zs=points.map(a=>a.position[2]);
       const x=(Math.min(...xs)+Math.max(...xs))/2, z=(Math.min(...zs)+Math.max(...zs))/2;
       rect={x,z,scale:Math.max(7.5,(Math.max(...xs)-Math.min(...xs))/250,(Math.max(...zs)-Math.min(...zs))/80)};
     }
     map.replaceChildren();
+    for(const o of objects){
+      const dot=document.createElement('button');
+      dot.className='objectDot';
+      dot.type='button';dot.textContent=String(app.doc.world.objects.indexOf(o)+1);
+      dot.dataset.object=o.id;
+      dot.title=o.name;
+      dot.setAttribute('aria-label',o.name+'，选择并拖动物件');
+      dot.setAttribute('aria-pressed',String(o===app.objects.current()));
+      dot.style.left=(50 + (o.position[0]-rect.x)/rect.scale/3.2)+'%';
+      dot.style.top=(50 + (o.position[2]-rect.z)/rect.scale/1.4)+'%';
+      dot.onclick=e=>{if(e.detail===0)app.objects.select(o.id)};
+      map.append(dot);
+    }
     for (const [i, actor] of actors.entries()) {
       const dot = document.createElement('button');
       dot.type='button';
@@ -8676,24 +9284,31 @@ function createCast(app) {
     }
   }
   map.onpointerdown = e => {
-    const id = e.target.dataset.actor;
-    if (!id) return;
+    const {actor,object}=e.target.dataset;
+    if (down || (!actor && !object)) return;
     e.preventDefault();
     map.setPointerCapture(e.pointerId);
-    if (id !== app.doc.active) select(id);
-    app.history.record();
-    down={x:e.clientX,z:e.clientY,base:[...current().position]};
+    if (object)app.objects.select(object);
+    else if (actor!==app.doc.active)select(actor);
+    const item=object?app.objects.current():current();
+    down={pointer:e.pointerId,x:e.clientX,z:e.clientY,base:[...item.position],item,object,changed:false};
   };
   map.onpointermove=e=>{
-    if (!down) return;
-    const mm = (v) => Math.min(6000, Math.max(-6000, Math.round(v)));
-    const actor=current();
+    if (!down || e.pointerId!==down.pointer) return;
+    if(!down.changed){
+      if(Math.hypot(e.clientX-down.x,e.clientY-down.z)<2)return;
+      app.history.record();down.changed=true;
+    }
+    const limit=down.object?objectRange:6000;
+    const mm = v=>Math.min(limit,Math.max(-limit,Math.round(v)));
+    const actor=down.item;
     actor.position[0]=mm(down.base[0]+(e.clientX-down.x)*rect.scale*320/map.clientWidth);
     actor.position[2]=mm(down.base[2]+(e.clientY-down.z)*rect.scale*140/map.clientHeight);
+    if(down.object)return app.objects.updatePose();
     updatePlacement();
     for (const [i, p] of offsets.entries()) p.a.value=p.b.value=actor.position[i];
   };
-  map.onpointerup=map.onpointercancel=map.onlostpointercapture=()=>{down=null;plot()};
+  map.onpointerup=map.onpointercancel=map.onlostpointercapture=e=>{if(down?.pointer===e.pointerId){down=null;plot()}};
   let offsets=[];
   function sync() {
     labels();
@@ -8706,6 +9321,7 @@ function createCast(app) {
     $('addQuick').disabled=app.doc.actors.length>=ACTOR_LIMIT;
     $('sceneShortcut').textContent=scene?'编辑此人':'多人同框';
     if(!scene)return;
+    app.objects.sync();
     $('projectTitle').value=app.doc.title;
     $('actorName').value=current().name;
     for(const b of all('[data-spawn]'))b.disabled=app.doc.actors.length>=ACTOR_LIMIT;
@@ -8743,13 +9359,13 @@ function createCast(app) {
   on('resetPlacement',()=>revise(()=>{current().position=[0,app.doc.world.ground.y,0];current().rotation=[0,0,0]}));
   on('dropActor',()=>revise(()=>removeActive(app.doc)));
   for (const button of all('[data-spawn]')) button.onclick=()=>revise(()=>addActor(app.doc,button.dataset.spawn));
-  return {sync, select, updatePlacement};
+  return {sync, select, updatePlacement,plot};
 }
 
 return { createCast };
 })();
 // src/extensions/local-pack.js
-const _unit65 = (() => {
+const _unit71 = (() => {
 // The offline bundle carries the model bytes, covers and built-in projects as JSON.
 function readLocalPack() {
   const raw = document.getElementById('localPack')?.textContent;
@@ -8759,16 +9375,17 @@ function readLocalPack() {
 return { readLocalPack };
 })();
 // src/main.js
-const _unit66 = (() => {
-const { createRenderer } = _unit2;
+const _unit72 = (() => {
+const { createObjectPanel } = _unit19;
+const { createRenderer } = _unit20;
 const { groundLayer } = _unit7;
-const { compose, inverse } = _unit1;
-const { placement } = _unit43;
-const { createSession } = _unit43;
-const { newProject, activeActor } = _unit42;
-const { installPanels } = _unit63;
-const { createCast } = _unit64;
-const { readLocalPack } = _unit65;
+const { compose, inverse } = _unit0;
+const { placement } = _unit47;
+const { createSession } = _unit47;
+const { newProject, activeActor } = _unit17;
+const { installPanels } = _unit69;
+const { createCast } = _unit70;
+const { readLocalPack } = _unit71;
 
 // This is the composition root. Scene state, imported assets and render buffers
 // have different lifetimes. Only the document and explicit view options persist.
@@ -8785,6 +9402,7 @@ function startEditor({stock={},covers={},scenes={}} = {}) {
     update() {
       this.layers = session.layers(this.doc,this.tab==='scene');
       this.stageLayers=[...this.layers];
+      if(this.tab==='scene')this.stageLayers.push(...session.objects(this.doc));
       const g=this.doc.world.ground;
       if(g.visible && (this.tab==='scene' || (this.state.guide && this.tools.viewScope()!=='gear'))){
         const floor=groundLayer(g);
@@ -8798,14 +9416,19 @@ function startEditor({stock={},covers={},scenes={}} = {}) {
   };
   app.renderer = createRenderer(part=>app.tools.showPart(part));
   installPanels(app);
+  app.objects=createObjectPanel(app);
   app.cast = createCast(app);
   app.closet.createLibrary();
   app.shelf.openStock();
   // A launch link can only select bundled scenes, never external URLs or scripts.
   const demo = globalThis.location?.hash?.slice(1);
-  if ((demo === 'duo' || demo === 'neck' || demo === 'shots') && Object.hasOwn(scenes,demo)) {
+  if (['duo','neck','shots','staging'].includes(demo) && Object.hasOwn(scenes,demo)) {
     app.saves.openProject(scenes[demo],false);
     if(demo==='shots')app.compose.open();
+    if(demo==='staging'){
+      app.objects.select(app.doc.world.objects.find(o=>o.kind==='bench')?.id);
+      app.joints.show(true);
+    }
   } else {
     app.camera.rebuild();
     app.camera.frame("full");

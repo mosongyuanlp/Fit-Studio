@@ -49,7 +49,7 @@ function createTools(app) {
       d.type = i ? 'number' : 'range';
       d.min = low;
       d.max = high;
-      d.step = parent === 'dims' ? .1 : 1;
+      d.step = ['dims','jrot'].includes(parent) ? .1 : 1;
       d.value = value;
       d.setAttribute('aria-label', title);
       el.append(d);
@@ -62,7 +62,7 @@ function createTools(app) {
         let x = clamp(+d.value, +d.min, +d.max);
         if (d == b) a.value = x;else b.value = x;
         fn(x);
-        if (parent !== 'offsetRows' && parent !== 'rotationRows') requestBuild();
+        if (!['offsetRows','rotationRows','objectRows'].includes(parent)) requestBuild();
       };
       d.onchange = () => {
         if (d == b) b.value = a.value;

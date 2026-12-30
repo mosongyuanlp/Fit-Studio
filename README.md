@@ -1,18 +1,26 @@
 # Fit Studio · 3D 创意参考台
 
-**V5 · 5.0.0-alpha.3　｜　构图与装备文件版　｜　2026-12-30**
+**V5 · 5.0.0-alpha.4　｜　关节摆姿与场景物件版　｜　2026-12-30**
 
 在本地摆放人物、装备与姿势，观察遮挡、接头、头发、软管、站位和视线，再把 PNG 或 GLB 用作画面创作、AI 生图或精细建模的空间参考。支持 1–4 名角色。无需账号，编辑器不调用外部 AI。
 
 ## 下载即用
 
-在 GitHub 当前分支点 **Code → Download ZIP**。使用构图版请确认分支中包含 `examples/Camera_Study.fit.json`。合并前请选 `feature/v5-composition-gear`。
+在 GitHub 当前分支点 **Code → Download ZIP**。请确认分支中包含 `examples/Staging.fit.json`。合并前请选 `feature/v5-composition-gear`。
 
 1. 将整个 ZIP 解压到本机。用 Chrome 或 Edge 打开根目录的 `Start_Here.html`。
 2. 点「打开双人示例」，立即调整两位角色的体型、装备、姿势和站位。点「三人颈长示例」可对照 V4 原长和 V5 默认值。
 3. 要从一个新人物开始，直接打开 `FitStudio_V5.html`。这个文件可以单独复制，已内嵌完整模型、封面和场景，无需 Node.js、服务器、账号或网络。浏览器需要支持 WebGL 2。
 
-![双人示例导出的潜水员和空气呼吸器使用者，Blender 渲染](assets/previews/stage_pair.png)
+## 试试双人摆姿
+
+![整备区示例，一人佩戴呼吸器坐在长凳上，一人站在设备箱旁](assets/previews/staging.png)
+
+1. 从启动页点「双人摆姿示例」。直接打开单文件时，也可从「场景」新建同类练习。切换顶端人物，拖动圆点旋转该人物的关节。可锁定 X、Y 或 Z，按住 Shift 精调。拖动空白处仍会转动镜头。
+2. 「场景 → 俯视站位」中圆点代表人物，橙色方块代表物件。选择长凳并点「坐左侧」「坐中间」或「坐右侧」，再微调手腕和膝盖。坐姿只对齐一次。
+3. 点「构图」对比全景、坐姿侧面和俯视机位。导出整场 PNG 或 GLB。关节点、标签和辅助线只在编辑时显示。保存可编辑项目请使用「保存项目」。
+
+详细操作见 [使用手册](docs/USER_GUIDE.md)，继续开发请先看 [交接文档](docs/HANDOFF.md)。
 
 ## 从构图开始
 
@@ -37,7 +45,7 @@
 ```sh
 git clone https://github.com/mosongyuanlp/Fit-Studio.git
 cd Fit-Studio
-# 若 main 还没有构图示例，执行下一行
+# 若 main 还没有双人摆姿示例，执行下一行
 git switch feature/v5-composition-gear
 node scripts/check.mjs --verify
 ```

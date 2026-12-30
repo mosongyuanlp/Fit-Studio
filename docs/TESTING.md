@@ -42,7 +42,7 @@ node scripts/check-v4.mjs
 
 ## 浏览器验收清单
 
-1. 断网，用 Chrome 或 Edge 直接打开 `Start_Here.html` 的三个示例和 `FitStudio_V5.html`。它们应能旋转、缩放、拖动，控制台没有异常。试 1366×768 与窄屏，检查侧栏能完整滚动。
+1. 断网，用 Chrome 或 Edge 直接打开 `Start_Here.html` 的四个示例和 `FitStudio_V5.html`。它们应能旋转、缩放、拖动，控制台没有异常。试 1366×768 与窄屏，检查侧栏能完整滚动。
 2. 载入 `Neck_Study.fit.json`。三人的颈长按 0、−12、−24 排列。换头套与面罩，在两端极值检查颈部、头发、面罩、背架与软管。撤销后应恢复。
 3. 载入 `Two_Characters.fit.json`。两人改变方向、交换位置、改一人发型并复制到四人。第五人按钮应不可用。删除一个再撤销。切回场景检查其他人不变。
 4. 在挂件页加对讲机，收藏到个人库。保存项目和个人库。关闭重开，分别导入，确认能再次装配。试一个错误 JSON，原项目应留在画布。
@@ -77,3 +77,19 @@ blender -b --factory-startup --python-exit-code 1 --python scripts/blender_check
 ## 报错最小记录
 
 记录软件版本、操作系统、浏览器及版本、完整版或自定义版、示例名、操作步骤、预期、实际、第一条异常、测试命令和退出码。提供去掉私人资源的最小样本。修改后应先让同一用例通过，再跑全量检查。
+
+## alpha.4 摆姿与物件回归
+
+```sh
+node scripts/build.mjs
+node --test --test-concurrency=1 tests/handles.test.mjs tests/staging.test.mjs
+node scripts/export.mjs examples/Staging.fit.json dist/staging-check.glb
+blender -b --factory-startup --python-exit-code 1 -P scripts/blender_staging.py -- dist/staging-check.glb
+```
+
+输出文件已存在时换一个新名字。Blender 脚本验证两套骨骼、箱子与长凳独立落地、移动骨架后物件没有跟着移动。预期输出含 PASS。默认完整 CI 不要求安装 Blender。
+
+- 在同一个机位下用鼠标与触屏拖肘，检查角度同步、单步撤销、重做。切换侧面和俯视，区分远侧虚线点。用纵向画幅与横滚再次测试。
+- 选择另一人并拖动，确认其余人物不变。切换构图应隐藏标记。开关物件显示并比较整场出图，单人图不应受影响。
+- 旋转箱子后点落地，改变长凳水平角并分别坐到左右。删除人物后确认物件仍在。另存、重开，检查两个物件的位置、机位和角度。
+- Chrome 自动检查使用合成指针事件与真实 WebGL 像素。实际触屏命中、系统下载位置、Windows 11 显卡和多次操作性能仍须人工测试。

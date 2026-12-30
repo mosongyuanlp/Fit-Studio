@@ -10,6 +10,8 @@
 | [models/Sakura.glb](models/Sakura.glb) | 单窗潜水面镜的镜框、镜片、裙边、扣具及头带 |
 | [covers](covers) | 八套快速穿搭的 WebP 预览图，文件名对应 `looks` 的键 |
 | [previews](previews) | V5 双人穿戴、三人颈长对照的 Blender 渲染图，以及构图示例的四个机位预览 |
+| [双人摆姿](../examples/Staging.fit.json) | 座位、设备箱和三个机位。启动页使用 [整备区预览](previews/staging.png) |
+| [世界物件几何](../src/geometry/scenery.js) | 设备箱、长凳和台座的模型与材质生成代码 |
 | [双人项目](../examples/Two_Characters.fit.json) | 可调姿势和穿戴的两名角色，可导出带两套独立骨骼的 GLB |
 | [颈长对照](../examples/Neck_Study.fit.json) | 比较不同颈长的三名角色 |
 | [旧格式示例](../examples/v4) | 23 份预设，用于造型参考和验证 V4 迁移 |

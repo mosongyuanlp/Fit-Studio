@@ -1,3 +1,4 @@
+import { objectRange } from '../project/objects.js';
 import { $, all, on, fillList } from './dom.js';
 import { activeActor, addActor, arrangeLine, removeActive, ACTOR_LIMIT } from '../project/document.js';
 import { placement } from '../project/session.js';
@@ -41,13 +42,27 @@ export function createCast(app) {
   const map = $('stageMap');
   let rect, down;
   function plot() {
-    const actors = app.doc.actors;
+    const actors = app.doc.actors,objects=app.doc.world.objects.filter(o=>o.visible);
     if (!down) {
-      const xs=actors.map(a=>a.position[0]), zs=actors.map(a=>a.position[2]);
+      const points=[...actors,...objects];
+      const xs=points.map(a=>a.position[0]), zs=points.map(a=>a.position[2]);
       const x=(Math.min(...xs)+Math.max(...xs))/2, z=(Math.min(...zs)+Math.max(...zs))/2;
       rect={x,z,scale:Math.max(7.5,(Math.max(...xs)-Math.min(...xs))/250,(Math.max(...zs)-Math.min(...zs))/80)};
     }
     map.replaceChildren();
+    for(const o of objects){
+      const dot=document.createElement('button');
+      dot.className='objectDot';
+      dot.type='button';dot.textContent=String(app.doc.world.objects.indexOf(o)+1);
+      dot.dataset.object=o.id;
+      dot.title=o.name;
+      dot.setAttribute('aria-label',o.name+'，选择并拖动物件');
+      dot.setAttribute('aria-pressed',String(o===app.objects.current()));
+      dot.style.left=(50 + (o.position[0]-rect.x)/rect.scale/3.2)+'%';
+      dot.style.top=(50 + (o.position[2]-rect.z)/rect.scale/1.4)+'%';
+      dot.onclick=e=>{if(e.detail===0)app.objects.select(o.id)};
+      map.append(dot);
+    }
     for (const [i, actor] of actors.entries()) {
       const dot = document.createElement('button');
       dot.type='button';
@@ -64,24 +79,31 @@ export function createCast(app) {
     }
   }
   map.onpointerdown = e => {
-    const id = e.target.dataset.actor;
-    if (!id) return;
+    const {actor,object}=e.target.dataset;
+    if (down || (!actor && !object)) return;
     e.preventDefault();
     map.setPointerCapture(e.pointerId);
-    if (id !== app.doc.active) select(id);
-    app.history.record();
-    down={x:e.clientX,z:e.clientY,base:[...current().position]};
+    if (object)app.objects.select(object);
+    else if (actor!==app.doc.active)select(actor);
+    const item=object?app.objects.current():current();
+    down={pointer:e.pointerId,x:e.clientX,z:e.clientY,base:[...item.position],item,object,changed:false};
   };
   map.onpointermove=e=>{
-    if (!down) return;
-    const mm = (v) => Math.min(6000, Math.max(-6000, Math.round(v)));
-    const actor=current();
+    if (!down || e.pointerId!==down.pointer) return;
+    if(!down.changed){
+      if(Math.hypot(e.clientX-down.x,e.clientY-down.z)<2)return;
+      app.history.record();down.changed=true;
+    }
+    const limit=down.object?objectRange:6000;
+    const mm = v=>Math.min(limit,Math.max(-limit,Math.round(v)));
+    const actor=down.item;
     actor.position[0]=mm(down.base[0]+(e.clientX-down.x)*rect.scale*320/map.clientWidth);
     actor.position[2]=mm(down.base[2]+(e.clientY-down.z)*rect.scale*140/map.clientHeight);
+    if(down.object)return app.objects.updatePose();
     updatePlacement();
     for (const [i, p] of offsets.entries()) p.a.value=p.b.value=actor.position[i];
   };
-  map.onpointerup=map.onpointercancel=map.onlostpointercapture=()=>{down=null;plot()};
+  map.onpointerup=map.onpointercancel=map.onlostpointercapture=e=>{if(down?.pointer===e.pointerId){down=null;plot()}};
   let offsets=[];
   function sync() {
     labels();
@@ -94,6 +116,7 @@ export function createCast(app) {
     $('addQuick').disabled=app.doc.actors.length>=ACTOR_LIMIT;
     $('sceneShortcut').textContent=scene?'编辑此人':'多人同框';
     if(!scene)return;
+    app.objects.sync();
     $('projectTitle').value=app.doc.title;
     $('actorName').value=current().name;
     for(const b of all('[data-spawn]'))b.disabled=app.doc.actors.length>=ACTOR_LIMIT;
@@ -131,5 +154,5 @@ export function createCast(app) {
   on('resetPlacement',()=>revise(()=>{current().position=[0,app.doc.world.ground.y,0];current().rotation=[0,0,0]}));
   on('dropActor',()=>revise(()=>removeActive(app.doc)));
   for (const button of all('[data-spawn]')) button.onclick=()=>revise(()=>addActor(app.doc,button.dataset.spawn));
-  return {sync, select, updatePlacement};
+  return {sync, select, updatePlacement,plot};
 }

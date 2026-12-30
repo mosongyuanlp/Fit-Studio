@@ -1,3 +1,4 @@
+import { createObjectPanel } from './editor/objects.js';
 import { createRenderer } from './render/webgl.js';
 import { groundLayer } from './project/world.js';
 import { compose, inverse } from './core/math.js';
@@ -23,6 +24,7 @@ export function startEditor({stock={},covers={},scenes={}} = {}) {
     update() {
       this.layers = session.layers(this.doc,this.tab==='scene');
       this.stageLayers=[...this.layers];
+      if(this.tab==='scene')this.stageLayers.push(...session.objects(this.doc));
       const g=this.doc.world.ground;
       if(g.visible && (this.tab==='scene' || (this.state.guide && this.tools.viewScope()!=='gear'))){
         const floor=groundLayer(g);
@@ -36,14 +38,19 @@ export function startEditor({stock={},covers={},scenes={}} = {}) {
   };
   app.renderer = createRenderer(part=>app.tools.showPart(part));
   installPanels(app);
+  app.objects=createObjectPanel(app);
   app.cast = createCast(app);
   app.closet.createLibrary();
   app.shelf.openStock();
   // A launch link can only select bundled scenes, never external URLs or scripts.
   const demo = globalThis.location?.hash?.slice(1);
-  if ((demo === 'duo' || demo === 'neck' || demo === 'shots') && Object.hasOwn(scenes,demo)) {
+  if (['duo','neck','shots','staging'].includes(demo) && Object.hasOwn(scenes,demo)) {
     app.saves.openProject(scenes[demo],false);
     if(demo==='shots')app.compose.open();
+    if(demo==='staging'){
+      app.objects.select(app.doc.world.objects.find(o=>o.kind==='bench')?.id);
+      app.joints.show(true);
+    }
   } else {
     app.camera.rebuild();
     app.camera.frame("full");

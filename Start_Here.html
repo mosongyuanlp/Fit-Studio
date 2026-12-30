@@ -30,15 +30,16 @@ section.shots{grid-column:1/-1;padding:22px 30px 25px}
 @media(max-width:850px){section.shots{padding:20px}.shots nav{grid-template-columns:1fr 1fr}.shots img{height:150px;object-fit:contain}.shots h2{display:block;margin:6px 0}}
 </style></head>
 <body>
-<header><div>FIT STUDIO <b>V5</b><small>5.0.0-alpha.3　/　OFFLINE</small></div></header>
+<header><div>FIT STUDIO <b>V5</b><small>5.0.0-alpha.4　/　OFFLINE</small></div></header>
 <main>
 <article><div><span>01　/　WORKSPACE</span><h1>3D 创意参考台</h1>
-<p>调整体型与穿戴，摆好人物之间的位置，再导出一张构图参考或一组可继续编辑的三维模型。</p>
+<p>试试双人摆姿。拖动人物身上的圆点转动关节，在俯视图中移动设备箱和长凳，再用「构图」切换机位和导出 PNG。</p>
 <a class="btn" href="FitStudio_V5.html">打开工作台　↗</a>
+<a class="btn" href="FitStudio_V5.html#staging">双人摆姿示例　↗</a>
 <a class="btn" href="FitStudio_V5.html#shots">构图与出图示例　↗</a>
 <a class="btn" href="FitStudio_V5_Manual.html">中文手册</a>
 <small>解压后用 Chrome 或 Edge 直接打开。无需安装 Node.js 或连接网络。</small></div>
-<div class="hero"><img src="assets/previews/stage_pair.png" alt="双人示例导出的潜水员和空气呼吸器使用者"></div></article>
+<div class="hero"><a href="FitStudio_V5.html#staging"><img src="assets/previews/staging.png" alt="整备区，双人坐姿与站姿示例"></a></div></article>
 <section class="shots"><span>CAMERA STUDY</span><h2>同一场景，四个机位</h2>
 <nav aria-label="放大机位预览">
 <a href="assets/previews/camera_1.png"><img src="assets/previews/camera_1.png" alt="两人并立，脚下显示地面网格">双人全景 · 4∶3</a>
@@ -49,7 +50,7 @@ section.shots{grid-column:1/-1;padding:22px 30px 25px}
 <section><span>02　/　SCENE</span><h2>从双人穿戴开始</h2>
 <p>点开示例即可看到潜水员和佩戴空气呼吸器的角色。拖动俯视图上的编号调整站位，切到「装备库」单独更换穿戴。</p>
 <p><a href="FitStudio_V5.html#duo" class="btn">打开双人示例　↗</a></p>
-<a href="examples/Two_Characters.glb" download>双人骨骼 GLB</a>　·　<a href="examples/Two_Characters.fit.json" download>可编辑存档</a></section>
+<a href="examples/Staging.fit.json" download>坐姿练习存档</a>　·　<a href="examples/Two_Characters.glb" download>双人骨骼 GLB</a>　·　<a href="examples/Two_Characters.fit.json" download>可编辑存档</a></section>
 <section><span>03　/　ASSETS</span><h2>查看模型和开发资料</h2>
 <p>两份潜水模型可直接导入 Blender。人物、衣物、Promask 和 SCBA 由程序生成，从工作台选择「导出 GLB」即可带走当前造型。</p>
 <p><a href="assets/models/SAS.glb" download>SAS 调节器套件</a>　·　<a href="assets/models/Sakura.glb" download>Sakura 面镜</a></p>
@@ -58,5 +59,5 @@ section.shots{grid-column:1/-1;padding:22px 30px 25px}
 <p>点开 <a href="FitStudio_V5.html#neck">三人颈长示例　↗</a>，选择任意角色，再进入「体型 → 肩颈特写」微调。新建人物默认 −12 mm，原有 V4 存档保持 0 mm。</p>
 <figure><div class="scale"><div>V4 原长　0 mm</div><div>V5 默认　−12 mm</div><div>手调示例　−24 mm</div></div><img src="assets/previews/stage_necks.png" alt="同一位人物，三种颈长"></figure></section>
 </main>
-<footer>四张机位图使用工作台渲染器。首页主图和颈长图使用 Blender 渲染，光照会有差异。源码、内置模型、封面与示例按 <a href="FitStudio_V5_Manual.html#license">MIT 许可证</a> 提供。</footer>
+<footer>首页主图和四张机位图使用工作台渲染器。颈长图使用 Blender 渲染，光照会有差异。源码、内置模型、封面与示例按 <a href="FitStudio_V5_Manual.html#license">MIT 许可证</a> 提供。</footer>
 </body></html>

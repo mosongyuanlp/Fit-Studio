@@ -91,3 +91,10 @@ git diff --stat
 核对后只暂存需要的源码、测试和文档。保留最近可用版，失败先读第一处错误。不要用硬重置清掉未提交的个人工作。
 
 新增或删除参数款时，运行 `node scripts/gear-index.mjs` 生成静态 JSON 导入。打包器仅在 records.js 允许该语法。其他模块沿用单行具名导入。更新构图样例用 `node scripts/shot-example.mjs`，它从双人存档生成独立的 Camera_Study。
+
+## 新增一件独立场景物件
+
+1. 先在 tests/staging.test.mjs 补场景往返、未知类型拒绝、隐藏与导出测试。检查旧项目无 objects 时能正常打开。
+2. 在 src/project/objects.js 的 objectTypes 登记稳定 kind、名称、主色和宽高深。用 src/geometry/scenery.js 的形状函数创建物件，支点置于底面中央，主色使用 Shell。在 web/index.html 的场景物件区加同名 data-create 按钮。
+3. 俯视图、选中、位置、旋转、比例、颜色、落地、复制、显隐与删除复用现有面板。新增交互在 src/editor/objects.js 中绑定。不要为世界物件创建人物资源或蒙皮。
+4. 用示例试摆，旋转物件后验证落地，复核整场 PNG、仅人物 PNG 和 Blender 导入。修改内置示例后同步 README、预览图、离线版与手册。
