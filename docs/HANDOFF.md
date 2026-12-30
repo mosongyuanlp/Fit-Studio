@@ -7,6 +7,8 @@
 ```sh
 git clone https://github.com/mosongyuanlp/Fit-Studio.git
 cd Fit-Studio
+# 若 main 还没有构图示例，执行下一行
+git switch feature/v5-composition-gear
 git log -3 --oneline
 node scripts/check.mjs
 ```
@@ -19,7 +21,8 @@ node scripts/check.mjs
 2. P3-01、P3-02 与 P4-01 至 P4-04 已接入。地面在 `doc.world.ground`，机位在 `doc.shots`。机位应用不写历史。图鉴 ZIP 和清单 JSON 共用 inventory。尺寸、机位、地面与导出方法见 [使用手册](USER_GUIDE.md)。
 3. P2-06 在 `assets/equipment` 拆出 40 个条目。先读 [装备模型标准](EQUIPMENT_STANDARD.md)。包校验用 `node scripts/gear.mjs check examples/gear/extra.beltPouch.fitgear.json`。新文件登记用 `node scripts/gear-index.mjs`。旧槽键继续保留。可直接安装静态挂件。全新参数拓扑仍需开发生成器。
 4. 推荐 Node.js 22 或 24。修改源码后用 `node scripts/check.mjs --refresh` 和 `node scripts/check.mjs --verify`。CI 在 Linux 使用 Chrome 对实际 PNG 及 WebGL 做检查。Windows 真机下载、触屏、可读性与显卡性能还要按 [桌面检查](TESTING.md) 验收。
-5. 继续做独立世界物件时沿用 app.stageLayers 和 world。增加物件时要同步更新 WebGL、导出、存档和坏档测试。不要把世界物件拼进角色挂件。
+5. 跨分支交接时用 `tests/compat.test.mjs` 验证旧版地面、机位、挂件编号与双文件导入。只保留一套新写入格式，迁移边界见 [格式约定](FORMAT.md)。
+6. 继续做独立世界物件时沿用 app.stageLayers 和 world。增加物件时要同步更新 WebGL、导出、存档和坏档测试。不要把世界物件拼进角色挂件。
 
 ## 下一张开发任务卡
 

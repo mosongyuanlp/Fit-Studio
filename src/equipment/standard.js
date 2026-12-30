@@ -34,6 +34,7 @@ export function validateItem(obj){
   for(const k of parameters)need(allowed[slot].includes(k)&&Object.hasOwn(defaults,k)&&(tests[k]||color)(defaults[k]),'参数范围或类型错误 · '+String(k).slice(0,32));
   need(model && typeof model==='object','缺少模型定义');
   if(slot==='extra'){
+    if(obj.dimensionsMm!==undefined)need(triple(obj.dimensionsMm,0,20000) && Math.max(...obj.dimensionsMm)>0,'装备标注尺寸无效');
     need(allowed.extra.every(k=>parameters.includes(k)) && !masks.length,'挂件缺少变换参数');
     need(model.kind==='glb'||(model.kind==='factory' && validKey(model.base)),'挂件需要内嵌 GLB 或已登记的工厂');
     if(model.kind==='glb')need(typeof model.data==='string' && model.data.length>16 && model.data.length<=32000000 && model.data.length%4===0 && /^[A-Za-z0-9+/]+={0,2}$/.test(model.data),'GLB 数据缺失、过大或 Base64 不合法');
@@ -79,5 +80,8 @@ export function decodeGearMesh(record){
     const p=m.pbrMetallicRoughness||{}, c=p.baseColorFactor || [1,1,1,1];
     need(Array.isArray(c)&&c.length===4&&c.every(x=>range(x,0,1))&&range(p.roughnessFactor??1,0,1)&&range(p.metallicFactor??1,0,1),'材质参数无效');
   }
-  return assetOf(bytes.buffer,record.name+'.glb');
+  const mesh=assetOf(bytes.buffer,record.name+'.glb');
+  if(record.dimensionsMm)need(record.dimensionsMm.every((v,i)=>Math.abs(mesh.dims[i]-v)<=Math.max(2,v*.1)),
+    'GLB 与标注尺寸不符，请检查单位和模型朝向');
+  return mesh;
 }

@@ -385,7 +385,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
   <div id=cameraFields class="formGrid gap"></div>
   <p class=hint>拖动画面旋转，右键平移。视野高度以对焦平面为准。切换镜头保留主体在该平面的大小。</p>
   <div class="row gap"><h2>项目机位</h2><span class=pill id=shotCount></span></div>
-  <div class="row gap"><input id=shotName type=text placeholder="例如  走廊低机位" maxlength=48 aria-label="机位名称"><button class=accent id=storeShot>＋ 存机位</button></div>
+  <div class="row gap"><input id=shotName type=text placeholder="例如  走廊低机位" maxlength=60 aria-label="机位名称"><button class=accent id=storeShot>＋ 存机位</button></div>
   <div id=shotList></div>
  </section>
  <section id=floor hidden>
@@ -474,7 +474,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 <select class=gap id=gearRecord aria-label="独立装备条目"></select>
 <div id=gearThumbnail class=gap></div><p class=hint id=gearInfo></p>
 <div class="row gap"><button id=wearRecord class=accent>穿戴</button><button id=exportPiece>单件 GLB</button><button id=exportRecord>装备文件</button></div>
-<div class="row gap"><button id=importRecord class=grow>导入 .fitgear.json</button><input hidden type=file id=recordFile accept=".json"></div>
+<div class="row gap"><button id=importRecord class=grow>导入 .fitgear.json</button><input hidden multiple type=file id=recordFile accept=".json,.glb"></div>
 <p class=hint>可导入标准挂件包或已登记的参数款。GLB 为独立静态模型。装备文件保留生成方式或挂点。</p>
 </details>
 <section id=shelf>
@@ -531,6 +531,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 </div>
 <p class=hint>先选挂点，再导入本地静态 GLB 或 OBJ。可多选。GLB 保留纯色材质，OBJ 默认毫米。每件上限 24 MB。保存项目会嵌入模型。</p>
 <button class="gap sideAction" id=addRecord>导入标准装备包</button>
+<p class=hint>选一个 .fitgear.json，或同时选中装备说明 JSON 和对应的 GLB。</p>
 <div class="choices gap" id=propButtons>
 </div>
 </section>
@@ -1759,11 +1760,30 @@ function readShots(shots=[]){
   return shots.map(s=>{
     need(typeof s?.id==='string' && /^c[1-9]\d?$/.test(s.id) && !ids.has(s.id),'机位编号错误');
     ids.add(s.id);
-    need(typeof s.name==='string' && s.name.trim() && s.name.length<=48 && s.camera,'请检查机位名称和视角');
+    need(typeof s.name==='string' && s.name.trim() && s.name.length<=60 && s.camera,'请检查机位名称和视角');
     const {focus=s.group?'scene':'full',scope='both'}=s;
     need(['full','scene','head','all','pack'].includes(focus) && ['both','gear','body'].includes(scope),'机位范围错误');
     return {id:s.id,name:s.name.trim(),group:!!s.group,focus,scope,camera:cameraOf(s.camera)};
   });
+}
+
+// Some fit5 v1 projects stored composition at the root. Keep the native fields
+// authoritative and validate migrated values through the normal readers.
+function readComposition(d,group,scope){
+  let {world,shots}=d;
+  if(world===undefined && d.ground!=null){
+    need(typeof d.ground==='object' && !Array.isArray(d.ground),'地面设置无效');
+    const ground={...d.ground};
+    for (const [from,to] of Object.entries({rotation:'yaw',spacing:'step',roughness:'rough',metalness:'metal'})){
+      if(Object.hasOwn(ground,from))ground[to]=ground[from];
+    }
+    world={ground};
+  }
+  if(shots===undefined && d.cameras!=null){
+    need(Array.isArray(d.cameras) && d.cameras.length<=12,'机位数量无效');
+    shots=d.cameras.map(c=>({id:c?.id,name:c?.name,camera:c?.camera,group,scope}));
+  }
+  return {world:readWorld(world),shots:readShots(shots)};
 }
 
 function recordShot(doc,name,camera,group,options={}){
@@ -1773,7 +1793,7 @@ function recordShot(doc,name,camera,group,options={}){
   return doc.shots.at(-1);
 }
 
-return { groundLimits, formats, aspectRatio, defaultWorld, readWorld, groundLayer, triplet, cameraOf, readShots, recordShot };
+return { groundLimits, formats, aspectRatio, defaultWorld, readWorld, groundLayer, triplet, cameraOf, readShots, readComposition, recordShot };
 })();
 // src/project/limits.js
 const _unit8 = (() => {
@@ -2877,6 +2897,7 @@ function validateItem(obj){
   for(const k of parameters)need(allowed[slot].includes(k)&&Object.hasOwn(defaults,k)&&(tests[k]||color)(defaults[k]),'参数范围或类型错误 · '+String(k).slice(0,32));
   need(model && typeof model==='object','缺少模型定义');
   if(slot==='extra'){
+    if(obj.dimensionsMm!==undefined)need(triple(obj.dimensionsMm,0,20000) && Math.max(...obj.dimensionsMm)>0,'装备标注尺寸无效');
     need(allowed.extra.every(k=>parameters.includes(k)) && !masks.length,'挂件缺少变换参数');
     need(model.kind==='glb'||(model.kind==='factory' && validKey(model.base)),'挂件需要内嵌 GLB 或已登记的工厂');
     if(model.kind==='glb')need(typeof model.data==='string' && model.data.length>16 && model.data.length<=32000000 && model.data.length%4===0 && /^[A-Za-z0-9+/]+={0,2}$/.test(model.data),'GLB 数据缺失、过大或 Base64 不合法');
@@ -2922,7 +2943,10 @@ function decodeGearMesh(record){
     const p=m.pbrMetallicRoughness||{}, c=p.baseColorFactor || [1,1,1,1];
     need(Array.isArray(c)&&c.length===4&&c.every(x=>range(x,0,1))&&range(p.roughnessFactor??1,0,1)&&range(p.metallicFactor??1,0,1),'材质参数无效');
   }
-  return assetOf(bytes.buffer,record.name+'.glb');
+  const mesh=assetOf(bytes.buffer,record.name+'.glb');
+  if(record.dimensionsMm)need(record.dimensionsMm.every((v,i)=>Math.abs(mesh.dims[i]-v)<=Math.max(2,v*.1)),
+    'GLB 与标注尺寸不符，请检查单位和模型朝向');
+  return mesh;
 }
 
 return { slots, validateItem, decodeGearMesh };
@@ -5070,8 +5094,56 @@ function startStudio() {
 
 return { wardrobe, syncMode, legacyKit, equipmentPresent, startStudio, looks, wearLook, wearPiece };
 })();
-// src/project/actor-codec.js
+// src/equipment/import.js
 const _unit30 = (() => {
+const { b64, need } = _unit4;
+
+// The paired-file draft allowed IDs outside the eight native slots. Keep the
+// original ID and revision on the actor. The inventory namespaces them separately.
+function draftIdentity(gearId,gearRevision){
+  need(typeof gearId==='string' && /^[a-z][a-z0-9_.-]{2,79}$/.test(gearId) &&
+    Number.isSafeInteger(gearRevision) && gearRevision>0,'双文件装备编号或修订号无效');
+  return {gearId,gearRevision,gearVersion:'r'+gearRevision,source:'本地双文件装备包',license:'未声明'};
+}
+
+function fromDraft(d,file){
+  need(d.format==='fitgear' && d.units==='m' && d.axis==='Y-up,+Z-front','请核对双文件装备的格式、单位和坐标轴');
+  need(typeof d.label==='string' && d.label.trim() && d.label.length<=80,'请核对装备名称');
+  need(file && /^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*\.glb$/i.test(file.name) && d.model?.file===file.name,
+    '请同时选择说明中指定的本地 GLB 文件');
+  const identity=draftIdentity(d.id,d.revision);
+  const scale=d.scalePercent??100;
+  need(Number.isFinite(scale) && scale>=1 && scale<=400,'双文件装备比例应在 1 至 400 之间');
+  const defaults={offset:d.offsetMm??[0,0,0],rotation:d.rotationDeg??[0,0,0],scale,stretch:[100,100,100],center:false};
+  // A transient envelope reuses the same geometry and transform checks as a new
+  // package. Only the identity above is saved. Never register this envelope.
+  const record={format:'fitgear',schema:1,slot:'extra',id:'extra.pairedImport',name:d.label.trim(),
+    order:0,version:'1.0.0',source:identity.source,license:identity.license,thumbnail:'iso',
+    anchor:d.anchor,compatibleMasks:[],parameters:Object.keys(defaults),defaults,dimensionsMm:d.dimensionsMm??undefined};
+  return {record,identity};
+}
+
+async function readGearFiles(files){
+  const json=files.filter(f=>/\.json$/i.test(f.name));
+  const glb=files.filter(f=>/\.glb$/i.test(f.name));
+  need(json.length===1 && glb.length<=1 && json.length+glb.length===files.length,'每次选一份装备 JSON 和至多一个 GLB');
+  need(json[0].size<=32500000,'装备包过大');
+  const data=JSON.parse(await json[0].text());
+  const file=glb[0];
+  const result=data?.version===1 && data.schema===undefined ? fromDraft(data,file) : {record:data};
+  if(file){
+    need(result.record?.slot==='extra' && result.record.model===undefined,'请选独立的挂件元数据，内嵌包无需另选模型');
+    need(file.size<=24000000,'GLB 超过 24 MB');
+    result.record.model={kind:'glb',data:b64(new Uint8Array(await file.arrayBuffer()))};
+  }
+  return result;
+}
+
+
+return { readGearFiles, draftIdentity };
+})();
+// src/project/actor-codec.js
+const _unit31 = (() => {
 const { verifyProps, MAX_ACTOR_PROPS } = _unit8;
 const { assetOf, b64, need } = _unit4;
 const { chinLimits, cuts, defaults, hairBase, hairLimits } = _unit14;
@@ -5080,9 +5152,11 @@ const { clamp, max, tint } = _unit1;
 const { fineShape, linkFigure, linkedKeys, measureList, measurements, syncAnatomy } = _unit13;
 const { equipmentPresent, legacyKit, syncMode, wardrobe } = _unit29;
 const { neckDelta } = _unit12;
+const { draftIdentity } = _unit30;
 
 function gearIdentity(o){
   if(o.gearId===undefined)return {};
+  if(o.gearRevision!==undefined)return draftIdentity(o.gearId,o.gearRevision);
   need(typeof o.gearId==='string' && /^extra\.[A-Za-z][A-Za-z0-9_-]{0,47}$/.test(o.gearId) &&
     [o.gearVersion,o.source,o.license].every(v=>typeof v==='string' && v.length<=96),'请检查挂件来源信息');
   return {gearId:o.gearId,gearVersion:o.gearVersion,source:o.source,license:o.license};
@@ -5221,7 +5295,7 @@ function createAssets(ctx) {
 return { createAssets, gearIdentity };
 })();
 // src/geometry/assemble.js
-const _unit31 = (() => {
+const _unit32 = (() => {
 const { I, O, X, Y, Z, mm, mul } = _unit1;
 const { rigSettings } = _unit19;
 const { normals } = _unit3;
@@ -5279,7 +5353,7 @@ function createModel(ctx) {
 return { createModel };
 })();
 // src/io/rig.js
-const _unit32 = (() => {
+const _unit33 = (() => {
 const { abs, at, clamp, cross, inverse, max, mv, norm, world, xf } = _unit1;
 
 function createRig(ctx) {
@@ -5414,7 +5488,7 @@ function createRig(ctx) {
 return { createRig };
 })();
 // src/extensions/items/Brow.js
-const _unit33 = (() => {
+const _unit34 = (() => {
 const { I, O, X, Y, orient, rot, tau } = _unit1;
 
 function Brow({box,cyl,ring,local,material}) {
@@ -5437,7 +5511,7 @@ function Brow({box,cyl,ring,local,material}) {
 return { Brow };
 })();
 // src/extensions/items/Wrist_L.js
-const _unit34 = (() => {
+const _unit35 = (() => {
 const { I, O, X, Y, orient, rot, tau } = _unit1;
 
 function Wrist_L({box,cyl,ring,local,material}) {
@@ -5459,7 +5533,7 @@ function Wrist_L({box,cyl,ring,local,material}) {
 return { Wrist_L };
 })();
 // src/extensions/items/fieldCase.js
-const _unit35 = (() => {
+const _unit36 = (() => {
 const { O, X, Y } = _unit1;
 
 function fieldCase({box, cyl}) {
@@ -5478,7 +5552,7 @@ function fieldCase({box, cyl}) {
 return { fieldCase };
 })();
 // src/extensions/items/radio.js
-const _unit36 = (() => {
+const _unit37 = (() => {
 const { O, X, Y } = _unit1;
 
 function radio({box, cyl, material}) {
@@ -5498,12 +5572,12 @@ function radio({box, cyl, material}) {
 return { radio };
 })();
 // src/extensions/props.js
-const _unit37 = (() => {
+const _unit38 = (() => {
 const { items } = _unit19;
-const { Brow } = _unit33;
-const { Wrist_L } = _unit34;
-const { fieldCase } = _unit35;
-const { radio } = _unit36;
+const { Brow } = _unit34;
+const { Wrist_L } = _unit35;
+const { fieldCase } = _unit36;
+const { radio } = _unit37;
 
 const factories={Brow,Wrist_L,fieldCase,radio};
 const props = [
@@ -5517,8 +5591,8 @@ const props = [
 return { props };
 })();
 // src/equipment/samples.js
-const _unit38 = (() => {
-const { props } = _unit37;
+const _unit39 = (() => {
+const { props } = _unit38;
 const { defaults } = _unit14;
 const { normals } = _unit3;
 
@@ -5552,7 +5626,7 @@ function createSamples(ctx) {
 return { createSamples };
 })();
 // src/core/engine.js
-const _unit39 = (() => {
+const _unit40 = (() => {
 const { createShapes } = _unit9;
 const { createSkin } = _unit10;
 const { createFace } = _unit11;
@@ -5565,11 +5639,11 @@ const { createPack } = _unit25;
 const { createDive } = _unit26;
 const { createEquipment } = _unit27;
 const { createAnchors } = _unit28;
-const { createAssets } = _unit30;
-const { createModel } = _unit31;
-const { createRig } = _unit32;
+const { createAssets } = _unit31;
+const { createModel } = _unit32;
+const { createRig } = _unit33;
 const { createWriter } = _unit6;
-const { createSamples } = _unit38;
+const { createSamples } = _unit39;
 
 // Mesh buffers and mutable caches belong to exactly one actor or export job.
 function createEngine(store = { uid: 0, bank: new Map() }, stock = {}) {
@@ -5597,7 +5671,7 @@ function createEngine(store = { uid: 0, bank: new Map() }, stock = {}) {
 return { createEngine };
 })();
 // src/io/scene-glb.js
-const _unit40 = (() => {
+const _unit41 = (() => {
 const { matrix4 } = _unit1;
 
 // Combine only the GLBs written by our actor exporter. Each actor keeps its own
@@ -5677,8 +5751,8 @@ function sceneGLB(layers, rigged) {
 return { sceneGLB };
 })();
 // src/project/document.js
-const _unit41 = (() => {
-const { defaultWorld, readWorld, readShots, cameraOf, triplet } = _unit7;
+const _unit42 = (() => {
+const { defaultWorld, readWorld, readShots, readComposition, cameraOf, triplet } = _unit7;
 const { MAX_ASSET_BYTES } = _unit8;
 const { startStudio, wearLook } = _unit29;
 const { measurements } = _unit13;
@@ -5743,6 +5817,7 @@ function arrangeLine(doc) {
 function decodeDocument(d, codec) {
   need(d && typeof d === 'object', '请载入项目 JSON');
   let doc, group = false, camera = null;
+  const scope = ['gear','body','both'].includes(d.scope) ? d.scope : 'both';
   if (d.format === FORMAT) {
     need(d.version === 1 && d.units === 'mm', '此项目需要兼容的新版本');
     need(Array.isArray(d.actors) && d.actors.length && d.actors.length <= ACTOR_LIMIT, '角色数量无效');
@@ -5758,16 +5833,15 @@ function decodeDocument(d, codec) {
         state: codec.restoreProject({ format:'fit4', state, assets: d.assets })
       };
     });
-    doc = { title: safeName(d.title, '新项目'), actors, active:d.active, world:readWorld(d.world), shots:readShots(d.shots) };
-    activeActor(doc);
     group = d.group === true;
+    doc = { title: safeName(d.title, '新项目'), actors, active:d.active, ...readComposition(d,group,scope) };
+    activeActor(doc);
     camera = cameraOf(d.camera);
   } else {
     doc = newProject();
     doc.title = '旧版项目';
     doc.actors[0].state = codec.restoreProject(d);
   }
-  const scope = ['gear','body','both'].includes(d.scope) ? d.scope : 'both';
   const focus=group?'scene':['head','pack','all','full'].includes(d.focus)?d.focus:'full';
   return { doc, scope, group, focus, camera, legacy: d.format !== FORMAT };
 }
@@ -5792,14 +5866,14 @@ function encodeDocument(doc, options, store, encode) {
 return { ACTOR_LIMIT, FORMAT, newActor, newProject, activeActor, addActor, removeActive, arrangeLine, decodeDocument, encodeDocument };
 })();
 // src/project/session.js
-const _unit42 = (() => {
+const _unit43 = (() => {
 const { groundLayer } = _unit7;
 const { MAX_ASSET_BYTES } = _unit8;
-const { createEngine } = _unit39;
+const { createEngine } = _unit40;
 const { O, add, at, deg, mul, mv, rot, world, xf } = _unit1;
 const { b64, need } = _unit4;
-const { sceneGLB } = _unit40;
-const { activeActor, encodeDocument, decodeDocument } = _unit41;
+const { sceneGLB } = _unit41;
+const { activeActor, encodeDocument, decodeDocument } = _unit42;
 
 // The lowest foot in a pose defines floor height before the user offsets the actor.
 function floorOrigin(model) {
@@ -5886,7 +5960,7 @@ function createSession(stock = {}) {
 return { floorOrigin, placement, createSession };
 })();
 // src/editor/tools.js
-const _unit43 = (() => {
+const _unit44 = (() => {
 const { modelKey } = _unit19;
 const { $ } = _unit0;
 const { at, clamp, world } = _unit1;
@@ -6027,7 +6101,7 @@ function createTools(app) {
 return { createTools };
 })();
 // src/editor/history.js
-const _unit44 = (() => {
+const _unit45 = (() => {
 const { on } = _unit0;
 const { startStudio } = _unit29;
 
@@ -6078,7 +6152,7 @@ function createHistory(app) {
 return { createHistory };
 })();
 // src/editor/camera.js
-const _unit45 = (() => {
+const _unit46 = (() => {
 const { modelKey } = _unit19;
 const { $, all, on } = _unit0;
 const { I, O, PI, abs, add, at, clamp, cos, cross, dot, hypot, max, min, mix, mul, round, sin, sub, world } = _unit1;
@@ -6302,7 +6376,7 @@ function createCamera(app) {
 return { createCamera };
 })();
 // src/editor/equipment.js
-const _unit46 = (() => {
+const _unit47 = (() => {
 const { $, all, on } = _unit0;
 const { O, at, max, world } = _unit1;
 const { legacyKit } = _unit29;
@@ -6473,7 +6547,7 @@ function createGear(app) {
 return { createGear };
 })();
 // src/editor/layout.js
-const _unit47 = (() => {
+const _unit48 = (() => {
 const { modelKey } = _unit19;
 const { $, all, fillList } = _unit0;
 const { jointNames, preset } = _unit21;
@@ -6614,7 +6688,7 @@ function createLayout(app) {
 return { createLayout };
 })();
 // src/editor/measurements.js
-const _unit48 = (() => {
+const _unit49 = (() => {
 const { $, all, on } = _unit0;
 const { autoFigure, bounds, editFigure, fineShape, linkFigure, linkedKeys, measureList, measurements, shapeDefaults } = _unit13;
 const { hairBase } = _unit14;
@@ -6832,7 +6906,7 @@ function createFigurePanel(app) {
 return { createFigurePanel };
 })();
 // src/editor/hair.js
-const _unit49 = (() => {
+const _unit50 = (() => {
 const { $, fillList, on } = _unit0;
 const { cuts, hairBase, hairLimits } = _unit14;
 const { O } = _unit1;
@@ -6945,7 +7019,7 @@ function createHairPanel(app) {
 return { createHairPanel };
 })();
 // src/editor/poses.js
-const _unit50 = (() => {
+const _unit51 = (() => {
 const { legacyKit } = _unit29;
 const { $, all, on } = _unit0;
 
@@ -6999,9 +7073,9 @@ function createPosePanel(app) {
 return { createPosePanel };
 })();
 // src/editor/attachments.js
-const _unit51 = (() => {
+const _unit52 = (() => {
 const { verifyProps, MAX_ASSET_BYTES } = _unit8;
-const { props } = _unit37;
+const { props } = _unit38;
 const { $, all, fillList, on } = _unit0;
 const { O, add, at, clamp, max, min, world } = _unit1;
 const { decodeGearMesh } = _unit18;
@@ -7105,14 +7179,14 @@ function createExtras(app) {
     need(data,'未知的内置挂件');
     return assetOf(data.buffer,record.name+'.glb');
   }
-  function installRecord(record) {
+  function installRecord(record,identity) {
     const mesh=meshFor(record);
     capacity(mesh);
     app.history.record();
     const o=installMesh(mesh,record.anchor);
     const d=record.defaults;
-    Object.assign(o,{gearId:record.id,source:record.source,gearVersion:record.version,license:record.license,
-      center:d.center,scale:d.scale,stretch:[...d.stretch]});
+    Object.assign(o,identity??{gearId:record.id,source:record.source,gearVersion:record.version,license:record.license},
+      {center:d.center,scale:d.scale,stretch:[...d.stretch]});
     app.state.offsets[o.id]=[...d.offset];
     app.state.angles[o.id]=[...d.rotation];
     if (record.id==='extra.Brow' && !['pack','none'].includes(app.state.mode)) app.state.offsets[o.id]=[0,24,13];
@@ -7252,7 +7326,7 @@ function createExtras(app) {
 return { createExtras };
 })();
 // src/editor/wardrobe.js
-const _unit52 = (() => {
+const _unit53 = (() => {
 const { legacyKit, looks, wardrobe, wearLook, wearPiece } = _unit29;
 const { $, on, uiButton } = _unit0;
 
@@ -7390,8 +7464,8 @@ function createCloset(app) {
 return { createCloset };
 })();
 // src/editor/shelf.js
-const _unit53 = (() => {
-const { gearIdentity } = _unit30;
+const _unit54 = (() => {
+const { gearIdentity } = _unit31;
 const { $, on, saveBlob, uiButton } = _unit0;
 const { defaults } = _unit14;
 const { assetOf, b64, need } = _unit4;
@@ -7633,10 +7707,10 @@ function createShelf(app) {
 return { createShelf };
 })();
 // src/equipment/inventory.js
-const _unit54 = (() => {
+const _unit55 = (() => {
 const { wardrobe } = _unit29;
 const { itemsById } = _unit19;
-const { activeActor } = _unit41;
+const { activeActor } = _unit42;
 
 // Assign each drawable primitive to at most one garment, rigid accessory or air system.
 function ownerOf(n,key) {
@@ -7677,7 +7751,8 @@ function inventory(doc,group=false){
     }
     for(const o of s.extras)if(o.visible){
       const def=o.gearId ? itemsById[o.gearId] : Object.values(itemsById).find(v=>v.slot==='extra' && o.label===v.name+'.glb');
-      const item=o.gearId || !def ? {id:o.gearId||'local.'+o.asset,slot:'extra',name:o.label.replace(/\.glb$/i,''),source:o.source||'本地导入',version:o.gearVersion||'1.0.0',anchor:o.anchor} : def;
+      const id=o.gearRevision ? 'draft.'+o.gearId : o.gearId||'local.'+o.asset;
+      const item=o.gearId || !def ? {id,slot:'extra',name:o.label.replace(/\.glb$/i,''),source:o.source||'本地导入',version:o.gearVersion||'1.0.0',anchor:o.anchor} : def;
       add(item,o.id,{anchor:o.anchor,scale:o.scale,stretch:o.stretch,tint:o.tint,color:o.color,center:o.center,offset:s.offsets[o.id]||[0,0,0],rotation:s.angles[o.id]||[0,0,0]});
     }
   }
@@ -7687,7 +7762,7 @@ function inventory(doc,group=false){
 return { ownerOf, inventory };
 })();
 // src/render/framing.js
-const _unit55 = (() => {
+const _unit56 = (() => {
 const { compose, world, mix, sub } = _unit1;
 const { need } = _unit4;
 
@@ -7744,14 +7819,14 @@ function cleanFilename(parts,date=new Date()){
 return { directions, standardViews, imageSize, boundsOf, planViews, cleanFilename };
 })();
 // src/equipment/preview.js
-const _unit56 = (() => {
-const { activeActor } = _unit41;
-const { ownerOf } = _unit54;
+const _unit57 = (() => {
+const { activeActor } = _unit42;
+const { ownerOf } = _unit55;
 const { wearPiece } = _unit29;
 const { applyDefaults } = _unit19;
 const { xf, world, sub } = _unit1;
 const { createWriter } = _unit6;
-const { boundsOf } = _unit55;
+const { boundsOf } = _unit56;
 
 // Build an isolated sample without changing the current outfit, pose or active engine.
 function sampleLayer(session,actor,rec,mesh){
@@ -7795,13 +7870,14 @@ function gearGLB(layer){
 return { sampleLayer, gearPreview, gearGLB };
 })();
 // src/editor/gear-files.js
-const _unit57 = (() => {
+const _unit58 = (() => {
 const { $, on, fillList, saveBlob } = _unit0;
 const { items, itemsById, applyDefaults } = _unit19;
 const { slots, validateItem } = _unit18;
-const { gearPreview, gearGLB } = _unit56;
+const { gearPreview, gearGLB } = _unit57;
 const { wearPiece } = _unit29;
 const { b64, need } = _unit4;
+const { readGearFiles } = _unit30;
 
 function installGearFiles(app){
   const entries=items.filter(r=>r.model.kind!=='empty');
@@ -7827,12 +7903,12 @@ function installGearFiles(app){
     if(drawer.open)render();
     drawer.open=true;drawer.scrollIntoView({block:'center'});
   });
-  function wear(rec,external=false){
+  function wear(rec,external=false,identity){
     validateItem(rec);
     const key=rec.id.split('.')[1];
     if(rec.slot==='extra'){
       if(external && rec.model.kind==='factory')need(itemsById[rec.id]?.model.base===rec.model.base,'未登记的挂件工厂');
-      app.extras.installRecord(rec);
+      app.extras.installRecord(rec,identity);
       app.layout.openTab('addons');
       app.extras.locate();
       app.tools.note('已挂载 '+rec.name+'，可微调或收录到个人库');
@@ -7864,12 +7940,11 @@ function installGearFiles(app){
   on('importRecord',()=>$('recordFile').click());
   on('addRecord',()=>$('recordFile').click());
   $('recordFile').onchange=async e=>{
-    const file=e.target.files[0];e.target.value='';
-    if(!file)return;
+    const files=Array.from(e.target.files);e.target.value='';
+    if(!files.length)return;
     try{
-      need(file.size<=32500000,'装备包过大');
-      const data=JSON.parse(await file.text());
-      wear(data,true);
+      const {record,identity}=await readGearFiles(files);
+      wear(record,true,identity);
     }catch(error){app.tools.note('导入失败 · '+error.message.slice(0,70))}
   };
   return {render,wear};
@@ -7878,11 +7953,11 @@ function installGearFiles(app){
 return { installGearFiles };
 })();
 // src/render/prints.js
-const _unit58 = (() => {
+const _unit59 = (() => {
 const { createRenderer } = _unit2;
-const { directions, standardViews, imageSize, boundsOf, planViews } = _unit55;
-const { activeActor } = _unit41;
-const { inventory, ownerOf } = _unit54;
+const { directions, standardViews, imageSize, boundsOf, planViews } = _unit56;
+const { activeActor } = _unit42;
+const { inventory, ownerOf } = _unit55;
 const { defaultsKit } = _unit14;
 const { need } = _unit4;
 
@@ -8112,13 +8187,13 @@ function createPrints(app){
 return { baseFigure, createPrints };
 })();
 // src/editor/print-panel.js
-const _unit59 = (() => {
+const _unit60 = (() => {
 const { $, on, fillList, saveBlob } = _unit0;
-const { createPrints } = _unit58;
-const { imageSize, directions, standardViews, cleanFilename } = _unit55;
+const { createPrints } = _unit59;
+const { imageSize, directions, standardViews, cleanFilename } = _unit56;
 const { aspectRatio } = _unit7;
-const { activeActor } = _unit41;
-const { inventory } = _unit54;
+const { activeActor } = _unit42;
+const { inventory } = _unit55;
 const { storeZip } = _unit5;
 
 function createPrintPanel(app){
@@ -8223,12 +8298,12 @@ function createPrintPanel(app){
 return { createPrintPanel };
 })();
 // src/editor/composition.js
-const _unit60 = (() => {
+const _unit61 = (() => {
 const { $, all, on, fillList, uiButton } = _unit0;
-const { activeActor } = _unit41;
+const { activeActor } = _unit42;
 const { cameraOf, recordShot, defaultWorld, groundLimits, formats, aspectRatio } = _unit7;
 const { deg, clamp } = _unit1;
-const { createPrintPanel } = _unit59;
+const { createPrintPanel } = _unit60;
 
 function restoreCamera(app,state) {
   const current=app.renderer.viewState;
@@ -8350,7 +8425,7 @@ function createComposition(app) {
   function add(name,camera,scene,frame=space()){
     if(app.doc.shots.length>=12)return app.tools.note('最多保存 12 个机位，请先删除一个');
     app.history.record();
-    const s=recordShot(app.doc,name.slice(0,48),camera,scene,frame);
+    const s=recordShot(app.doc,name.slice(0,60),camera,scene,frame);
     selectedId=s.id;sync();
   }
   on('storeShot',()=>{
@@ -8370,7 +8445,7 @@ function createComposition(app) {
       actions.className='row';
       uiButton('更新',()=>{app.history.record();s.camera=cameraOf(view());s.group=group();Object.assign(s,space());selectedId=s.id;sync()},actions);
       uiButton('改名',()=>{
-        const name=prompt('机位名称',s.name)?.trim().slice(0,48);
+        const name=prompt('机位名称',s.name)?.trim().slice(0,60);
         if(!name||name===s.name)return;
         app.history.record();s.name=name;sync();
       },actions);
@@ -8411,10 +8486,10 @@ function createComposition(app) {
 return { restoreCamera, createComposition };
 })();
 // src/editor/files.js
-const _unit61 = (() => {
+const _unit62 = (() => {
 const { MAX_FILE_BYTES } = _unit8;
 const { $, on, saveBlob } = _unit0;
-const { restoreCamera } = _unit60;
+const { restoreCamera } = _unit61;
 const { need } = _unit4;
 
 function createSaves(app) {
@@ -8498,21 +8573,21 @@ function createSaves(app) {
 return { createSaves };
 })();
 // src/editor/panels.js
-const _unit62 = (() => {
-const { createTools } = _unit43;
-const { createHistory } = _unit44;
-const { createCamera } = _unit45;
-const { createGear } = _unit46;
-const { createLayout } = _unit47;
-const { createFigurePanel } = _unit48;
-const { createHairPanel } = _unit49;
-const { createPosePanel } = _unit50;
-const { createExtras } = _unit51;
-const { createCloset } = _unit52;
-const { createShelf } = _unit53;
-const { installGearFiles } = _unit57;
-const { createComposition } = _unit60;
-const { createSaves } = _unit61;
+const _unit63 = (() => {
+const { createTools } = _unit44;
+const { createHistory } = _unit45;
+const { createCamera } = _unit46;
+const { createGear } = _unit47;
+const { createLayout } = _unit48;
+const { createFigurePanel } = _unit49;
+const { createHairPanel } = _unit50;
+const { createPosePanel } = _unit51;
+const { createExtras } = _unit52;
+const { createCloset } = _unit53;
+const { createShelf } = _unit54;
+const { installGearFiles } = _unit58;
+const { createComposition } = _unit61;
+const { createSaves } = _unit62;
 
 function installPanels(app) {
   app.tools = createTools(app);
@@ -8534,10 +8609,10 @@ function installPanels(app) {
 return { installPanels };
 })();
 // src/editor/cast.js
-const _unit63 = (() => {
+const _unit64 = (() => {
 const { $, all, on, fillList } = _unit0;
-const { activeActor, addActor, arrangeLine, removeActive, ACTOR_LIMIT } = _unit41;
-const { placement } = _unit42;
+const { activeActor, addActor, arrangeLine, removeActive, ACTOR_LIMIT } = _unit42;
+const { placement } = _unit43;
 
 function createCast(app) {
   const current = () => activeActor(app.doc);
@@ -8674,7 +8749,7 @@ function createCast(app) {
 return { createCast };
 })();
 // src/extensions/local-pack.js
-const _unit64 = (() => {
+const _unit65 = (() => {
 // The offline bundle carries the model bytes, covers and built-in projects as JSON.
 function readLocalPack() {
   const raw = document.getElementById('localPack')?.textContent;
@@ -8684,16 +8759,16 @@ function readLocalPack() {
 return { readLocalPack };
 })();
 // src/main.js
-const _unit65 = (() => {
+const _unit66 = (() => {
 const { createRenderer } = _unit2;
 const { groundLayer } = _unit7;
 const { compose, inverse } = _unit1;
-const { placement } = _unit42;
-const { createSession } = _unit42;
-const { newProject, activeActor } = _unit41;
-const { installPanels } = _unit62;
-const { createCast } = _unit63;
-const { readLocalPack } = _unit64;
+const { placement } = _unit43;
+const { createSession } = _unit43;
+const { newProject, activeActor } = _unit42;
+const { installPanels } = _unit63;
+const { createCast } = _unit64;
+const { readLocalPack } = _unit65;
 
 // This is the composition root. Scene state, imported assets and render buffers
 // have different lifetimes. Only the document and explicit view options persist.

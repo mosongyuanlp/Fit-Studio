@@ -4,6 +4,7 @@ import { slots, validateItem } from '../equipment/standard.js';
 import { gearPreview, gearGLB } from '../equipment/preview.js';
 import { wearPiece } from '../equipment/catalog.js';
 import { b64, need } from '../io/mesh-reader.js';
+import { readGearFiles } from '../equipment/import.js';
 
 export function installGearFiles(app){
   const entries=items.filter(r=>r.model.kind!=='empty');
@@ -29,12 +30,12 @@ export function installGearFiles(app){
     if(drawer.open)render();
     drawer.open=true;drawer.scrollIntoView({block:'center'});
   });
-  function wear(rec,external=false){
+  function wear(rec,external=false,identity){
     validateItem(rec);
     const key=rec.id.split('.')[1];
     if(rec.slot==='extra'){
       if(external && rec.model.kind==='factory')need(itemsById[rec.id]?.model.base===rec.model.base,'未登记的挂件工厂');
-      app.extras.installRecord(rec);
+      app.extras.installRecord(rec,identity);
       app.layout.openTab('addons');
       app.extras.locate();
       app.tools.note('已挂载 '+rec.name+'，可微调或收录到个人库');
@@ -66,12 +67,11 @@ export function installGearFiles(app){
   on('importRecord',()=>$('recordFile').click());
   on('addRecord',()=>$('recordFile').click());
   $('recordFile').onchange=async e=>{
-    const file=e.target.files[0];e.target.value='';
-    if(!file)return;
+    const files=Array.from(e.target.files);e.target.value='';
+    if(!files.length)return;
     try{
-      need(file.size<=32500000,'装备包过大');
-      const data=JSON.parse(await file.text());
-      wear(data,true);
+      const {record,identity}=await readGearFiles(files);
+      wear(record,true,identity);
     }catch(error){app.tools.note('导入失败 · '+error.message.slice(0,70))}
   };
   return {render,wear};

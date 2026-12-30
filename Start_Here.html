@@ -22,6 +22,12 @@ code{color:#255467;font:14px Consolas,monospace;border-radius:5px;background:#f0
 figure img{width:100%;vertical-align:bottom}.scale{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;font-weight:600;font-size:14px;color:#315256;padding:15px 0;background:#e0ebec}.scale div:nth-child(2){color:#006a60}
 footer{font-size:14px;color:#526871;padding-bottom:52px}article small{display:block;color:#b0cdcd;font-size:13px;line-height:1.5;margin-top:20px}
 @media(max-width:850px){article{display:block}main{grid-template-columns:1fr;padding:17px;gap:17px}section,article>div{padding:23px}.hero{padding:0}article,.neck{grid-column:auto}.scale{font-size:12px}h1{font-size:32px}header>div{padding:16px}}
+section.shots{grid-column:1/-1;padding:22px 30px 25px}
+.shots h2{display:inline;font-size:20px;margin-left:16px}
+.shots nav{display:grid;grid-template-columns:1.333fr .8fr 1.778fr 1fr;gap:12px;margin-top:16px}
+.shots a{display:grid;gap:6px;text-decoration:none;font-size:13px;color:#284f54}
+.shots img{width:100%;border-radius:8px;background:#edf2f3}.shots a:hover{color:#007569}
+@media(max-width:850px){section.shots{padding:20px}.shots nav{grid-template-columns:1fr 1fr}.shots img{height:150px;object-fit:contain}.shots h2{display:block;margin:6px 0}}
 </style></head>
 <body>
 <header><div>FIT STUDIO <b>V5</b><small>5.0.0-alpha.3　/　OFFLINE</small></div></header>
@@ -33,6 +39,13 @@ footer{font-size:14px;color:#526871;padding-bottom:52px}article small{display:bl
 <a class="btn" href="FitStudio_V5_Manual.html">中文手册</a>
 <small>解压后用 Chrome 或 Edge 直接打开。无需安装 Node.js 或连接网络。</small></div>
 <div class="hero"><img src="assets/previews/stage_pair.png" alt="双人示例导出的潜水员和空气呼吸器使用者"></div></article>
+<section class="shots"><span>CAMERA STUDY</span><h2>同一场景，四个机位</h2>
+<nav aria-label="放大机位预览">
+<a href="assets/previews/camera_1.png"><img src="assets/previews/camera_1.png" alt="两人并立，脚下显示地面网格">双人全景 · 4∶3</a>
+<a href="assets/previews/camera_2.png"><img src="assets/previews/camera_2.png" alt="黄色 Promask 与调节器">面罩特写 · 4∶5</a>
+<a href="assets/previews/camera_3.png"><img src="assets/previews/camera_3.png" alt="两套气瓶和背架的背面">背架 · 16∶9</a>
+<a href="assets/previews/camera_4.png"><img src="assets/previews/camera_4.png" alt="两人俯视站位">俯视站位 · 1∶1</a>
+</nav></section>
 <section><span>02　/　SCENE</span><h2>从双人穿戴开始</h2>
 <p>点开示例即可看到潜水员和佩戴空气呼吸器的角色。拖动俯视图上的编号调整站位，切到「装备库」单独更换穿戴。</p>
 <p><a href="FitStudio_V5.html#duo" class="btn">打开双人示例　↗</a></p>
@@ -45,5 +58,5 @@ footer{font-size:14px;color:#526871;padding-bottom:52px}article small{display:bl
 <p>点开 <a href="FitStudio_V5.html#neck">三人颈长示例　↗</a>，选择任意角色，再进入「体型 → 肩颈特写」微调。新建人物默认 −12 mm，原有 V4 存档保持 0 mm。</p>
 <figure><div class="scale"><div>V4 原长　0 mm</div><div>V5 默认　−12 mm</div><div>手调示例　−24 mm</div></div><img src="assets/previews/stage_necks.png" alt="同一位人物，三种颈长"></figure></section>
 </main>
-<footer>图中为示例项目在 Blender 中的渲染，实时预览的光照会有差异。源码、内置模型、封面与示例按 <a href="FitStudio_V5_Manual.html#license">MIT 许可证</a> 提供。</footer>
+<footer>四张机位图使用工作台渲染器。首页主图和颈长图使用 Blender 渲染，光照会有差异。源码、内置模型、封面与示例按 <a href="FitStudio_V5_Manual.html#license">MIT 许可证</a> 提供。</footer>
 </body></html>

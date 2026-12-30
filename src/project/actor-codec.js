@@ -6,9 +6,11 @@ import { clamp, max, tint } from '../core/math.js';
 import { fineShape, linkFigure, linkedKeys, measureList, measurements, syncAnatomy } from '../actors/measurements.js';
 import { equipmentPresent, legacyKit, syncMode, wardrobe } from '../equipment/catalog.js';
 import { neckDelta } from '../actors/neck.js';
+import { draftIdentity } from '../equipment/import.js';
 
 export function gearIdentity(o){
   if(o.gearId===undefined)return {};
+  if(o.gearRevision!==undefined)return draftIdentity(o.gearId,o.gearRevision);
   need(typeof o.gearId==='string' && /^extra\.[A-Za-z][A-Za-z0-9_-]{0,47}$/.test(o.gearId) &&
     [o.gearVersion,o.source,o.license].every(v=>typeof v==='string' && v.length<=96),'请检查挂件来源信息');
   return {gearId:o.gearId,gearVersion:o.gearVersion,source:o.source,license:o.license};

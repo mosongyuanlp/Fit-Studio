@@ -1,4 +1,4 @@
-import { defaultWorld, readWorld, readShots, cameraOf, triplet } from './world.js';
+import { defaultWorld, readWorld, readShots, readComposition, cameraOf, triplet } from './world.js';
 import { MAX_ASSET_BYTES } from './limits.js';
 import { startStudio, wearLook } from '../equipment/catalog.js';
 import { measurements } from '../actors/measurements.js';
@@ -63,6 +63,7 @@ export function arrangeLine(doc) {
 export function decodeDocument(d, codec) {
   need(d && typeof d === 'object', '请载入项目 JSON');
   let doc, group = false, camera = null;
+  const scope = ['gear','body','both'].includes(d.scope) ? d.scope : 'both';
   if (d.format === FORMAT) {
     need(d.version === 1 && d.units === 'mm', '此项目需要兼容的新版本');
     need(Array.isArray(d.actors) && d.actors.length && d.actors.length <= ACTOR_LIMIT, '角色数量无效');
@@ -78,16 +79,15 @@ export function decodeDocument(d, codec) {
         state: codec.restoreProject({ format:'fit4', state, assets: d.assets })
       };
     });
-    doc = { title: safeName(d.title, '新项目'), actors, active:d.active, world:readWorld(d.world), shots:readShots(d.shots) };
-    activeActor(doc);
     group = d.group === true;
+    doc = { title: safeName(d.title, '新项目'), actors, active:d.active, ...readComposition(d,group,scope) };
+    activeActor(doc);
     camera = cameraOf(d.camera);
   } else {
     doc = newProject();
     doc.title = '旧版项目';
     doc.actors[0].state = codec.restoreProject(d);
   }
-  const scope = ['gear','body','both'].includes(d.scope) ? d.scope : 'both';
   const focus=group?'scene':['head','pack','all','full'].includes(d.focus)?d.focus:'full';
   return { doc, scope, group, focus, camera, legacy: d.format !== FORMAT };
 }

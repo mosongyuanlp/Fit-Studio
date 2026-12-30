@@ -64,6 +64,12 @@ node scripts/gear.mjs check examples/gear/extra.beltPouch.fitgear.json
 
 打包器写入 `model.kind = glb` 和 `model.data`。data 是 GLB 原始字节的标准 Base64 字符串，不带网址、文件路径或 data URI 前缀。接收方只需一个 .fitgear.json。校验器返回非零退出码时先修复再交付。校验器检查格式、声明和几何可读性，穿插、握持位置与实物比例仍需看图。
 
+### 不用命令行，先在离线工作台试装
+
+「挂件 → 导入标准装备包」支持直接选中两个文件。按住 Ctrl 选择 `examples/gear/beltPouch.meta.json` 和 `examples/gear/beltPouch.glb`。这与导入同目录的单文件包具有相同的尺寸、挂点和参数。原生元数据须省略 model，单文件包只选它本身。可在 JSON 顶层加可选的 `dimensionsMm`，依次填写安装缩放前的宽、高、深。工作台和校验器逐轴检查实际包围盒，容差取 2 mm 与声明值的 10% 中较大者。单位和坐标轴仍须人工检查。
+
+也可同时选中 `dot/composition-tools` 试验版的 version 为数字 1 的装备说明与它指定的 GLB。保留原编号、修订号、挂点、偏移和旋转。旧包没有可核验的来源、授权时只作个人试装。新制作和公开分发请按本页 schema 1 格式交付，明确填写来源和授权。导入器只读取你在选择框中选中的文件。
+
 ## 4　字段与挂点
 
 | 字段 | 规则 |

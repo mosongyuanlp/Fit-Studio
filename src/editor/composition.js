@@ -124,7 +124,7 @@ export function createComposition(app) {
   function add(name,camera,scene,frame=space()){
     if(app.doc.shots.length>=12)return app.tools.note('最多保存 12 个机位，请先删除一个');
     app.history.record();
-    const s=recordShot(app.doc,name.slice(0,48),camera,scene,frame);
+    const s=recordShot(app.doc,name.slice(0,60),camera,scene,frame);
     selectedId=s.id;sync();
   }
   on('storeShot',()=>{
@@ -144,7 +144,7 @@ export function createComposition(app) {
       actions.className='row';
       uiButton('更新',()=>{app.history.record();s.camera=cameraOf(view());s.group=group();Object.assign(s,space());selectedId=s.id;sync()},actions);
       uiButton('改名',()=>{
-        const name=prompt('机位名称',s.name)?.trim().slice(0,48);
+        const name=prompt('机位名称',s.name)?.trim().slice(0,60);
         if(!name||name===s.name)return;
         app.history.record();s.name=name;sync();
       },actions);

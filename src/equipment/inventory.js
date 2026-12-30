@@ -41,7 +41,8 @@ export function inventory(doc,group=false){
     }
     for(const o of s.extras)if(o.visible){
       const def=o.gearId ? itemsById[o.gearId] : Object.values(itemsById).find(v=>v.slot==='extra' && o.label===v.name+'.glb');
-      const item=o.gearId || !def ? {id:o.gearId||'local.'+o.asset,slot:'extra',name:o.label.replace(/\.glb$/i,''),source:o.source||'本地导入',version:o.gearVersion||'1.0.0',anchor:o.anchor} : def;
+      const id=o.gearRevision ? 'draft.'+o.gearId : o.gearId||'local.'+o.asset;
+      const item=o.gearId || !def ? {id,slot:'extra',name:o.label.replace(/\.glb$/i,''),source:o.source||'本地导入',version:o.gearVersion||'1.0.0',anchor:o.anchor} : def;
       add(item,o.id,{anchor:o.anchor,scale:o.scale,stretch:o.stretch,tint:o.tint,color:o.color,center:o.center,offset:s.offsets[o.id]||[0,0,0],rotation:s.angles[o.id]||[0,0,0]});
     }
   }

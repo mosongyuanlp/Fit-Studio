@@ -69,11 +69,30 @@ export function readShots(shots=[]){
   return shots.map(s=>{
     need(typeof s?.id==='string' && /^c[1-9]\d?$/.test(s.id) && !ids.has(s.id),'机位编号错误');
     ids.add(s.id);
-    need(typeof s.name==='string' && s.name.trim() && s.name.length<=48 && s.camera,'请检查机位名称和视角');
+    need(typeof s.name==='string' && s.name.trim() && s.name.length<=60 && s.camera,'请检查机位名称和视角');
     const {focus=s.group?'scene':'full',scope='both'}=s;
     need(['full','scene','head','all','pack'].includes(focus) && ['both','gear','body'].includes(scope),'机位范围错误');
     return {id:s.id,name:s.name.trim(),group:!!s.group,focus,scope,camera:cameraOf(s.camera)};
   });
+}
+
+// Some fit5 v1 projects stored composition at the root. Keep the native fields
+// authoritative and validate migrated values through the normal readers.
+export function readComposition(d,group,scope){
+  let {world,shots}=d;
+  if(world===undefined && d.ground!=null){
+    need(typeof d.ground==='object' && !Array.isArray(d.ground),'地面设置无效');
+    const ground={...d.ground};
+    for (const [from,to] of Object.entries({rotation:'yaw',spacing:'step',roughness:'rough',metalness:'metal'})){
+      if(Object.hasOwn(ground,from))ground[to]=ground[from];
+    }
+    world={ground};
+  }
+  if(shots===undefined && d.cameras!=null){
+    need(Array.isArray(d.cameras) && d.cameras.length<=12,'机位数量无效');
+    shots=d.cameras.map(c=>({id:c?.id,name:c?.name,camera:c?.camera,group,scope}));
+  }
+  return {world:readWorld(world),shots:readShots(shots)};
 }
 
 export function recordShot(doc,name,camera,group,options={}){

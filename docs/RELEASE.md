@@ -17,7 +17,7 @@
 | Start_Here.html | 离线启动导航，一键打开双人场景、颈长对照和中文手册 |
 | FitStudio_V5.html | 完整工作台，内嵌 SAS、Sakura、8 张封面和两个示例 |
 | FitStudio_V5_Manual.html、Browser_Check.html | 离线文档、独立图形自检 |
-| assets/models、assets/covers、assets/previews | 原始 GLB、WebP 封面和 Blender 渲染 |
+| assets/models、assets/covers、assets/previews | 原始 GLB、WebP 封面、四机位预览和 Blender 渲染 |
 | examples/Two_Characters.glb | 两人带骨骼示例，可直接导入 Blender |
 | examples | 两份 V5 项目和 v4 子目录中的 23 份兼容样例 |
 | src、web、scripts、tests、docs | 可维护源码、离线构建和验证工具、说明 |

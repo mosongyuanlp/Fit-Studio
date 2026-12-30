@@ -50,7 +50,7 @@
   <div id=cameraFields class="formGrid gap"></div>
   <p class=hint>拖动画面旋转，右键平移。视野高度以对焦平面为准。切换镜头保留主体在该平面的大小。</p>
   <div class="row gap"><h2>项目机位</h2><span class=pill id=shotCount></span></div>
-  <div class="row gap"><input id=shotName type=text placeholder="例如  走廊低机位" maxlength=48 aria-label="机位名称"><button class=accent id=storeShot>＋ 存机位</button></div>
+  <div class="row gap"><input id=shotName type=text placeholder="例如  走廊低机位" maxlength=60 aria-label="机位名称"><button class=accent id=storeShot>＋ 存机位</button></div>
   <div id=shotList></div>
  </section>
  <section id=floor hidden>
@@ -139,7 +139,7 @@
 <select class=gap id=gearRecord aria-label="独立装备条目"></select>
 <div id=gearThumbnail class=gap></div><p class=hint id=gearInfo></p>
 <div class="row gap"><button id=wearRecord class=accent>穿戴</button><button id=exportPiece>单件 GLB</button><button id=exportRecord>装备文件</button></div>
-<div class="row gap"><button id=importRecord class=grow>导入 .fitgear.json</button><input hidden type=file id=recordFile accept=".json"></div>
+<div class="row gap"><button id=importRecord class=grow>导入 .fitgear.json</button><input hidden multiple type=file id=recordFile accept=".json,.glb"></div>
 <p class=hint>可导入标准挂件包或已登记的参数款。GLB 为独立静态模型。装备文件保留生成方式或挂点。</p>
 </details>
 <section id=shelf>
@@ -196,6 +196,7 @@
 </div>
 <p class=hint>先选挂点，再导入本地静态 GLB 或 OBJ。可多选。GLB 保留纯色材质，OBJ 默认毫米。每件上限 24 MB。保存项目会嵌入模型。</p>
 <button class="gap sideAction" id=addRecord>导入标准装备包</button>
+<p class=hint>选一个 .fitgear.json，或同时选中装备说明 JSON 和对应的 GLB。</p>
 <div class="choices gap" id=propButtons>
 </div>
 </section>

@@ -6,7 +6,7 @@
 
 ## 下载即用
 
-[下载 Fit Studio V5 完整 ZIP](https://github.com/mosongyuanlp/Fit-Studio/archive/refs/heads/main.zip)
+在 GitHub 当前分支点 **Code → Download ZIP**。使用构图版请确认分支中包含 `examples/Camera_Study.fit.json`。合并前请选 `feature/v5-composition-gear`。
 
 1. 将整个 ZIP 解压到本机。用 Chrome 或 Edge 打开根目录的 `Start_Here.html`。
 2. 点「打开双人示例」，立即调整两位角色的体型、装备、姿势和站位。点「三人颈长示例」可对照 V4 原长和 V5 默认值。
@@ -15,6 +15,8 @@
 ![双人示例导出的潜水员和空气呼吸器使用者，Blender 渲染](assets/previews/stage_pair.png)
 
 ## 从构图开始
+
+![构图示例的双人机位与默认地面](assets/previews/camera_1.png)
 
 1. 双击 `Start_Here.html`，选择「构图与出图示例」。在右侧点四个机位的名称，比较全景、面罩特写、背架和俯视关系。直接打开 `FitStudio_V5.html` 则从一名站在地面上的人物开始。
 2. 点人物选择器旁的「构图」。调整地面、镜头、画幅和角度，为视角命名后点「存机位」。保存项目时会同时保存当前视角和最多 12 个机位。
@@ -35,6 +37,8 @@
 ```sh
 git clone https://github.com/mosongyuanlp/Fit-Studio.git
 cd Fit-Studio
+# 若 main 还没有构图示例，执行下一行
+git switch feature/v5-composition-gear
 node scripts/check.mjs --verify
 ```
 

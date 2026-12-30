@@ -103,14 +103,14 @@ function createExtras(app) {
     need(data,'未知的内置挂件');
     return assetOf(data.buffer,record.name+'.glb');
   }
-  function installRecord(record) {
+  function installRecord(record,identity) {
     const mesh=meshFor(record);
     capacity(mesh);
     app.history.record();
     const o=installMesh(mesh,record.anchor);
     const d=record.defaults;
-    Object.assign(o,{gearId:record.id,source:record.source,gearVersion:record.version,license:record.license,
-      center:d.center,scale:d.scale,stretch:[...d.stretch]});
+    Object.assign(o,identity??{gearId:record.id,source:record.source,gearVersion:record.version,license:record.license},
+      {center:d.center,scale:d.scale,stretch:[...d.stretch]});
     app.state.offsets[o.id]=[...d.offset];
     app.state.angles[o.id]=[...d.rotation];
     if (record.id==='extra.Brow' && !['pack','none'].includes(app.state.mode)) app.state.offsets[o.id]=[0,24,13];
