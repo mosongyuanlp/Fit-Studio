@@ -47,3 +47,11 @@
 ## 一次改动如何闭环
 
 以改颈长为例，用户拖动开始时 `history.record` 保存原状态，滑动写 `state.shape.neckDelta`。`requestBuild` 合并刷新，人体缓存因 `shape` 变化失效。头部和面罩重新放置。用户另存后，经 `session.load` 恢复同一组数值。若画面正常、重开复原，先看 `actor-codec`。若重开正确但拖动不变，先看 `cache` 和刷新路径。
+
+## 构图、世界物件与装备文件
+
+`app.layers` 保持为角色图层，站位面板和角色引擎按此工作。`app.stageLayers` 供实时视窗使用，可额外包含 `kind=ground` 的世界图层。未来加入桌椅时沿用 kind、transform、model 合约，避免依赖 actor。世界对象不进入骨骼。单人编辑的地面使用角色放置矩阵的逆变换。整场 GLB 使用世界变换。
+
+`editor/composition.js` 只管理面板、取景和书签。`editor/print-panel.js` 管理用户选项、命名与文件下载。`render/prints.js` 使用专门的离屏画布，复用同一个渲染器，不调用实时视窗的 setCamera。生成角色设定图时用独立引擎，借用只读的挂件字节。输出结束释放上传的顶点缓冲。
+
+装备来源为 `assets/equipment`，索引为 `equipment/records.js`，校验器为 `equipment/standard.js`。registry 派生槽位、名称、兼容表和基础生成器映射。inventory 只负责在用清单和网格归属。preview 生成独立缩略图与静态 GLB。新装备包只能引用有限的参数和几何数据，离线版不会执行外来生成器。

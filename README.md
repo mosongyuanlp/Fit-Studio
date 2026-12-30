@@ -1,6 +1,6 @@
 # Fit Studio · 3D 创意参考台
 
-**V5 · 5.0.0-alpha.2　｜　完整离线版　｜　2026-12-29**
+**V5 · 5.0.0-alpha.3　｜　构图与装备文件版　｜　2026-12-30**
 
 在本地摆放人物、装备与姿势，观察遮挡、接头、头发、软管、站位和视线，再把 PNG 或 GLB 用作画面创作、AI 生图或精细建模的空间参考。支持 1–4 名角色。无需账号，编辑器不调用外部 AI。
 
@@ -14,6 +14,13 @@
 
 ![双人示例导出的潜水员和空气呼吸器使用者，Blender 渲染](assets/previews/stage_pair.png)
 
+## 从构图开始
+
+1. 双击 `Start_Here.html`，选择「构图与出图示例」。在右侧点四个机位的名称，比较全景、面罩特写、背架和俯视关系。直接打开 `FitStudio_V5.html` 则从一名站在地面上的人物开始。
+2. 点人物选择器旁的「构图」。调整地面、镜头、画幅和角度，为视角命名后点「存机位」。保存项目时会同时保存当前视角和最多 12 个机位。
+3. 在「PNG 出图」导出当前机位、同比例三视图、人物卡、单件透视图、单件三视图、装备图鉴或 JSON 清单。抠图可同时选透明背景和关闭地面。
+4. 「装备库 → 单件装备」可以预览并导出 GLB 或装备文件。制作新装备先读 [装备模型标准](docs/EQUIPMENT_STANDARD.md)，用「挂件 → 导入标准装备包」试装 `examples/gear/extra.beltPouch.fitgear.json`。
+
 ## 模型与示例
 
 - `assets/models/SAS.glb` 和 `assets/models/Sakura.glb` 是原始调节器套件及单窗面镜，可独立打开。
@@ -23,7 +30,7 @@
 
 ## 继续开发
 
-准备 Node.js 20 或以上版本。无需安装 npm 依赖。可克隆仓库或在已解压的项目根目录运行检查。
+推荐使用 Node.js 22 或 24 LTS。无需安装 npm 依赖。可克隆仓库或在已解压的项目根目录运行检查。
 
 ```sh
 git clone https://github.com/mosongyuanlp/Fit-Studio.git
@@ -31,7 +38,7 @@ cd Fit-Studio
 node scripts/check.mjs --verify
 ```
 
-改动源码后运行 `node scripts/check.mjs --refresh`，通过测试后同步根目录离线版。Windows 双击 `Build.cmd` 可只构建和测试 `dist`。先读 [开发交接](docs/HANDOFF.md) 和 [协作约定](AGENTS.md)，再按 [腰包示例](docs/EXTENDING.md) 增加装备。
+改动源码后运行 `node scripts/check.mjs --refresh`，通过测试后同步根目录离线版。Windows 双击 `Build.cmd` 可只构建和测试 `dist`。先读 [开发交接](docs/HANDOFF.md) 和 [协作约定](AGENTS.md)，再按 [装备模型标准](docs/EQUIPMENT_STANDARD.md) 增加装备。
 
 ## 第一次操作
 
@@ -46,7 +53,7 @@ node scripts/check.mjs --verify
 | --- | --- |
 | 了解版本与变化 | [开发摘要](docs/SUMMARY.md) · [更新记录](CHANGELOG.md) |
 | 学会穿戴与摆位 | [使用手册](docs/USER_GUIDE.md) |
-| 手动开发并新增装备 | [开发指南](docs/DEVELOPMENT.md) · [扩展示例](docs/EXTENDING.md) |
+| 手动开发并新增装备 | [开发指南](docs/DEVELOPMENT.md) · [装备模型标准](docs/EQUIPMENT_STANDARD.md) · [扩展示例](docs/EXTENDING.md) |
 | 了解模块和算法 | [技术交底](docs/ARCHITECTURE.md) · [技术实现方式](docs/IMPLEMENTATION.md) |
 | 保护旧项目与导入导出 | [格式约定](docs/FORMAT.md) · [测试与排错](docs/TESTING.md) |
 | 看当前进度与接班任务 | [开发进度](docs/PROGRESS.md) · [开发交接](docs/HANDOFF.md) |

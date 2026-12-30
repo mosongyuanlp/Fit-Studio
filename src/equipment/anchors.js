@@ -1,3 +1,4 @@
+import { anchors } from './sockets.js';
 import { I, O, Y, at, mm, mul, rot, tau } from '../core/math.js';
 
 function createAnchors(ctx) {
@@ -13,30 +14,6 @@ function createAnchors(ctx) {
     pivot,
     use
   } = ctx.shapes;
-  const anchors = {
-    Head: '头部中心',
-    Top: '头顶',
-    Brow: '额头',
-    Eyes: '眼前',
-    Chin: '下颌',
-    Socket: '面罩侧口',
-    Back: '背部',
-    Chest: '胸前',
-    Belt: '腰前',
-    Pelvis: '骨盆',
-    Shoulder_L: '左肩',
-    Shoulder_R: '右肩',
-    Wrist_L: '左腕',
-    Wrist_R: '右腕',
-    Hand_L: '左手掌',
-    Hand_R: '右手掌',
-    Thigh_L: '左大腿外侧',
-    Thigh_R: '右大腿外侧',
-    Knee_L: '左膝',
-    Knee_R: '右膝',
-    Ankle_L: '左踝',
-    Ankle_R: '右踝'
-  };
   function mount(id) {
     const b = ctx.roots.body,
       h = ctx.roots.skull,

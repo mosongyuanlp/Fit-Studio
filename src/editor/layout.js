@@ -1,3 +1,4 @@
+import { modelKey } from '../equipment/registry.js';
 import { $, all, fillList } from './dom.js';
 import { jointNames, preset } from '../actors/poses.js';
 import { legacyKit } from '../equipment/catalog.js';
@@ -5,6 +6,7 @@ import { legacyKit } from '../equipment/catalog.js';
 function createLayout(app) {
   function refresh() {
     avatarPanel();
+    app.compose?.sync();
     app.tools.toggles();
     for (let k of ['mode', 'color', 'side', 'tank', 'focus', 'view']) for (let el of all('[data-' + k + ']')) {
       let val = k == 'view' ? app.angle : k == 'focus' ? app.focus : k == 'mode' && app.state.mode == 'loose' ? 'scba' : app.state[k];
@@ -21,9 +23,9 @@ function createLayout(app) {
     $('details').hidden = !app.tools.proNow() || app.tools.viewScope() === 'body';
     $('attach').hidden = !app.tools.attachment();
     $('release').textContent = app.tools.hasAir() ? '取下调节器' : '取下滤毒罐';
-    $('tankBox').hidden = app.state.kit.pack !== 'scba';
+    $('tankBox').hidden = modelKey('pack',app.state.kit.pack) !== 'scba';
     $('palette').hidden = !app.tools.proNow();
-    $('side').hidden = !app.tools.proNow() && app.state.kit.air !== 'snorkel';
+    $('side').hidden = !app.tools.proNow() && modelKey('air',app.state.kit.air) !== 'snorkel';
     $('strapToggle').hidden = !app.tools.hasFace();
     $('hoseToggle').hidden = !app.tools.hasPack();
     $('target').replaceChildren();
@@ -65,7 +67,7 @@ function createLayout(app) {
     app.camera.rebuild();
     app.camera.frame(k === 'scene' ? 'scene' : k === 'hair' ? 'head' : k === 'gear' ? !app.tools.hasGear() ? 'full' : app.tools.packOnly() ? 'pack' : app.tools.hasPack() ? 'all' : 'head' : k === 'figure' || k === 'pose' || k === 'addons' ? 'full' : 'all', k === 'figure' ? 'front' : 'iso');
   }
-  for (let el of all('[data-tab]')) el.onclick = () => switchTab(el.dataset.tab);
+  for (let el of all('[data-tab]')) el.onclick = () => { app.compose.close(); switchTab(el.dataset.tab); };
   function avatarPanel() {
     app.tools.chooseScope();
     for (let k of ['library', 'gear', 'figure', 'pose', 'hair', 'addons', 'scene']) $(k === 'gear' ? 'equipment' : k).hidden = app.tab !== k;
@@ -90,7 +92,7 @@ function createLayout(app) {
       $('griprow').hidden = !app.tools.hasAir() || app.scope === 'body';
     }
     if (app.tab === 'hair') {
-      $('hoodOff').hidden = app.state.kit.head !== 'hood';
+      $('hoodOff').hidden = modelKey('head',app.state.kit.head) !== 'hood';
       app.hairPanel.hairPanel();
     }
     if (app.tab === 'addons') app.extras.addonsPanel();

@@ -19,6 +19,11 @@ function bundle(file) {
   pending.add(file);
   const names = new Set();
   const source = read(file)
+    .replace(/^import (\w+) from '\.\.\/\.\.\/assets\/equipment\/([A-Za-z0-9_.-]+\.fitgear\.json)' with \{ type: 'json' \};$/gm,(_,name,entry)=>{
+      if(file!=='src/equipment/records.js')throw Error('Unexpected JSON import');
+      const data=JSON.parse(read('assets/equipment/'+entry));
+      return 'const '+name+' = JSON.parse('+JSON.stringify(JSON.stringify(data))+');';
+    })
     .replace(/^import \{ ([\w$, ]+) \} from '([^']+)';$/gm, (_,raw,spec) => {
       const other = bundle(path.posix.join(path.posix.dirname(file),spec));
       for (const n of raw.split(',').map(x=>x.trim())) {

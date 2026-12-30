@@ -1,0 +1,32 @@
+{
+  "format": "fitgear",
+  "schema": 1,
+  "id": "air.sas",
+  "name": "SAS 二级头",
+  "slot": "air",
+  "order": 4,
+  "version": "1.0.0",
+  "source": "Fit Studio V5",
+  "license": "MIT",
+  "anchor": "Chin",
+  "model": {
+    "kind": "parametric",
+    "base": "sas",
+    "stock": "sas",
+    "file": "SAS.glb"
+  },
+  "compatibleMasks": [
+    "none",
+    "sakura",
+    "twin"
+  ],
+  "parameters": [
+    "side",
+    "kit.equip"
+  ],
+  "defaults": {
+    "side": 1,
+    "kit.equip": "#eca5b6"
+  },
+  "thumbnail": "iso"
+}

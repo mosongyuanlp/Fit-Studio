@@ -1,0 +1,38 @@
+{
+  "format": "fitgear",
+  "schema": 1,
+  "id": "mask.pro",
+  "name": "Scott Promask",
+  "slot": "mask",
+  "order": 1,
+  "version": "1.0.0",
+  "source": "Fit Studio V5",
+  "license": "MIT",
+  "anchor": "Eyes",
+  "model": {
+    "kind": "parametric",
+    "base": "pro"
+  },
+  "compatibleMasks": [],
+  "parameters": [
+    "kit.equip",
+    "fitX",
+    "fitY",
+    "fitZ",
+    "showStrap",
+    "glass",
+    "color",
+    "side"
+  ],
+  "defaults": {
+    "kit.equip": "#eca5b6",
+    "fitX": 100,
+    "fitY": 100,
+    "fitZ": 100,
+    "showStrap": true,
+    "glass": 21,
+    "color": "#ffb125",
+    "side": 1
+  },
+  "thumbnail": "iso"
+}

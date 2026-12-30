@@ -1,5 +1,7 @@
+import { modelKey } from '../equipment/registry.js';
 import { $, all, on } from './dom.js';
 import { I, O, PI, abs, add, at, clamp, cos, cross, dot, hypot, max, min, mix, mul, round, sin, sub, world } from '../core/math.js';
+import { projection } from '../render/webgl.js';
 import { wardrobe } from '../equipment/catalog.js';
 
 function createCamera(app) {
@@ -15,20 +17,22 @@ function createCamera(app) {
       if (h.category != app.engine.handles[pick].category || h.category == 'fit' && id != pick) continue;
       let p = app.tools.offset(h),
         v = sub(p, app.renderer.viewState.target),
-        [x, y] = app.renderer.camera(),
+        [x, y, z] = app.renderer.camera(),
         w = app.renderer.cv.clientWidth,
         b = app.renderer.cv.clientHeight,
-        k = b / app.renderer.viewState.span;
+        [ox,oy,oz] = projection(app.renderer.viewState),
+        k = b / app.renderer.viewState.span / Math.max(.01,1-dot(z,v)*oz);
       let el = document.createElement('button');
       el.className = 'pin' + (id == pick ? ' sel' : '');
       el.dataset.pin = id;
-      el.style.left = w / 2 + dot(x, v) * k + 'px';
-      el.style.top = b / 2 - dot(y, v) * k + 'px';
+      el.style.left = w * (1+ox) / 2 + dot(x, v) * k + 'px';
+      el.style.top = b * (1-oy) / 2 - dot(y, v) * k + 'px';
       el.setAttribute('aria-label', h.label);
       $('pins').append(el);
     }
   }
   function repaint() {
+    app.compose?.syncView();
     app.renderer.draw();
     pins();
   }
@@ -58,7 +62,7 @@ function createCamera(app) {
     if (app.focus == 'head') {
       size = app.state.mode == 'loose' && !app.state.grip ? 502 : app.state.mode == 'filter' ? 355 : app.state.mode == 'bare' ? 321 : 341;
       center = at(world(app.engine.roots.mask), [app.state.mode == 'filter' ? app.state.side * 20 : 0, app.state.mode == 'loose' && !app.state.grip ? -64 : -20, 21]);
-      if (app.state.kit.air === 'snorkel') {
+      if (modelKey('air',app.state.kit.air) === 'snorkel') {
         size = 503;
         center[1] += 77;
       }
@@ -72,7 +76,7 @@ function createCamera(app) {
         center = at(world(app.engine.roots.skull || app.engine.roots.mask), [0, long ? -82 : tail ? -45 : -24, tail ? -21 : 2]);
       }
     } else if (app.focus == 'pack') {
-      size = (app.state.kit.pack === 'bcd' ? 944 : 808) * app.state.packSize / 100;
+      size = (modelKey('pack',app.state.kit.pack) === 'bcd' ? 944 : 808) * app.state.packSize / 100;
       center = at(world(app.engine.roots.pack), [0, -30, 82]);
       if (app.tools.hasAir() && app.angle == 'iso') {
         size = 968;
@@ -85,7 +89,7 @@ function createCamera(app) {
     }
     if (app.focus == 'full' || app.focus === 'scene') {
       let positions = [];
-      for (let p of app.renderer.parts) if (app.tools.showPart(p)) {
+      for (let p of app.renderer.parts) if (!p.layer.ground && app.tools.showPart(p)) {
         let t = app.renderer.partWorld(p),
           vs = p.n.data[p.key].v;
         for (let i = 0; i < vs.length; i += 27) positions.push(at(t, vs.subarray(i, i + 3)));
@@ -153,7 +157,7 @@ function createCamera(app) {
     if (!contacts.has(e.pointerId)) return;
     contacts.set(e.pointerId, [e.clientX, e.clientY]);
     if (pinch && contacts.size == 2) {
-      app.renderer.viewState.span = clamp(pinch.span * pinch.distance / max(hypot(...sub(...contacts.values())), 2), 32, 5600);
+      app.renderer.viewState.span = clamp(pinch.span * pinch.distance / max(hypot(...sub(...contacts.values())), 2), 32, 38000);
       repaint();
       return;
     }
@@ -165,6 +169,9 @@ function createCamera(app) {
     if (drag.id) {
       let h = app.engine.handles[drag.id],
         r = h.up ? world(h.up).r : I;
+      // Convert screen drag at the actual handle depth under perspective.
+      const depth=dot(z,sub(app.tools.offset(h),app.renderer.viewState.target));
+      delta=mul(delta,Math.max(.01,1-depth*projection(app.renderer.viewState)[2]));
       let det = dot(r[0], cross(r[1], r[2])),
         localD = r.map((q, i) => dot(delta, cross(r[(i + 1) % 3], r[(i + 2) % 3])) / det);
       let limit = h.category === 'hair' ? 80 : h.category === 'extra' ? 1200 : h.category == 'strap' ? 85 : ['attach', 'dive'].includes(h.category) ? 620 : h.category == 'fit' ? 480 : 220;
@@ -189,7 +196,7 @@ function createCamera(app) {
     pinch = null;
   };
   document.addEventListener('keydown', e => {
-    if (e.target.tagName == 'INPUT') return;
+    if (['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)) return;
     if (e.ctrlKey || e.metaKey) {
       if (['z', 'y'].includes(e.key.toLowerCase())) {
         e.preventDefault();

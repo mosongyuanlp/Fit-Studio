@@ -1,6 +1,6 @@
 # 开发交接 · 从这里继续
 
-**交接基线**　2026-12-29，5.0.0-alpha.2。第一阶段已经有可运行代码。建议先用现有示例做验收，再增加独立场景物件。仓库默认分支 `main`，后续以 `mosongyuanlp/Fit-Studio` 主分支的实际提交为准。个人备份是打包当时的快照。
+**交接基线**　2026-12-30，5.0.0-alpha.3。基于上游 ebb4d00 的需求文档开发。接手时用 git log 确认当前分支含 `docs/EQUIPMENT_STANDARD.md` 和 `examples/Camera_Study.fit.json`。以当前 Git 提交和测试结果为准。
 
 ## 从公开仓库接手
 
@@ -15,11 +15,11 @@ node scripts/check.mjs
 
 ## 本轮交接
 
-1. 本轮新增根目录离线版、原始 GLB、封面、示例存档和预览图。双人示例通过 `#duo` 打开，颈长对照使用 `#neck`。启动过程只读取内嵌数据。
-2. 原始模型在 `assets/models`。程序化模型继续从 `src/actors` 和 `src/equipment` 生成。两份网格及八张封面的内容与原 V5 内嵌包匹配。
-3. 新的默认构建命令为 `node scripts/build.mjs`。更新发布文件运行 `node scripts/check.mjs --refresh`，再用 `node scripts/check.mjs --verify` 检查。自定义素材包只用于自定义构建。
-4. 新成员从 GitHub 的 main 分支继续。历史个人开发包可以保留作备份。旧包的本地 Git 提交与公开提交编号不同，已有改动先备份，再迁移到新的克隆中。
-5. 注意桌面真机性能、个人库持久化、真实下载行为仍需按 [测试清单](TESTING.md) 手动复核。Windows 与 Ubuntu 的自动检查不能覆盖所有显卡和浏览器配置。
+1. 打开 `Start_Here.html` 的构图示例。用四个预置机位验证切换和「PNG 出图」。只拷贝工作台也能通过 `#shots` 启动同一场景。双人、颈长样例保留原文件。
+2. P3-01、P3-02 与 P4-01 至 P4-04 已接入。地面在 `doc.world.ground`，机位在 `doc.shots`。机位应用不写历史。图鉴 ZIP 和清单 JSON 共用 inventory。尺寸、机位、地面与导出方法见 [使用手册](USER_GUIDE.md)。
+3. P2-06 在 `assets/equipment` 拆出 40 个条目。先读 [装备模型标准](EQUIPMENT_STANDARD.md)。包校验用 `node scripts/gear.mjs check examples/gear/extra.beltPouch.fitgear.json`。新文件登记用 `node scripts/gear-index.mjs`。旧槽键继续保留。可直接安装静态挂件。全新参数拓扑仍需开发生成器。
+4. 推荐 Node.js 22 或 24。修改源码后用 `node scripts/check.mjs --refresh` 和 `node scripts/check.mjs --verify`。CI 在 Linux 使用 Chrome 对实际 PNG 及 WebGL 做检查。Windows 真机下载、触屏、可读性与显卡性能还要按 [桌面检查](TESTING.md) 验收。
+5. 继续做独立世界物件时沿用 app.stageLayers 和 world。增加物件时要同步更新 WebGL、导出、存档和坏档测试。不要把世界物件拼进角色挂件。
 
 ## 下一张开发任务卡
 
@@ -27,23 +27,17 @@ node scripts/check.mjs
 
 **P2-01**　用一个独立箱子验证世界物件。建议做可单独提交的最小改动。
 
-1. 先写测试。旧 `fit5/version 1` 载入后没有物件。新增箱子，移动人物不能拖动箱子。它可独立平移、旋转、隐藏、删除和撤销。保存后恢复。
-2. 在 `src/project` 设计 `objects` 集合。每件物件记录独立 ID、类型、变换和资源引用。保留 v1 迁移，禁止把箱子塞进 `actors[0].state.extras`。
-3. 复用 `src/geometry/mesh.js` 的图元，单独构建世界图层。`session.layers` 目前假定每层有角色。先按类型区分人物和道具，再接入相机包围盒、渲染与场景导出。
+1. 先写测试。旧 `fit5/version 1` 载入后只补默认地面。新增箱子，移动人物不能拖动箱子。它可独立平移、旋转、隐藏、删除和撤销。保存后恢复。
+2. 在 `src/project` 设计 `world.objects` 集合。每件物件记录独立 ID、类型、变换和资源引用。保留 v1 迁移，禁止把箱子塞进 `actors[0].state.extras`。
+3. 复用 `src/geometry/mesh.js` 的图元，单独构建世界图层。保持 `session.layers` 专供角色。新增世界物件接入 app.stageLayers、相机包围盒与场景导出。
 4. 在 `editor/cast.js` 同级增加物件面板。先用 XYZ 和旋转数值输入，之后再扩拖动。沿用历史机制。整场 GLB 里箱子应在独立根节点，不含人物蒙皮。
 5. 验收双人一箱的保存、重新打开、撤销、PNG 和 Blender 导入。移动或删除任一人物，箱子仍停在原处。修改格式文档和示例。
 
-## 新增需求（2026-12-30）
+## 未完成与验收重点
 
-用户追加了五项功能，已登记在 [新增需求](REQUIREMENTS.md)，尚未开写：
-
-- P2-06 装备独立文件化：把目前已有装备全部剥离成单独的装备文件，旧键名与旧项目兼容。
-- P2-07 人物关节可动点：在人物模型上添加可拖动的关节控制点。
-- P3-01 默认地面：人物站在默认地面上，材质、颜色、网格、坐标可选。
-- P3-02 摄影机位：命名、切换与保存机位，导出使用当前机位。
-- P4-01～P4-04 PNG 导出：当前机位、三视图、人物卡、装备清单与装备 3D 图/三视图。
-
-未指定新优先级时仍按 P1-08、P1-09、P2-01 推进；动手前先重读需求文档里的验收条款与依赖。
+- P2-07 关节拖点仍待实现，当前可以用姿势预设与关节角度。屏幕投影需要考虑画门、滚转和透视，使用 render/webgl.js 的 projection 和 camera。
+- 复核图鉴的大量挂件压力测试、手套和靴子分件。现有卡片的基础体型保留中性底衣。大幅度旋转时脚部基准和最低接触点可能不同。导出的 PNG 不应改变 live 相机。
+- [需求原文](REQUIREMENTS.md) 保留立项时的验收条款。请根据 [进度](PROGRESS.md) 选择未完成内容。
 
 ## 可复制给其他 AI 的说明
 
@@ -51,7 +45,7 @@ node scripts/check.mjs
 请接手 Fit Studio V5，一个本地运行的 3D 创意参考工作台。我会提供源码 ZIP 或 Git 仓库。
 先读 README.md、AGENTS.md、docs/HANDOFF.md、docs/PROGRESS.md 和 docs/FORMAT.md。
 在含 package.json 的目录运行 node scripts/check.mjs，先记录未修改基线。
-本次任务为 P2-01，按交接文档实现一个可独立摆放的箱子。若我给了新任务，以新任务为准。
+本次任务为【填写任务和验收目标】。涉及装备时先读 docs/EQUIPMENT_STANDARD.md。涉及构图时先复核四个示例机位。
 保留完整离线工作台、V4 与 fit5 旧项目兼容、独立人物骨骼、挂件与相机存档、内置原始模型与单独运行的 HTML。
 只修改源文件，补测试与迁移。不得把私人素材、密钥或个人项目写入公开仓库。未经指定不发布。
 执行 node scripts/check.mjs --refresh 与 node scripts/check.mjs --verify。无法实际验证的项目单独列明。更新交接、进度、更新记录、格式与手册。

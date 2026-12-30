@@ -1,3 +1,4 @@
+import { groundLayer } from './world.js';
 import { MAX_ASSET_BYTES } from './limits.js';
 import { createEngine } from '../core/engine.js';
 import { O, add, at, deg, mul, mv, rot, world, xf } from '../core/math.js';
@@ -67,14 +68,22 @@ export function createSession(stock = {}) {
     return next;
   }
   function save(doc, options={}) { return encodeDocument(doc,options,store,b64); }
-  function exportGLB(doc, group, rigged=true, scope='both') {
+  function exportGLB(doc, group, rigged=true, scope='both', includeGround=doc.world?.ground.includeGLB) {
     // An exporter can mutate vertices and hierarchy. Keep it off the live stage.
     const outputs = layers(doc,group).map(layer => {
       const model = createEngine(store,stock);
       model.model.build(layer.model.settings);
       return {...layer, model};
     });
+    if (group && includeGround) outputs.push(groundLayer(doc.world.ground));
     return group ? sceneGLB(outputs,rigged) : outputs[0].model.writer.glb(rigged,scope);
   }
-  return { engine, layers, save, load, exportGLB, clear:()=>slots.clear() };
+  // An independent renderer can read the bank without taking over live body caches.
+  function isolated(actor, settings) {
+    const model=createEngine(store,stock);
+    model.model.build(structuredClone(settings));
+    const origin=floorOrigin(model);
+    return {actor,model,origin,transform:placement({...actor,position:O,rotation:O},origin)};
+  }
+  return { engine, layers, isolated, save, load, exportGLB, clear:()=>slots.clear() };
 }

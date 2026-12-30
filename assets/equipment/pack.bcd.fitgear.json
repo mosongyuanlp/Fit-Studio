@@ -1,0 +1,36 @@
+{
+  "format": "fitgear",
+  "schema": 1,
+  "id": "pack.bcd",
+  "name": "BCD 与气瓶",
+  "slot": "pack",
+  "order": 2,
+  "version": "1.0.0",
+  "source": "Fit Studio V5",
+  "license": "MIT",
+  "anchor": "Back",
+  "model": {
+    "kind": "parametric",
+    "base": "bcd",
+    "stock": "sas",
+    "file": "SAS.glb"
+  },
+  "compatibleMasks": [],
+  "parameters": [
+    "packSize",
+    "shoulder",
+    "waist",
+    "hoseDrop",
+    "showHose",
+    "kit.tank"
+  ],
+  "defaults": {
+    "packSize": 100,
+    "shoulder": 0,
+    "waist": 0,
+    "hoseDrop": 0,
+    "showHose": true,
+    "kit.tank": "#ced6dc"
+  },
+  "thumbnail": "iso"
+}

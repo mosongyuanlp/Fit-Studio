@@ -1,0 +1,26 @@
+{
+  "format": "fitgear",
+  "schema": 1,
+  "id": "feet.fins",
+  "name": "开放式脚蹼",
+  "slot": "feet",
+  "order": 2,
+  "version": "1.0.0",
+  "source": "Fit Studio V5",
+  "license": "MIT",
+  "anchor": "Ankle_L",
+  "model": {
+    "kind": "parametric",
+    "base": "fins"
+  },
+  "compatibleMasks": [],
+  "parameters": [
+    "kit.rubber",
+    "kit.trim"
+  ],
+  "defaults": {
+    "kit.rubber": "#252c39",
+    "kit.trim": "#80dccc"
+  },
+  "thumbnail": "iso"
+}

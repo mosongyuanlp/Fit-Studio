@@ -1,11 +1,12 @@
 // Build-time only. The offline editor reads embedded data and makes no file requests.
 import {readFileSync} from 'node:fs';
+import {items} from '../src/equipment/registry.js';
 import {looks} from '../src/equipment/catalog.js';
 
 const read = relative => readFileSync(new URL('../'+relative,import.meta.url));
 const scene = name => JSON.parse(read('examples/'+name+'.fit.json'));
 export function bundledScenes() {
-  return {duo:scene('Two_Characters'), neck:scene('Neck_Study')};
+  return {duo:scene('Two_Characters'), neck:scene('Neck_Study'),shots:scene('Camera_Study')};
 }
 export function readPack(override) {
   if (override) {
@@ -16,8 +17,10 @@ export function readPack(override) {
     return {stock:supplied.stock,covers:supplied.covers || {}};
   }
   const stock={}, covers={};
-  for (const [id,file] of [['sas','SAS'],['sakura','Sakura']]) {
-    const data=read('assets/models/'+file+'.glb');
+  for (const {model} of items) {
+    if(!model.stock) continue;
+    const id=model.stock, file=model.file;
+    const data=read('assets/models/'+file);
     if (data.toString('ascii',0,4)!=='glTF' || data.readUInt32LE(4)!==2 ||
         data.readUInt32LE(8)!==data.length) throw Error('Invalid model: '+file);
     stock[id]=data.toString('base64');

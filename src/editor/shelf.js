@@ -1,3 +1,4 @@
+import { gearIdentity } from '../project/actor-codec.js';
 import { $, on, saveBlob, uiButton } from './dom.js';
 import { defaults } from '../core/defaults.js';
 import { assetOf, b64, need } from '../io/mesh-reader.js';
@@ -140,6 +141,7 @@ function createShelf(app) {
         app.history.record();
         let it = app.extras.installMesh(mesh, o.anchor);
         for (let k of ['color', 'center', 'scale', 'stretch', 'tint']) it[k] = Array.isArray(o[k]) ? [...o[k]] : o[k];
+        Object.assign(it,gearIdentity(o));
         app.state.offsets[it.id] = [...o.p];
         app.state.angles[it.id] = [...o.r];
         app.camera.rebuild();
@@ -167,7 +169,7 @@ function createShelf(app) {
     let name = prompt('为此配件命名，挂点和微调量也会保存。', o.label);
     if (!name?.trim()) return;
     let m = {
-      type: 'item',
+      type: 'item', ...gearIdentity(o),
       name: name.trim().slice(0, 80),
       bytes: b64(app.engine.store.bank.get(o.asset).bytes),
       p: [...(app.state.offsets[o.id] || O)],
@@ -178,6 +180,7 @@ function createShelf(app) {
     app.closet.goShelf();
   });
   function checkEntry(q) {
+    gearIdentity(q);
     need(typeof q.name === 'string' && q.name.length <= 96);
     if (q.type === 'outfit') {
       app.engine.assets.restoreProject({

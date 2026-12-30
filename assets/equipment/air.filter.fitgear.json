@@ -1,0 +1,28 @@
+{
+  "format": "fitgear",
+  "schema": 1,
+  "id": "air.filter",
+  "name": "侧置滤毒罐",
+  "slot": "air",
+  "order": 1,
+  "version": "1.0.0",
+  "source": "Fit Studio V5",
+  "license": "MIT",
+  "anchor": "Socket",
+  "model": {
+    "kind": "parametric",
+    "base": "filter"
+  },
+  "compatibleMasks": [
+    "pro"
+  ],
+  "parameters": [
+    "side",
+    "kit.equip"
+  ],
+  "defaults": {
+    "side": 1,
+    "kit.equip": "#eca5b6"
+  },
+  "thumbnail": "iso"
+}

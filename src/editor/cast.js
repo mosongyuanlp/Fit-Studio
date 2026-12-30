@@ -128,7 +128,7 @@ export function createCast(app) {
   on('editActor',()=>tab('figure'));
   on('editClothes',()=>tab('library'));
   on('arrange',()=>revise(()=>arrangeLine(app.doc)));
-  on('resetPlacement',()=>revise(()=>{current().position=[0,0,0];current().rotation=[0,0,0]}));
+  on('resetPlacement',()=>revise(()=>{current().position=[0,app.doc.world.ground.y,0];current().rotation=[0,0,0]}));
   on('dropActor',()=>revise(()=>removeActive(app.doc)));
   for (const button of all('[data-spawn]')) button.onclick=()=>revise(()=>addActor(app.doc,button.dataset.spawn));
   return {sync, select, updatePlacement};

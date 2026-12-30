@@ -1,3 +1,4 @@
+import { defaultWorld, readWorld, readShots, cameraOf, triplet } from './world.js';
 import { MAX_ASSET_BYTES } from './limits.js';
 import { startStudio, wearLook } from '../equipment/catalog.js';
 import { measurements } from '../actors/measurements.js';
@@ -16,7 +17,7 @@ export function newActor(id, sex = 'F') {
 }
 
 export function newProject() {
-  return { title: '未命名场景', actors: [newActor('p1')], active: 'p1' };
+  return { title: '未命名场景', actors: [newActor('p1')], active: 'p1', world:defaultWorld(), shots:[] };
 }
 
 export function activeActor(doc) {
@@ -39,7 +40,7 @@ export function addActor(doc, kind) {
   const offsets = [780, -780, 1560, -1560, 2340, -2340];
   const x = offsets.map(x => x + prior.position[0]).find(x =>
     Math.abs(x) <= 6000 && doc.actors.every(a => Math.abs(a.position[0] - x) >= 640));
-  actor.position = [x ?? 0, prior.position[1], prior.position[2]];
+  actor.position = [x ?? 0, doc.world.ground.y, prior.position[2]];
   doc.actors.push(actor);
   doc.active = actor.id;
   return actor;
@@ -53,21 +54,9 @@ export function removeActive(doc) {
 
 export function arrangeLine(doc) {
   doc.actors.forEach((a, i) => {
-    a.position = [(i - (doc.actors.length - 1) / 2) * 780, 0, 0];
+    a.position = [(i - (doc.actors.length - 1) / 2) * 780, doc.world.ground.y, 0];
     a.rotation = [0, 0, 0];
   });
-}
-
-function triplet(p, range) {
-  need(Array.isArray(p) && p.length === 3 && p.every(v => Number.isFinite(v) && Math.abs(v) <= range), '坐标或角度无效');
-  return [...p];
-}
-
-function cameraOf(c) {
-  if (!c) return null;
-  const {yaw, pitch, span} = c;
-  need([yaw, pitch, span].every(Number.isFinite) && span > 0 && span < 1e6, '视角数据错误');
-  return { yaw, pitch, span, target: triplet(c.target, 1e7), roll: Number.isFinite(c.roll) ? c.roll : 0 };
 }
 
 // Migrate at the document boundary. Actor payloads reuse the validated fit4 decoder.
@@ -89,7 +78,7 @@ export function decodeDocument(d, codec) {
         state: codec.restoreProject({ format:'fit4', state, assets: d.assets })
       };
     });
-    doc = { title: safeName(d.title, '新项目'), actors, active: d.active };
+    doc = { title: safeName(d.title, '新项目'), actors, active:d.active, world:readWorld(d.world), shots:readShots(d.shots) };
     activeActor(doc);
     group = d.group === true;
     camera = cameraOf(d.camera);
@@ -99,7 +88,8 @@ export function decodeDocument(d, codec) {
     doc.actors[0].state = codec.restoreProject(d);
   }
   const scope = ['gear','body','both'].includes(d.scope) ? d.scope : 'both';
-  return { doc, scope, group, camera, legacy: d.format !== FORMAT };
+  const focus=group?'scene':['head','pack','all','full'].includes(d.focus)?d.focus:'full';
+  return { doc, scope, group, focus, camera, legacy: d.format !== FORMAT };
 }
 
 export function encodeDocument(doc, options, store, encode) {
@@ -115,6 +105,6 @@ export function encodeDocument(doc, options, store, encode) {
       assets[item.asset] = { name: entry.label, data: encode(entry.bytes) };
     }
   }
-  return { format: FORMAT, version: 1, units: 'mm', ...structuredClone(doc), assets,
-    camera: cameraOf(options.camera), group: !!options.group, scope: options.scope || 'both' };
+  return { format: FORMAT, version: 1, units: 'mm', ...structuredClone(doc), world:readWorld(doc.world), shots:readShots(doc.shots), assets,
+    focus:options.group?'scene':options.focus||'full',camera: cameraOf(options.camera), group: !!options.group, scope: options.scope || 'both' };
 }

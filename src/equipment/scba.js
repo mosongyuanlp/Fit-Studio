@@ -24,7 +24,7 @@ function createPack(ctx) {
     const fit = ctx.roots.fit,
       sx = s.shoulder + (fit ? (fit.ax - 154) * .65 : 0),
       wx = s.waist + (fit ? fit.wx - 123 : 0),
-      dz = fit ? fit.back + fit.front - 213 + padSuit(s.kit.upper) : 0,
+      dz = fit ? fit.back + fit.front - 213 + padSuit(s.variants?.upper || s.kit.upper) : 0,
       hy = fit ? 153 * (fit.u - 1) : 0,
       wd = fit ? fit.back + fit.wz - 213 : 0;
     let plate = use(group('SC_01_Backplate', pack));

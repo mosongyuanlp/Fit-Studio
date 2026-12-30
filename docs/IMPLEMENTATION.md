@@ -35,7 +35,7 @@ pivot  = -80 * headK + delta
 
 ## 5　装备、挂件与软管
 
-`equipment/catalog.js` 定义八个槽与组合，`syncMode` 协调旧版模式。`geometry/assemble.js` 建立 `HEAD_PM` 和 `BACK_SCBA`。`equipment/respirator.js` 生成镜片、格栅、排气阀、接口和头带。`equipment/scba.js` 负责背架与供气部件。`equipment/dive.js` 在完整版中使用仓库的 SAS 和 Sakura 原始网格，在显式选择核心版时使用程序化替代。
+`equipment/registry.js` 从装备文件派生槽位，`equipment/catalog.js` 管理组合，`syncMode` 协调旧版模式。`geometry/assemble.js` 建立 `HEAD_PM` 和 `BACK_SCBA`。`equipment/respirator.js` 生成镜片、格栅、排气阀、接口和头带。`equipment/scba.js` 负责背架与供气部件。`equipment/dive.js` 在完整版中使用仓库的 SAS 和 Sakura 原始网格，在显式选择核心版时使用程序化替代。
 
 软管按端点和控制点生成曲线，实时改动在模型重建时生效。导出后离开编辑器，程序化解算不会跟着运行。头发分区和挂件靠挂点、局部偏移及旋转手调。物体相撞时不会自动弹开。
 
@@ -44,3 +44,11 @@ pivot  = -80 * headK + delta
 `session.exportGLB` 为每个角色创建独立导出引擎，隔离导出时对层级和顶点的操作。`io/export.js` 写单人 GLB，`io/rig.js` 处理骨骼与权重。`io/scene-glb.js` 将自产 GLB 合并，给每个人添加带位置矩阵的根节点和 ID 前缀，重排节点、骨骼、材质、网格、缓冲视图和访问器索引。二进制片段按四字节对齐。
 
 这个合并器只覆盖本项目写出的结构。将来添加贴图或动作轨道时要同步处理 images、textures、samplers、animations 等引用。外部 GLB 挂件先走 `io/mesh-reader.js`。回归检查要求两个角色的关节集合互不重叠，移动一个颈骨时对方头部保持不动。
+
+## 地面、机位和隔离渲染
+
+- 地面是四顶点平面。网格使用局部 XZ、间距和 fwidth 平滑线宽，旋转跟随地面。地面接收阴影，拟合全身取景和生成角色骨骼时忽略地面。辅助线不会转成 GLB 网格。
+- 机位使用目标点、三个角和目标平面的视野高度。透视使用 24 mm 竖向画门，距离 d = focal × span / 12。相机空间中投影除数为 1 − z / d。固定视野高度切换焦距会同时调整观察距离。正交投影保留旧系数。CSS 画门由相同宽高比计算，三分线只叠在 DOM 上。
+- 当前机位导出在用户点击时复制相机及已显示图层的可见性，排除测量环和非场景控件。RGBA 帧缓冲按预乘 alpha 合成，透明输出保留背景空白。普通输出由屏幕着色器混合底色。独立 canvas 为 PNG 编码提供源像素。PNG 分图和图鉴复用 `io/zip.js` 的 UTF-8、无损存储与 CRC32。
+- 三视图遍历变换后顶点的包围盒，按所有指定方向的宽高约束取最大 span，留出约 14% 的取景余量。卡片两排使用相同标尺，最小视野高 2360 mm，横展手臂等姿势可能扩大标尺并标出新的视野高度。中性底衣复用基础版型。
+- 程序服装与皮肤共享骨骼。隔离导出按节点和材质分配归属，并将手套、靴口饰条从衣裤材质分开。仅在出图引擎使用 separateParts，保持默认骨骼 GLB 的原始分块。背负包含连接软管，面部件排除调节器。单件 GLB 将变换展开到独立根节点并以包围盒中心归零，原生挂件保留原始安装原点。

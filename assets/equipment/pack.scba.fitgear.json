@@ -1,0 +1,36 @@
+{
+  "format": "fitgear",
+  "schema": 1,
+  "id": "pack.scba",
+  "name": "SCBA 背架",
+  "slot": "pack",
+  "order": 1,
+  "version": "1.0.0",
+  "source": "Fit Studio V5",
+  "license": "MIT",
+  "anchor": "Back",
+  "model": {
+    "kind": "parametric",
+    "base": "scba"
+  },
+  "compatibleMasks": [],
+  "parameters": [
+    "packSize",
+    "shoulder",
+    "waist",
+    "hoseDrop",
+    "showHose",
+    "kit.tank",
+    "tank"
+  ],
+  "defaults": {
+    "packSize": 100,
+    "shoulder": 0,
+    "waist": 0,
+    "hoseDrop": 0,
+    "showHose": true,
+    "kit.tank": "#ced6dc",
+    "tank": "silver"
+  },
+  "thumbnail": "iso"
+}

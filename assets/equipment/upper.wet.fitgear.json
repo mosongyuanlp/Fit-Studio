@@ -1,0 +1,28 @@
+{
+  "format": "fitgear",
+  "schema": 1,
+  "id": "upper.wet",
+  "name": "湿式潜水服",
+  "slot": "upper",
+  "order": 3,
+  "version": "1.0.0",
+  "source": "Fit Studio V5",
+  "license": "MIT",
+  "anchor": "Chest",
+  "model": {
+    "kind": "parametric",
+    "base": "wet",
+    "padding": 2.8,
+    "roughness": 0.48
+  },
+  "compatibleMasks": [],
+  "parameters": [
+    "suit",
+    "kit.trim"
+  ],
+  "defaults": {
+    "suit": "#285469",
+    "kit.trim": "#80dccc"
+  },
+  "thumbnail": "iso"
+}

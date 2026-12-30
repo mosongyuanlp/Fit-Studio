@@ -1,0 +1,45 @@
+import { gearRecords } from './records.js';
+import { slots, validateItem } from './standard.js';
+import { need } from '../io/mesh-reader.js';
+
+export function registerItems(records){
+  const itemsById=Object.create(null), wardrobe={}, routes=Object.create(null);
+  for(const [slot,title] of Object.entries(slots)) if(slot!=='extra')wardrobe[slot]=[title,{}];
+  const items=[...records].map(validateItem).sort((a,b)=>a.order-b.order);
+  for(const rec of items){
+    const {id,slot,name,compatibleMasks}=rec;
+    need(!itemsById[id],'重复的装备编号 · '+id);
+    itemsById[id]=rec;
+    const key=id.split('.')[1];
+    if(slot!=='extra')wardrobe[slot][1][key]=name;
+    if(slot==='air'&&key!=='none')routes[key]=compatibleMasks;
+  }
+  for(const {slot,model,id,compatibleMasks} of items){
+    if(slot!=='extra'){
+      const original=itemsById[slot+'.'+model.base];
+      need(original && original.model.base===model.base,'找不到基础款 · '+id);
+      for(const mask of compatibleMasks)need(itemsById['mask.'+mask],'兼容面罩不存在 · '+mask);
+    }
+  }
+  return {itemsById,items,wardrobe,routes};
+}
+const {itemsById,items,wardrobe,routes}=registerItems(gearRecords);
+export { itemsById, items, wardrobe, routes };
+export function modelKey(slot,key){
+  return itemsById[slot+'.'+key]?.model.base || key;
+}
+export function rigSettings(s){
+  const kit={...s.kit};
+  let changed=false;
+  for(const slot of Object.keys(wardrobe)){
+    const key=modelKey(slot,kit[slot]);
+    if(key!==kit[slot]){changed=true;kit[slot]=key}
+  }
+  return changed?{...s,kit,variants:s.kit}:s;
+}
+export function applyDefaults(s,rec){
+  for(const [key,value] of Object.entries(rec.defaults)){
+    if(key.startsWith('kit.'))s.kit[key.slice(4)]=value;
+    else s[key]=value;
+  }
+}

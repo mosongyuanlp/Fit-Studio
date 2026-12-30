@@ -9,6 +9,8 @@ import { createPosePanel } from './poses.js';
 import { createExtras } from './attachments.js';
 import { createCloset } from './wardrobe.js';
 import { createShelf } from './shelf.js';
+import { installGearFiles } from './gear-files.js';
+import { createComposition } from './composition.js';
 import { createSaves } from './files.js';
 
 export function installPanels(app) {
@@ -24,4 +26,6 @@ export function installPanels(app) {
   app.closet = createCloset(app);
   app.shelf = createShelf(app);
   app.saves = createSaves(app);
+  app.compose = createComposition(app);
+  app.gearFiles = installGearFiles(app);
 }

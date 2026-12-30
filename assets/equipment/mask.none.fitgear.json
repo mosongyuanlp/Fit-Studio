@@ -1,0 +1,20 @@
+{
+  "format": "fitgear",
+  "schema": 1,
+  "id": "mask.none",
+  "name": "不戴面罩",
+  "slot": "mask",
+  "order": 0,
+  "version": "1.0.0",
+  "source": "Fit Studio V5",
+  "license": "MIT",
+  "anchor": "Eyes",
+  "model": {
+    "kind": "empty",
+    "base": "none"
+  },
+  "compatibleMasks": [],
+  "parameters": [],
+  "defaults": {},
+  "thumbnail": "iso"
+}

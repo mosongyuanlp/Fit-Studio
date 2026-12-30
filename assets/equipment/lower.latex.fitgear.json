@@ -1,0 +1,28 @@
+{
+  "format": "fitgear",
+  "schema": 1,
+  "id": "lower.latex",
+  "name": "胶裤",
+  "slot": "lower",
+  "order": 5,
+  "version": "1.0.0",
+  "source": "Fit Studio V5",
+  "license": "MIT",
+  "anchor": "Pelvis",
+  "model": {
+    "kind": "parametric",
+    "base": "latex",
+    "padding": 0,
+    "roughness": 0.165
+  },
+  "compatibleMasks": [],
+  "parameters": [
+    "kit.pants",
+    "kit.trim"
+  ],
+  "defaults": {
+    "kit.pants": "#24384d",
+    "kit.trim": "#80dccc"
+  },
+  "thumbnail": "iso"
+}

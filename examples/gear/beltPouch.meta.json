@@ -1,0 +1,22 @@
+{
+  "format": "fitgear",
+  "schema": 1,
+  "id": "extra.beltPouch",
+  "slot": "extra",
+  "name": "腰挂工具包",
+  "order": 40,
+  "version": "1.0.0",
+  "source": "Fit Studio V5",
+  "license": "MIT",
+  "anchor": "Belt",
+  "compatibleMasks": [],
+  "parameters": ["offset", "rotation", "scale", "stretch", "center"],
+  "defaults": {
+    "offset": [62, 0, 8],
+    "rotation": [0, 14, 0],
+    "scale": 100,
+    "stretch": [100, 100, 100],
+    "center": false
+  },
+  "thumbnail": "iso"
+}

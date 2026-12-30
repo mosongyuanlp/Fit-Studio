@@ -1,0 +1,24 @@
+{
+  "format": "fitgear",
+  "schema": 1,
+  "id": "hands.neoprene",
+  "name": "短潜水手套",
+  "slot": "hands",
+  "order": 1,
+  "version": "1.0.0",
+  "source": "Fit Studio V5",
+  "license": "MIT",
+  "anchor": "Wrist_L",
+  "model": {
+    "kind": "parametric",
+    "base": "neoprene"
+  },
+  "compatibleMasks": [],
+  "parameters": [
+    "kit.rubber"
+  ],
+  "defaults": {
+    "kit.rubber": "#252c39"
+  },
+  "thumbnail": "iso"
+}

@@ -1,0 +1,44 @@
+{
+  "format": "fitgear",
+  "schema": 1,
+  "id": "extra.radio",
+  "name": "对讲机",
+  "slot": "extra",
+  "order": 2,
+  "version": "1.0.0",
+  "source": "Fit Studio V5",
+  "license": "MIT",
+  "anchor": "Chest",
+  "model": {
+    "kind": "factory",
+    "base": "radio"
+  },
+  "compatibleMasks": [],
+  "parameters": [
+    "offset",
+    "rotation",
+    "scale",
+    "stretch",
+    "center"
+  ],
+  "defaults": {
+    "offset": [
+      -66,
+      31,
+      -1
+    ],
+    "rotation": [
+      0,
+      0,
+      0
+    ],
+    "scale": 100,
+    "stretch": [
+      100,
+      100,
+      100
+    ],
+    "center": false
+  },
+  "thumbnail": "iso"
+}

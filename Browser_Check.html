@@ -305,6 +305,40 @@ background-size:20px 20px;background-position:center;touch-action:none;user-sele
 #tag{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #c58221;outline-offset:1px}
 @media(max-width:420px){.nav>.tabs button{font-size:11px}.neckCard{padding:10px}#stageMap button{font-size:12px}}
+
+/* Film gate and the three composition panels. The guides never touch WebGL. */
+#stage{background:#23383e}
+#gate{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:100%;height:100%;overflow:hidden}
+#guides{position:absolute;inset:0;pointer-events:none;background:linear-gradient(to right,transparent 33.2%,#10384055 33.33%,#ffffffb0 33.45%,transparent 33.55%,transparent 66.5%,#10384055 66.66%,#ffffffb0 66.8%,transparent 66.9%),linear-gradient(to bottom,transparent 33.15%,#10384055 33.33%,#ffffffb0 33.48%,transparent 33.62%,transparent 66.48%,#10384055 66.66%,#ffffffb0 66.82%,transparent 66.96%)}
+#composition .row{justify-content:space-between;flex-wrap:wrap}
+#composition .compHeader{padding:13px 17px 9px}
+#composition .compTabs{margin:0 16px}
+#composition .tabs button.active,#composeOpen.active{background:#15565b;color:white}
+#composition input:not([type=checkbox]):not([type=color]){border:1px solid #cedbdc;border-radius:6px;min-width:0;width:100%;background:#fff;padding:8px 9px;font-size:13px;font-variant-numeric:tabular-nums}
+.formGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.formGrid label,.stack{display:grid;gap:4px;font-size:12px;color:#496466}
+.stack{margin-top:13px}
+#composition input[type=color]{width:33px;height:24px;vertical-align:middle}
+#composition .row>input[type=text],#composition .row>select{flex:1}
+#composition button{padding:7px 10px}
+#shotList>div{margin-top:11px;padding:10px;border:1px solid #dce6e5;border-radius:10px;background:#f7faf9}
+#shotList .recall{width:100%;white-space:normal;overflow-wrap:anywhere;text-align:left;color:#124e50;border-color:transparent;background:transparent;padding:3px}
+#shotList .recall:hover{background:#dfedeb}
+#shotList .row{gap:4px;margin-top:6px}
+#shotList .row button{font-size:12px;padding:6px}
+#shotLabel{max-width:58%;overflow-wrap:anywhere}
+#makePNG{width:100%;padding:12px!important}
+#paperSize,#printStatus{font-size:12px;color:#146462}
+#picture{font-weight:700;border-color:#146462;color:#146462}
+#composition button.accent:hover{background:#103e42}
+#composition .row label{font-size:12px}
+#composition h2{margin:0}
+#composition .formGrid label:last-child:nth-child(odd){grid-column:span 2}
+@media(max-width:385px){.castbar button{padding:7px;font-size:11px}}
+
+#gearThumbnail canvas{position:static;display:block;width:100%;height:auto;border-radius:10px}
+#gearRecords .row button{flex:1;padding:8px 6px}
+#gearRecords{padding:15px 18px}
 </style>
 </head>
 <body>
@@ -312,9 +346,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 <div class=grow>
 </div><button class=dark id=undo title="Ctrl + Z">撤销</button><button class="dark desk" id=redo title="Ctrl + Y">重做</button><button class=dark id=reset>重置</button><label title="在支持 glTF 蒙皮的软件中调整头带、软管"><input id=rig type=checkbox checked>带骨骼</label><button class=gold id=download>导出 GLB ↓</button></header>
 <main>
-<div id=stage><canvas id=cv></canvas>
-<div id=pins>
-</div>
+<div id=stage><div id=gate><canvas id=cv></canvas><div id=guides hidden></div><div id=pins></div></div>
 <div class=bar>
 <div class=tool id=focus><button data-focus=head>头部</button><button data-focus=all>上身</button><button data-focus=full>全身</button><button data-focus=pack>背架</button>
 </div>
@@ -334,6 +366,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 <div class=nav>
 <div class="row castbar">
  <select id=actorSelect aria-label="当前人物"></select>
+ <button id=composeOpen class=sideAction>构图</button>
  <button id=sceneShortcut class=sideAction>多人同框</button>
  <button id=addQuick hidden>添加</button>
 </div>
@@ -342,6 +375,52 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 <div id=actorScope class="row gap"><label><input type=checkbox id=humanVis>显示人物</label><select style="width:59%" id=scope title="预览与导出范围"><option value=both>人物 ＋ 装备</option><option value=body>仅人物</option><option value=gear>仅装备</option></select>
 </div>
 </div>
+<div id=composition hidden>
+ <div class="row compHeader"><strong>画面构图</strong><button id=closeComposition>返回编辑</button></div>
+ <div class="tabs compTabs"><button data-pane="shots">摄影机位</button><button data-pane="floor">地面</button><button data-pane="prints">PNG 出图</button></div>
+ <section id=shots>
+  <div class=row><h2 id=shotLabel>自由视角</h2><button id=shotSpace>整场取景</button></div>
+  <div class="formGrid gap"><label>画幅<select id=film></select></label><label>镜头<select id=lens><option value=0>正交</option><option value=24>24 mm · 广角</option><option value=35>35 mm</option><option value=50>50 mm · 标准</option><option value=85>85 mm · 人像</option><option value=135>135 mm</option></select></label></div>
+  <div class="row gap"><label><input id=thirds type=checkbox>三分线</label><button id=zeroRoll>拉平画面</button><button id=fitShot>重新取景</button></div>
+  <div id=cameraFields class="formGrid gap"></div>
+  <p class=hint>拖动画面旋转，右键平移。视野高度以对焦平面为准。切换镜头保留主体在该平面的大小。</p>
+  <div class="row gap"><h2>项目机位</h2><span class=pill id=shotCount></span></div>
+  <div class="row gap"><input id=shotName type=text placeholder="例如  走廊低机位" maxlength=48 aria-label="机位名称"><button class=accent id=storeShot>＋ 存机位</button></div>
+  <div id=shotList></div>
+ </section>
+ <section id=floor hidden>
+  <div class=row><h2>世界地面</h2><label><input type=checkbox id=ground_visible>显示地面</label></div>
+  <div class="formGrid gap" id=floorFields></div>
+  <div class="row gap"><label>底色 <input type=color id=ground_color></label><button id=matChalk>哑光</button><button id=matSteel>金属</button><button id=matSatin>柔光</button></div>
+  <div class="row gap"><label><input id=ground_grid type=checkbox>网格</label><label>主线 <input type=color id=ground_major></label><label>细线 <input type=color id=ground_minor></label></div>
+  <p class=hint>每五格一条主线。坐标与网格间距均为毫米。地面在场景内独立，移动它不会改变角色位置。</p>
+  <div class="row gap"><button id=landActor class=accent>当前人物落地</button><button id=resetFloor>重置地面</button></div>
+  <label class="row gap"><input type=checkbox id=ground_includeGLB>整场 GLB 加入地面（不含辅助网格）</label>
+ </section>
+ <section id=prints hidden>
+  <div class=row><h2>出图套件</h2><span class=pill id=paperSize></span></div>
+  <label class=stack>输出内容<select id=printMode>
+    <option value=shot>当前机位 · PNG</option><option value=triptych>人物三视图 · PNG</option>
+    <option value=card>人物设定卡 · PNG</option><option value=atlas>装备图鉴 · PNG + JSON</option>
+    <option value=list>装备清单 · JSON</option><option value=item>单件装备 · 3D 透视图</option>
+    <option value=itemViews>单件装备 · 三视图</option></select></label>
+  <label class=stack id=outputRange>取景范围<select id=printRange><option value=live>跟随当前画面</option><option value=actor>选中人物</option><option value=scene>整场</option></select></label>
+  <label id=gearPicker class=stack>选择穿戴中的装备<select id=printItem></select></label>
+  <div class="formGrid gap" id=printSizes><label>长边像素<input type=number min=640 max=4096 step=1 id=px value=2200></label><label id=printFormat>画幅 · 同步预览<select id=printFilm></select></label></div>
+  <div id=shotOptions><div class="row gap"><label><input type=checkbox id=useFloor checked>可见地面</label><label><input type=checkbox id=useGrid checked>网格</label></div>
+  <div class="formGrid gap"><label>标题<input type=text id=caption maxlength=60></label><label>标签<input type=text id=subtitle maxlength=60></label></div><label class=stack>水印<input type=text id=stamp maxlength=48></label></div>
+  <div id=multiOptions><label id=outfitChoice class=stack>人物版本<select id=costume><option value=worn>穿着当前装备</option><option value=base>仅人物 · 中性基础服</option></select></label>
+   <div class="row gap"><select id=view1 aria-label="第一视图"></select><select id=view2 aria-label="第二视图"></select><select id=view3 aria-label="第三视图"></select></div>
+   <label class=stack>排版<select id=paging><option value=combined>合成一张</option><option value=split>分成三张 · ZIP</option></select></label>
+   <div class="row gap"><label><input type=checkbox id=printLabels checked>视图标题</label><label><input type=checkbox id=baseline checked>基准线</label></div></div>
+  <label class=stack id=cardMemo>人物备注<input type=text maxlength=72 id=memo></label>
+  <label class="row gap" id=alphaChoice><input type=checkbox id=clearBg>透明背景</label>
+  <p class=hint id=printHint></p>
+  <button id=makePNG class=accent>导出 PNG ↓</button>
+  <p id=printStatus role=status></p>
+ </section>
+</div>
+<div id=editPanels>
 <div id=scene hidden>
 <section>
  <div class="row">
@@ -380,7 +459,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 <div id=looks>
 </div>
 <div class="row gap">
-<h2>自由搭配</h2><button class=tiny id=fitting>调整位置与尺寸</button>
+<h2>自由搭配</h2><button class=tiny id=jumpRecord>单件装备</button><button class=tiny id=fitting>调整位置与尺寸</button>
 </div>
 <div id=slots>
 </div>
@@ -390,6 +469,14 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 </div>
 <p class=hint>上装和下装可分开换。整套切换保留身材、发型和姿势。头套会收起头发。需要接口的配件会联动面罩，背负可单独选择。</p>
 </section>
+<details id=gearRecords>
+<summary>单件装备 · 预览与导入导出</summary>
+<select class=gap id=gearRecord aria-label="独立装备条目"></select>
+<div id=gearThumbnail class=gap></div><p class=hint id=gearInfo></p>
+<div class="row gap"><button id=wearRecord class=accent>穿戴</button><button id=exportPiece>单件 GLB</button><button id=exportRecord>装备文件</button></div>
+<div class="row gap"><button id=importRecord class=grow>导入 .fitgear.json</button><input hidden type=file id=recordFile accept=".json"></div>
+<p class=hint>可导入标准挂件包或已登记的参数款。GLB 为独立静态模型。装备文件保留生成方式或挂点。</p>
+</details>
 <section id=shelf>
 <div class=row>
 <h2>个人装备库</h2><span class=muted id=shelfStatus></span>
@@ -443,7 +530,8 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 <div class="row gap"><select id=anchorNew aria-label=导入挂点></select><button id=importBtn class=accent>导入模型</button><input type=file multiple hidden id=importFile accept=".obj,.glb">
 </div>
 <p class=hint>先选挂点，再导入本地静态 GLB 或 OBJ。可多选。GLB 保留纯色材质，OBJ 默认毫米。每件上限 24 MB。保存项目会嵌入模型。</p>
-<div class="choices gap" id=propButtons><button class=grow id=sample>＋ 头灯</button><button class=grow id=watch>＋ 腕表</button>
+<button class="gap sideAction" id=addRecord>导入标准装备包</button>
+<div class="choices gap" id=propButtons>
 </div>
 </section>
 <section>
@@ -600,7 +688,8 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 <p>调整头带时先选择后脑固定片，再选各带中点。选中控制点后拖动彩点，切换正面与侧面调整深度。位移沿上级物体的局部坐标，单位为毫米。角度为局部欧拉角。</p>
 <p>点击「取下调节器」可放到手边。调节器和滤毒罐共用侧接口。贴合后再调整软管的三个位置。软管按控制点弯曲，无碰撞检测。</p>
 <p>保存项目可保留体型、发型、姿势、挂点与导入的模型。测量线不会随三维模型导出。GLB 会输出当前可见的装备，保留部件层级，单位为米。请通过右侧菜单选择导出人物、装备或两者。勾选「带骨骼」时，请在姿态模式调整 CTRL_ 开头的控制骨骼。仅用于角色造型。</p></details>
-<footer><button id=save>保存项目</button><button id=load>载入项目</button><button id=picture>导出 PNG</button><button id=wave>导出当前造型 OBJ ＋ MTL（毫米）</button><input type=file hidden id=file accept=".json"></footer>
+</div>
+<footer><button id=save>保存项目</button><button id=load>载入项目</button><button id=picture>PNG 出图</button><button id=wave>导出当前造型 OBJ ＋ MTL（毫米）</button><input type=file hidden id=file accept=".json"></footer>
 </aside>
 </main>
 
@@ -734,12 +823,11 @@ const _unit2 = (() => {
 const { $ } = _unit0;
 const { O, X, add, colorRgb, compose, cos, cross, max, min, mul, mv, orient, round, sin, sub, world } = _unit1;
 
-function createRenderer(showPart) {
-  const cv = $('cv'),
-    gl = cv.getContext('webgl2', {
+function createRenderer(showPart, cv=$('cv')) {
+  const gl = cv.getContext('webgl2', {
       antialias: true,
       preserveDrawingBuffer: true,
-      alpha: false
+      alpha: true, premultipliedAlpha: true
     });
   if (!gl) {
     $('notice').textContent = '请在 Chrome 或 Edge 中打开下载的 HTML，并启用 WebGL 2 和硬件加速。';
@@ -779,13 +867,21 @@ layout(location=0) in vec3 pos;layout(location=1) in vec3 n;
 uniform mat3 m,cam;
 uniform vec3 center,trans;
 uniform vec2 scale; uniform vec3 oblique;
-out vec3 nor,world,view;
+out vec3 nor,world,view; out vec2 surface;
 void main(){
- vec3 p=m*pos+trans;vec3 v=cam*(p-center);world=p;view=v;
+ vec3 p=m*pos+trans;vec3 v=cam*(p-center);world=p;view=v;surface=pos.xz;
  float w=1.-v.z*oblique.z;gl_Position=vec4(v.xy*scale+oblique.xy*w,-v.z/20000.,w);
  nor=cam*transpose(inverse(m))*n;
 }`, `
-in vec3 nor,world,view;
+in vec3 nor,world,view; in vec2 surface;
+uniform float gridStep;
+uniform vec3 majorLine, minorLine;
+float lineMask(vec2 uv,float size){
+ vec2 px=max(fwidth(uv),vec2(.000001));
+ vec2 d=abs(fract(uv+.5)-.5)/px;
+ vec2 a=(1.-smoothstep(vec2(.0),vec2(size),d))*(1.-smoothstep(vec2(.10),vec2(.48),px));
+ return max(a.x,a.y);
+}
 uniform mat3 lamp;
 uniform vec3 center;
 uniform float span;
@@ -825,6 +921,17 @@ void main(){
  vec3 light=dc*(1.-metal*.54)+sp*oc*((1.19-r)*(.53*strip+.61*top+1.56*h)+metal*(.08+.5*top))+(f*.074+pow(c,5.)*.088)*vec3(.82,.9,1.);
  float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00583))))-.5;
  light*=1.+grain*r*.105;
+ if(glass==4){
+  if(!gl_FrontFacing) discard;
+  vec3 base=col.rgb;
+  if(gridStep>0.){
+   vec2 coord=surface/gridStep;
+   base=mix(base,minorLine,lineMask(coord,1.35));
+   base=mix(base,majorLine,lineMask(coord/5.,1.95));
+  }
+  light=pow(base,vec3(2.2))*(.91+.09*a)*(.62+.38*l)
+    +vec3(.038*(1.-rough)+.13*metal*(.25+strip))*oc;
+ }
  float opacity=col.a;
  if(glass==1){
   float hl=.50*rect(env.xy-vec2(-.61,.27),vec2(.05,.51),.052)+.24*rect(env.xy-vec2(-.45,.35),vec2(.019,.46),.033)+.22*rect(env.xy-vec2(.42,.46),vec2(.25,.062),.064)+.32*rect(env.xy-vec2(.81,.35),vec2(.04,.48),.035);
@@ -842,15 +949,15 @@ void main(){vec2 v=vec2((gl_VertexID<<1)&2,gl_VertexID&2);uv=v;gl_Position=vec4(
 `, `
 in vec2 uv;out vec4 frag;
 uniform highp sampler2D scene,depth;
-uniform vec2 dim;uniform float span;
+uniform vec2 dim;uniform float span; uniform bool transparent;
 float z(vec2 p){return texture(depth,p).r;}
 void main(){
  float d=z(uv);float asp=dim.x/dim.y;
  vec2 v=(uv-vec2(.49,.54))*vec2(asp*.77,1.);
- if(d>.99999){
  vec3 bg=mix(vec3(.977,.982,.987),vec3(.793,.834,.874),min(1.,dot(v,v)*1.52+.11*(1.-uv.y)));
- frag=vec4(bg,1.);return;}
- vec3 c=texture(scene,uv).rgb;
+ if(d>.99999){frag=transparent?vec4(0.):vec4(bg,1.);return;}
+ vec4 rgba=texture(scene,uv);
+ vec3 c=rgba.rgb;
  float oc=0.;float angle=fract(sin(dot(floor(gl_FragCoord.xy),vec2(18.237,33.234)))*12975.3)*6.2832;
  vec2 p=vec2(cos(angle),sin(angle));float range=clamp(span*.045,8.,32.);
  for(int i=0;i<18;i++){
@@ -859,7 +966,8 @@ void main(){
   float dd=(d-z(uv+p*dist*range*dim.y/(dim*span)))*40000.;
   oc+=smoothstep(.16,.94,dd/(dist*range))*(1.-smoothstep(.16,1.2,dd/range));
  }
- frag=vec4(c*(1.-oc*.043),1.);
+ c*=1.-oc*.043;
+ frag=transparent?vec4(c,rgba.a):vec4(c+bg*(1.-rgba.a),1.);
 }`);
   let buf = gl.createFramebuffer(),
     ct = gl.createTexture(),
@@ -881,7 +989,7 @@ void main(){
     for (let k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, depth ? gl.DEPTH_ATTACHMENT : gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
   }
-  function upload(layers) {
+  function upload(layers, include=null) {
     for (let p of parts) {
       gl.deleteVertexArray(p.va);
       p.b.forEach(x => gl.deleteBuffer(x));
@@ -889,6 +997,7 @@ void main(){
     parts = [];
     triCount = 0;
     for (const layer of layers) for (let n of layer.model.nodes) for (let [key, a] of Object.entries(n.data)) {
+      if (include && !include({layer,n,key})) continue;
       let mat = layer.model.mats[key],
         va = gl.createVertexArray(),
         b = [];
@@ -922,18 +1031,18 @@ void main(){
   function partWorld(p) {
     return compose(p.layer.transform, world(p.n));
   }
-  function camera() {
+  function camera(state=viewState) {
     let {
       yaw: y,
       pitch: p
-    } = viewState;
+    } = state;
     let z = [cos(p) * sin(y), sin(p), cos(y) * cos(p)],
       x = [cos(y), 0, -sin(y)];
-    let a = viewState.roll || 0,
+    let a = state.roll || 0,
       r = cross(z, x);
     return [add(mul(x, cos(a)), mul(r, sin(a))), sub(mul(r, cos(a)), mul(x, sin(a))), z];
   }
-  function draw(W, H) {
+  function draw(W, H, state=viewState, transparent=false) {
     let dpr = min(2.5, (devicePixelRatio || 1) * 1.7),
       w = W || round(cv.clientWidth * dpr),
       h = H || round(cv.clientHeight * dpr);
@@ -945,8 +1054,8 @@ void main(){
     let {
       target,
       span
-    } = viewState;
-    let cam = camera(),
+    } = state;
+    let cam = camera(state),
       lt = orient(mv(cam, [-.65, .9, .7]), cam[1]),
       lamp = X.map((_, i) => lt.map(c => c[i])).flat(),
       sSpan = max(210, span * 1.66);
@@ -962,7 +1071,7 @@ void main(){
     gl.uniformMatrix3fv(su('lamp'), false, lamp);
     gl.uniform1f(su('span'), sSpan);
     for (let p of parts) {
-      if (p.mat.alpha < 1 || typeof showPart == "function" && !showPart(p)) continue;
+      if (p.layer.ground || p.mat.alpha < 1 || typeof showPart == "function" && !showPart(p)) continue;
       const t = partWorld(p);
       gl.bindVertexArray(p.va);
       gl.uniformMatrix3fv(su('m'), false, t.r.flat());
@@ -980,11 +1089,11 @@ void main(){
     gl.enable(gl.DEPTH_TEST);
     gl.depthMask(true);
     gl.disable(gl.BLEND);
-    gl.clearColor(.905, .926, .942, 1);
+    gl.clearColor(0,0,0,0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.useProgram(prog);
     let un = k => gl.getUniformLocation(prog, k);
-    gl.uniformMatrix3fv(un('cam'), false, camera()[0].map((_, i) => camera().map(c => c[i])).flat());
+    gl.uniformMatrix3fv(un('cam'), false, cam[0].map((_, i) => cam.map(c => c[i])).flat());
     gl.uniform3fv(un('center'), target);
     gl.uniform2f(un('scale'), 2 * h / (w * span), 2 / span);
     gl.uniformMatrix3fv(un('lamp'), false, lamp);
@@ -992,7 +1101,7 @@ void main(){
     gl.activeTexture(gl.TEXTURE2);
     gl.bindTexture(gl.TEXTURE_2D, shadow);
     gl.uniform1i(un('shadow'), 2);
-    gl.uniform3fv(un('oblique'), viewState.oblique || O);
+    gl.uniform3fv(un('oblique'), projection(state));
     let tr = false;
     for (let p of parts) {
       if (typeof showPart == "function" && !showPart(p)) continue;
@@ -1000,7 +1109,7 @@ void main(){
         t = partWorld(p);
       if (!tr && m.alpha < 1) {
         gl.enable(gl.BLEND);
-        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
         tr = true;
       }
       gl.bindVertexArray(p.va);
@@ -1009,7 +1118,13 @@ void main(){
       gl.uniform4fv(un('col'), [...colorRgb(m.c), m.alpha]);
       gl.uniform1f(un('rough'), m.rough);
       gl.uniform1f(un('metal'), m.metal);
-      gl.uniform1i(un('glass'), p.key == 'Visor' ? 1 : p.key == 'SoftCup' ? 2 : p.key == 'PM_Skin' ? 3 : 0);
+      const g=p.layer.ground;
+      if(g){
+        gl.uniform1f(un('gridStep'),g.grid?g.step:0);
+        gl.uniform3fv(un('minorLine'),colorRgb(g.minor));
+        gl.uniform3fv(un('majorLine'),colorRgb(g.major));
+      }
+      gl.uniform1i(un('glass'), g ? 4 : p.key == 'Visor' ? 1 : p.key == 'SoftCup' ? 2 : p.key == 'PM_Skin' ? 3 : 0);
       gl.drawElements(gl.TRIANGLES, p.count, p.type, 0);
     }
     gl.disable(gl.BLEND);
@@ -1025,10 +1140,14 @@ void main(){
     gl.uniform1i(gl.getUniformLocation(screen, 'depth'), 1);
     gl.uniform1f(gl.getUniformLocation(screen, 'span'), span);
     gl.uniform2f(gl.getUniformLocation(screen, 'dim'), w, h);
+    gl.uniform1i(gl.getUniformLocation(screen, 'transparent'), transparent?1:0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if(W && (gl.drawingBufferWidth!==W || gl.drawingBufferHeight!==H || gl.getError()!==gl.NO_ERROR))
+      throw Error('显卡无法完成本次出图，请减小分辨率后重试');
   }
   function setCamera(y, p, span, target) {
     viewState = {
+      aspect:viewState.aspect || "auto", focal:viewState.focal || 0,
       yaw: y,
       pitch: p,
       span,
@@ -1051,9 +1170,14 @@ void main(){
   };
 }
 
+// 24 mm vertical film gate. span remains the target-plane height in mm.
+function projection(state) {
+  const [x,y,z]=state.oblique || O;
+  return [x,y,state.focal ? 12/(state.focal*state.span) : z];
+}
 
 
-return { createRenderer };
+return { createRenderer, projection };
 })();
 // src/geometry/normals.js
 const _unit3 = (() => {
@@ -1242,8 +1366,417 @@ function b64(bytes) {
 
 return { assetOf, b64, need };
 })();
-// src/project/limits.js
+// src/io/zip.js
 const _unit5 = (() => {
+// ZIP container for UTF-8 files and binary PNGs, stored without compression.
+function storeZip(files) {
+  let entries = [],
+    size = 0,
+    enc = new TextEncoder(),
+    lut = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let x = i;
+    for (let j = 0; j < 8; j++) x = x >>> 1 ^ (x & 1 ? 0xedb88320 : 0);
+    lut[i] = x;
+  }
+  for (let [name, txt] of Object.entries(files)) {
+    let n = enc.encode(name),
+      buf = typeof txt === 'string' ? enc.encode(txt) : txt,
+      crc = 0xffffffff;
+    for (let x of buf) crc = crc >>> 8 ^ lut[(crc ^ x) & 255];
+    crc = (crc ^ 0xffffffff) >>> 0;
+    entries.push({
+      n,
+      buf,
+      crc,
+      offset: size
+    });
+    size += 30 + n.length + buf.length;
+  }
+  let total = size + entries.reduce((n, e) => n + 46 + e.n.length, 0) + 22,
+    v = new Uint8Array(total),
+    w = new DataView(v.buffer),
+    i = 0,
+    u16 = x => {
+      w.setUint16(i, x, true);
+      i += 2;
+    },
+    u32 = x => {
+      w.setUint32(i, x, true);
+      i += 4;
+    },
+    put = x => {
+      v.set(x, i);
+      i += x.length;
+    };
+  for (let central of [false, true]) for (let {
+    n,
+    buf,
+    crc,
+    offset
+  } of entries) {
+    u32(central ? 0x02014b50 : 0x04034b50);
+    if (central) u16(20);
+    u16(20);
+    u16(0x800);
+    u16(0);
+    u16(0);
+    u16(0x5d9d);
+    u32(crc);
+    u32(buf.length);
+    u32(buf.length);
+    u16(n.length);
+    u16(0);
+    if (central) {
+      u16(0);
+      u16(0);
+      u16(0);
+      u32(0);
+      u32(offset);
+    }
+    put(n);
+    if (!central) put(buf);
+  }
+  u32(0x06054b50);
+  u16(0);
+  u16(0);
+  u16(entries.length);
+  u16(entries.length);
+  u32(total - 22 - size);
+  u32(size);
+  u16(0);
+  return v;
+}
+
+
+return { storeZip };
+})();
+// src/io/export.js
+const _unit6 = (() => {
+const { storeZip } = _unit5;
+const { at, colorRgb, cross, inverse, matrix4, max, min, mul, mv, norm, round, world } = _unit1;
+
+function createWriter(ctx) {
+  const {
+    build
+  } = ctx.model;
+  const {
+    deformPlan
+  } = ctx.rig;
+  function activeNodes(scope = 'both') {
+    let good = new Set();
+    for (let n of ctx.nodes) if ((scope == 'both' || scope == 'body' == !!n.avatar) && !n.measure && n.name != 'FIT_ONLY' && (Object.keys(n.data).length || n.name == 'SOCKET')) for (let k = n; k; k = k.up) good.add(k);
+    return ctx.nodes.filter(n => good.has(n));
+  }
+  function glb(rigged = false, scope = 'both') {
+    if (rigged) ctx.previousBody = null;
+    let original;
+    if (rigged || scope != 'both') {
+      original = {
+        nodes: ctx.nodes,
+        mats: ctx.mats,
+        handles: ctx.handles,
+        roots: ctx.roots
+      };
+      build(ctx.settings);
+      if (rigged) ctx.previousBody = null;
+    }
+    if (scope == 'gear') {
+      for (let n of ctx.nodes) if (!n.avatar && n.up?.avatar) {
+        n.t = world(n);
+        n.up = null;
+      }
+    }
+    let list = activeNodes(scope),
+      j = {
+        asset: {
+          version: '2.0',
+          generator: 'Fit Studio 5.0'
+        },
+        scene: 0,
+        scenes: [{
+          name: 'FIT_STUDIO',
+          nodes: []
+        }],
+        nodes: [],
+        materials: [],
+        meshes: [],
+        accessors: [],
+        bufferViews: []
+      },
+      chunks = [],
+      len = 0,
+      ids = {};
+    let rig;
+    if (rigged) {
+      rig = deformPlan(list);
+      list = rig.list;
+    }
+    function append(v, target, type) {
+      let size = {
+          SCALAR: 1,
+          VEC3: 3,
+          VEC4: 4,
+          MAT4: 16
+        }[type],
+        acc = {
+          bufferView: j.bufferViews.length,
+          componentType: v instanceof Float32Array ? 5126 : v instanceof Uint16Array ? 5123 : 5125,
+          count: v.length / size,
+          type
+        };
+      if (!v.length || !Number.isInteger(acc.count)) throw Error('Empty geometry');
+      let lo = Array(size).fill(Infinity),
+        hi = lo.map(x => -x);
+      for (let i = 0; i < v.length; i++) {
+        let k = i % size,
+          x = v[i];
+        if (!Number.isFinite(x)) throw Error('Invalid vertex');
+        lo[k] = min(lo[k], x);
+        hi[k] = max(hi[k], x);
+      }
+      if (type != 'MAT4') {
+        acc.min = lo;
+        acc.max = hi;
+      }
+      j.bufferViews.push({
+        buffer: 0,
+        target,
+        byteOffset: len,
+        byteLength: v.byteLength
+      });
+      chunks.push([len, new Uint8Array(v.buffer, v.byteOffset, v.byteLength)]);
+      len += v.byteLength;
+      len = len + 3 & ~3;
+      return j.accessors.push(acc) - 1;
+    }
+    function mat(k) {
+      if (ids[k] !== undefined) return ids[k];
+      let a = ctx.mats[k],
+        m = {
+          name: k,
+          pbrMetallicRoughness: {
+            baseColorFactor: [...colorRgb(a.c).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4), a.alpha],
+            roughnessFactor: a.rough,
+            metallicFactor: a.metal
+          },
+          doubleSided: true
+        };
+      if (a.alpha < 1) m.alphaMode = 'BLEND';
+      return ids[k] = j.materials.push(m) - 1;
+    }
+    for (let [i, n] of list.entries()) {
+      let x = {
+        name: n.name,
+        matrix: [...n.t.r.flatMap(v => [...v, 0]), ...mul(n.t.p, .001), 1],
+        extras: {
+          pm_part: n.name
+        }
+      };
+      if (n.meta.hook) x.extras.pm_hook = n.meta.hook;
+      if (n.meta.knots) x.extras.pm_path = JSON.stringify(n.meta.knots);
+      if (n.name.startsWith('Strap_')) x.extras.pm_mid = JSON.stringify(ctx.handles[n.meta.hook].q);
+      j.nodes.push(x);
+      if (n.up) (j.nodes[list.indexOf(n.up)].children ??= []).push(i);else j.scenes[0].nodes.push(i);
+      let p = [];
+      for (let [k, a] of Object.entries(n.data)) {
+        let pos = append(a.v.map(v => v * .001), 34962, 'VEC3'),
+          no = append(a.n, 34962, 'VEC3'),
+          idx = append(a.i, 34963, 'SCALAR');
+        let attr = {
+          POSITION: pos,
+          NORMAL: no
+        };
+        if (a.joints) {
+          attr.JOINTS_0 = append(a.joints, 34962, 'VEC4');
+          attr.WEIGHTS_0 = append(a.weights, 34962, 'VEC4');
+          x.skin = 0;
+        }
+        p.push({
+          attributes: attr,
+          indices: idx,
+          material: mat(k)
+        });
+      }
+      if (p.length) x.mesh = j.meshes.push({
+        name: n.name,
+        primitives: p
+      }) - 1;
+    }
+    if (rigged) {
+      let matrices = new Float32Array(rig.bones.flatMap(n => matrix4(inverse(world(n)))));
+      if (rig.flex.size) j.skins = [{
+        name: 'Promask_Fit',
+        joints: rig.bones.map(n => list.indexOf(n)),
+        skeleton: 0,
+        inverseBindMatrices: append(matrices, undefined, 'MAT4')
+      }];
+    }
+    ;
+    if (original) ({
+      nodes: ctx.nodes,
+      mats: ctx.mats,
+      handles: ctx.handles,
+      roots: ctx.roots
+    } = original);
+    j.buffers = [{
+      byteLength: len
+    }];
+    let txt = new TextEncoder().encode(JSON.stringify(j)),
+      sz = txt.length + 3 & ~3,
+      bytes = new Uint8Array(28 + sz + len),
+      v = new DataView(bytes.buffer);
+    let write = (i, x) => v.setUint32(i, x, true);
+    write(0, 0x46546c67);
+    write(4, 2);
+    write(8, bytes.length);
+    write(12, sz);
+    write(16, 0x4e4f534a);
+    bytes.fill(32, 20, 20 + sz);
+    bytes.set(txt, 20);
+    write(20 + sz, len);
+    write(24 + sz, 0x004e4942);
+    for (let [off, data] of chunks) bytes.set(data, 28 + sz + off);
+    return bytes;
+  }
+  function obj(scope = 'both') {
+    let lines = ['# PM Fit Studio | millimetres | Y up, +Z front', 'mtllib Promask.mtl'],
+      mtls = [],
+      used = new Set(),
+      offset = 1;
+    for (let n of activeNodes(scope)) {
+      if (scope == 'gear' && n.avatar) continue;
+      let w = world(n);
+      if (!Object.keys(n.data).length) continue;
+      lines.push('o ' + n.name);
+      for (let [k, a] of Object.entries(n.data)) {
+        if (!used.has(k)) {
+          let m = ctx.mats[k];
+          mtls.push('newmtl ' + k, 'Kd ' + colorRgb(m.c).join(' '), 'Ks 0.16 0.16 0.16', 'Ns ' + round(120 * (1 - m.rough)), 'd ' + m.alpha, 'illum 2', '');
+          used.add(k);
+        }
+        lines.push('usemtl ' + k);
+        let co = [cross(w.r[1], w.r[2]), cross(w.r[2], w.r[0]), cross(w.r[0], w.r[1])];
+        for (let i = 0; i < a.v.length; i += 3) lines.push('v ' + at(w, a.v.subarray(i, i + 3)).map(v => v.toFixed(4)).join(' '));
+        for (let i = 0; i < a.n.length; i += 3) lines.push('vn ' + norm(mv(co, a.n.subarray(i, i + 3))).map(v => v.toFixed(6)).join(' '));
+        for (let i = 0; i < a.i.length; i += 3) {
+          let [a0, b, c] = Array.from(a.i.subarray(i, i + 3), x => x + offset);
+          lines.push('f ' + a0 + '//' + a0 + ' ' + b + '//' + b + ' ' + c + '//' + c);
+        }
+        offset += a.v.length / 3;
+      }
+    }
+    return [lines.join('\n'), mtls.join('\n')];
+  }
+
+  function wave(scope) {
+    let [m, t] = obj(scope);
+    return storeZip({
+      'Promask.obj': m,
+      'Promask.mtl': t
+    });
+  }
+  return {
+    glb,
+    wave
+  };
+}
+
+
+
+return { createWriter };
+})();
+// src/project/world.js
+const _unit7 = (() => {
+const { deg, xf, rot } = _unit1;
+const { need } = _unit4;
+const { createWriter } = _unit6;
+
+const groundLimits = {width:[100,30000],depth:[100,30000],x:[-15000,15000],z:[-15000,15000],y:[-6000,6000],yaw:[-180,180],rough:[0,1],metal:[0,1],step:[20,5000]};
+const formats = {'auto':'跟随窗口','1:1':'1 ∶ 1','4:5':'4 ∶ 5','3:2':'3 ∶ 2','2:3':'2 ∶ 3','16:9':'16 ∶ 9','9:16':'9 ∶ 16','4:3':'4 ∶ 3','3:4':'3 ∶ 4','21:9':'21 ∶ 9'};
+function aspectRatio(key, fallback) {
+  if (!key || key==='auto') return fallback;
+  const [w,h]=key.split(':').map(Number);
+  return w/h;
+}
+
+function defaultWorld(){
+  return {ground:{visible:true,width:6000,depth:6000,x:0,y:0,z:0,yaw:0,color:'#d1dbde',rough:.84,metal:0,
+    grid:true,step:250,minor:'#a9babe',major:'#809ca2',includeGLB:false}};
+}
+
+function readWorld(world){
+  const defaults=defaultWorld();
+  if (world===undefined) return defaults;
+  need(world?.ground && typeof world.ground==='object','地面设置无效');
+  const g=defaults.ground;
+  for(const key of Object.keys(g)){
+    if(!Object.hasOwn(world.ground,key)) continue;
+    const v=world.ground[key], range=groundLimits[key];
+    need(typeof v===typeof g[key] && (range ? Number.isFinite(v) && v>=range[0] && v<=range[1] :
+      typeof v==='boolean' || /^#[\da-f]{6}$/i.test(v)), '地面参数无效 · '+key);
+    g[key]=v;
+  }
+  return defaults;
+}
+
+// A world layer has no actor, handle, joints or body cache. The grid is a render overlay.
+function groundLayer(g){
+  const x=g.width/2, z=g.depth/2;
+  const mesh={v:new Float32Array([-x,0,-z,-x,0,z,x,0,z,x,0,-z]),
+    n:new Float32Array([0,1,0,0,1,0,0,1,0,0,1,0]),i:new Uint16Array([0,1,2,0,2,3])};
+  const node={name:'Floor',meta:{},t:xf(),up:null,data:{Floor:mesh}};
+  const model={nodes:[node],mats:{Floor:{c:g.color,rough:g.rough,metal:g.metal,alpha:1}},model:{},rig:{}};
+  model.writer=createWriter(model);
+  return {kind:'ground',ground:g,model,transform:xf([g.x,g.y,g.z],rot(0,g.yaw*deg,0))};
+}
+
+function triplet(p,range) {
+  need(Array.isArray(p) && p.length===3 && p.every(v=>Number.isFinite(v) && Math.abs(v)<=range),'坐标或角度无效');
+  return [...p];
+}
+
+function cameraOf(c) {
+  if (c==null) return null;
+  const {yaw,pitch,span,roll=0}=c;
+  need([yaw,pitch,span,roll].every(Number.isFinite) && span>0 && span<1e6,'视角数据错误');
+  const out={yaw,pitch,span,target:triplet(c.target,1e7),roll};
+  if(c.oblique!==undefined) out.oblique=triplet(c.oblique,10);
+  if(c.aspect!==undefined){
+    need(typeof c.aspect==='string' && Object.hasOwn(formats,c.aspect),'画幅错误');
+    out.aspect=c.aspect;
+  }
+  if(c.focal!==undefined){
+    need(Number.isFinite(c.focal) && c.focal>=0 && c.focal<=300,'焦距错误');
+    out.focal=c.focal;
+  }
+  return out;
+}
+
+function readShots(shots=[]){
+  need(Array.isArray(shots) && shots.length<=12,'机位上限为 12 个');
+  const ids=new Set();
+  return shots.map(s=>{
+    need(typeof s?.id==='string' && /^c[1-9]\d?$/.test(s.id) && !ids.has(s.id),'机位编号错误');
+    ids.add(s.id);
+    need(typeof s.name==='string' && s.name.trim() && s.name.length<=48 && s.camera,'请检查机位名称和视角');
+    const {focus=s.group?'scene':'full',scope='both'}=s;
+    need(['full','scene','head','all','pack'].includes(focus) && ['both','gear','body'].includes(scope),'机位范围错误');
+    return {id:s.id,name:s.name.trim(),group:!!s.group,focus,scope,camera:cameraOf(s.camera)};
+  });
+}
+
+function recordShot(doc,name,camera,group,options={}){
+  let n=1;
+  while(doc.shots.some(s=>s.id==='c'+n))n++;
+  doc.shots=readShots([...doc.shots,{id:'c'+n,name,group,camera,scope:options.scope,focus:options.focus}]);
+  return doc.shots.at(-1);
+}
+
+return { groundLimits, formats, aspectRatio, defaultWorld, readWorld, groundLayer, triplet, cameraOf, readShots, recordShot };
+})();
+// src/project/limits.js
+const _unit8 = (() => {
 const { need } = _unit4;
 
 // Count a repeated mesh once for file size but once per instance for drawing cost.
@@ -1261,7 +1794,7 @@ function verifyProps(meshes) {
 return { MAX_ACTOR_PROPS, MAX_ASSET_BYTES, MAX_FILE_BYTES, verifyProps };
 })();
 // src/geometry/mesh.js
-const _unit6 = (() => {
+const _unit9 = (() => {
 const { I, O, PI, X, Y, Z, abs, add, at, compose, cos, cross, deg, hypot, max, min, mm, mul, norm, orient, rot, sample, sin, sp, sub, tau, xf } = _unit1;
 
 function createShapes(ctx) {
@@ -1546,7 +2079,7 @@ function createShapes(ctx) {
 return { createShapes };
 })();
 // src/actors/skin.js
-const _unit7 = (() => {
+const _unit10 = (() => {
 const { tint } = _unit1;
 
 function createSkin(ctx) {
@@ -1584,7 +2117,7 @@ function createSkin(ctx) {
 return { createSkin };
 })();
 // src/actors/face.js
-const _unit8 = (() => {
+const _unit11 = (() => {
 const { O, PI, abs, add, clamp, cos, curve, max, min, mix, rot, sample, sin, sqrt, tau } = _unit1;
 const { normals } = _unit3;
 
@@ -1762,7 +2295,7 @@ function createFace(ctx) {
 return { createFace };
 })();
 // src/actors/neck.js
-const _unit9 = (() => {
+const _unit12 = (() => {
 // Coordinates in millimetres. Zero matches the neutral rig in V4.
 const NECK_RANGE = Object.freeze({ min: -26, max: 24, initial: -12 });
 
@@ -1800,8 +2333,8 @@ function neckProfile(shape, u, headK) {
 return { NECK_RANGE, neckDelta, neckProfile };
 })();
 // src/actors/measurements.js
-const _unit10 = (() => {
-const { NECK_RANGE } = _unit9;
+const _unit13 = (() => {
+const { NECK_RANGE } = _unit12;
 const { PI, abs, clamp, cos, hypot, max, min, round, sin, sub, tau } = _unit1;
 
 const shapeDefaults = () => ({
@@ -1908,8 +2441,8 @@ const fineShape = {
 return { measurements, shapeDefaults, autoFigure, chestBase, hipBase, fitSection, circumference, measureList, linkedKeys, fineShape, linkFigure, syncAnatomy, bounds, editFigure };
 })();
 // src/core/defaults.js
-const _unit11 = (() => {
-const { measurements, shapeDefaults } = _unit10;
+const _unit14 = (() => {
+const { measurements, shapeDefaults } = _unit13;
 
 const defaultsKit = () => ({
   upper: 'active',
@@ -2033,8 +2566,8 @@ const initialChin = () => ({
 return { defaultsKit, defaults, fittedHair, strapSpace, initialChin, chinLimits, hairBase, cuts, hairLimits };
 })();
 // src/actors/hair.js
-const _unit12 = (() => {
-const { fittedHair } = _unit11;
+const _unit15 = (() => {
+const { fittedHair } = _unit14;
 const { I, O, PI, X, Y, Z, abs, add, atan2, clamp, cos, cross, deg, hypot, max, min, mul, norm, rot, sample, sin, sub, tau, tint } = _unit1;
 
 function createHair(ctx) {
@@ -2230,8 +2763,223 @@ function createHair(ctx) {
 
 return { createHair };
 })();
+// src/equipment/records.js
+const _unit16 = (() => {
+// Generated by node scripts/gear-index.mjs. Change the JSON files in assets/equipment.
+const gear0 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"air.filter\",\"name\":\"侧置滤毒罐\",\"slot\":\"air\",\"order\":1,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Socket\",\"model\":{\"kind\":\"parametric\",\"base\":\"filter\"},\"compatibleMasks\":[\"pro\"],\"parameters\":[\"side\",\"kit.equip\"],\"defaults\":{\"side\":1,\"kit.equip\":\"#eca5b6\"},\"thumbnail\":\"iso\"}");
+const gear1 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"air.full\",\"name\":\"全面罩供气阀\",\"slot\":\"air\",\"order\":5,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Chin\",\"model\":{\"kind\":\"parametric\",\"base\":\"full\"},\"compatibleMasks\":[\"ocean\"],\"parameters\":[\"side\",\"kit.equip\"],\"defaults\":{\"side\":1,\"kit.equip\":\"#eca5b6\"},\"thumbnail\":\"iso\"}");
+const gear2 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"air.ldv\",\"name\":\"SCBA 调节器\",\"slot\":\"air\",\"order\":2,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Socket\",\"model\":{\"kind\":\"parametric\",\"base\":\"ldv\"},\"compatibleMasks\":[\"pro\"],\"parameters\":[\"side\",\"kit.equip\"],\"defaults\":{\"side\":1,\"kit.equip\":\"#eca5b6\"},\"thumbnail\":\"iso\"}");
+const gear3 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"air.none\",\"name\":\"无配件\",\"slot\":\"air\",\"order\":0,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Chin\",\"model\":{\"kind\":\"empty\",\"base\":\"none\"},\"compatibleMasks\":[],\"parameters\":[],\"defaults\":{},\"thumbnail\":\"iso\"}");
+const gear4 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"air.sas\",\"name\":\"SAS 二级头\",\"slot\":\"air\",\"order\":4,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Chin\",\"model\":{\"kind\":\"parametric\",\"base\":\"sas\",\"stock\":\"sas\",\"file\":\"SAS.glb\"},\"compatibleMasks\":[\"none\",\"sakura\",\"twin\"],\"parameters\":[\"side\",\"kit.equip\"],\"defaults\":{\"side\":1,\"kit.equip\":\"#eca5b6\"},\"thumbnail\":\"iso\"}");
+const gear5 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"air.snorkel\",\"name\":\"浮潜呼吸管\",\"slot\":\"air\",\"order\":3,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Head\",\"model\":{\"kind\":\"parametric\",\"base\":\"snorkel\"},\"compatibleMasks\":[\"none\",\"sakura\",\"twin\"],\"parameters\":[\"side\",\"kit.equip\"],\"defaults\":{\"side\":1,\"kit.equip\":\"#eca5b6\"},\"thumbnail\":\"iso\"}");
+const gear6 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"extra.Brow\",\"name\":\"头灯\",\"slot\":\"extra\",\"order\":0,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Brow\",\"model\":{\"kind\":\"factory\",\"base\":\"Brow\"},\"compatibleMasks\":[],\"parameters\":[\"offset\",\"rotation\",\"scale\",\"stretch\",\"center\"],\"defaults\":{\"offset\":[0,0,0],\"rotation\":[0,0,0],\"scale\":100,\"stretch\":[100,100,100],\"center\":false},\"thumbnail\":\"iso\"}");
+const gear7 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"extra.Wrist_L\",\"name\":\"腕表\",\"slot\":\"extra\",\"order\":1,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Wrist_L\",\"model\":{\"kind\":\"factory\",\"base\":\"Wrist_L\"},\"compatibleMasks\":[],\"parameters\":[\"offset\",\"rotation\",\"scale\",\"stretch\",\"center\"],\"defaults\":{\"offset\":[0,0,0],\"rotation\":[0,0,0],\"scale\":100,\"stretch\":[100,100,100],\"center\":false},\"thumbnail\":\"iso\"}");
+const gear8 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"extra.fieldCase\",\"name\":\"手提设备箱\",\"slot\":\"extra\",\"order\":3,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Hand_R\",\"model\":{\"kind\":\"factory\",\"base\":\"fieldCase\"},\"compatibleMasks\":[],\"parameters\":[\"offset\",\"rotation\",\"scale\",\"stretch\",\"center\"],\"defaults\":{\"offset\":[-20,-15,-15],\"rotation\":[0,0,0],\"scale\":100,\"stretch\":[100,100,100],\"center\":false},\"thumbnail\":\"iso\"}");
+const gear9 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"extra.radio\",\"name\":\"对讲机\",\"slot\":\"extra\",\"order\":2,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Chest\",\"model\":{\"kind\":\"factory\",\"base\":\"radio\"},\"compatibleMasks\":[],\"parameters\":[\"offset\",\"rotation\",\"scale\",\"stretch\",\"center\"],\"defaults\":{\"offset\":[-66,31,-1],\"rotation\":[0,0,0],\"scale\":100,\"stretch\":[100,100,100],\"center\":false},\"thumbnail\":\"iso\"}");
+const gear10 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"feet.boots\",\"name\":\"训练鞋\",\"slot\":\"feet\",\"order\":0,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Ankle_L\",\"model\":{\"kind\":\"parametric\",\"base\":\"boots\"},\"compatibleMasks\":[],\"parameters\":[\"kit.rubber\",\"kit.trim\"],\"defaults\":{\"kit.rubber\":\"#252c39\",\"kit.trim\":\"#80dccc\"},\"thumbnail\":\"iso\"}");
+const gear11 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"feet.fins\",\"name\":\"开放式脚蹼\",\"slot\":\"feet\",\"order\":2,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Ankle_L\",\"model\":{\"kind\":\"parametric\",\"base\":\"fins\"},\"compatibleMasks\":[],\"parameters\":[\"kit.rubber\",\"kit.trim\"],\"defaults\":{\"kit.rubber\":\"#252c39\",\"kit.trim\":\"#80dccc\"},\"thumbnail\":\"iso\"}");
+const gear12 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"feet.high\",\"name\":\"高筒胶靴\",\"slot\":\"feet\",\"order\":1,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Ankle_L\",\"model\":{\"kind\":\"parametric\",\"base\":\"high\"},\"compatibleMasks\":[],\"parameters\":[\"kit.rubber\",\"kit.trim\"],\"defaults\":{\"kit.rubber\":\"#252c39\",\"kit.trim\":\"#80dccc\"},\"thumbnail\":\"iso\"}");
+const gear13 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"hands.neoprene\",\"name\":\"短潜水手套\",\"slot\":\"hands\",\"order\":1,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Wrist_L\",\"model\":{\"kind\":\"parametric\",\"base\":\"neoprene\"},\"compatibleMasks\":[],\"parameters\":[\"kit.rubber\"],\"defaults\":{\"kit.rubber\":\"#252c39\"},\"thumbnail\":\"iso\"}");
+const gear14 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"hands.none\",\"name\":\"无手套\",\"slot\":\"hands\",\"order\":0,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Wrist_L\",\"model\":{\"kind\":\"empty\",\"base\":\"none\"},\"compatibleMasks\":[],\"parameters\":[],\"defaults\":{},\"thumbnail\":\"iso\"}");
+const gear15 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"hands.rubber\",\"name\":\"长橡胶手套\",\"slot\":\"hands\",\"order\":2,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Wrist_L\",\"model\":{\"kind\":\"parametric\",\"base\":\"rubber\"},\"compatibleMasks\":[],\"parameters\":[\"kit.rubber\"],\"defaults\":{\"kit.rubber\":\"#252c39\"},\"thumbnail\":\"iso\"}");
+const gear16 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"head.hood\",\"name\":\"连体头套\",\"slot\":\"head\",\"order\":1,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Head\",\"model\":{\"kind\":\"parametric\",\"base\":\"hood\"},\"compatibleMasks\":[],\"parameters\":[\"kit.rubber\"],\"defaults\":{\"kit.rubber\":\"#252c39\"},\"thumbnail\":\"iso\"}");
+const gear17 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"head.none\",\"name\":\"露出头发\",\"slot\":\"head\",\"order\":0,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Head\",\"model\":{\"kind\":\"empty\",\"base\":\"none\"},\"compatibleMasks\":[],\"parameters\":[],\"defaults\":{},\"thumbnail\":\"iso\"}");
+const gear18 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"lower.active\",\"name\":\"运动裤\",\"slot\":\"lower\",\"order\":0,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Pelvis\",\"model\":{\"kind\":\"parametric\",\"base\":\"active\",\"padding\":0,\"roughness\":0.47},\"compatibleMasks\":[],\"parameters\":[\"kit.pants\",\"kit.trim\"],\"defaults\":{\"kit.pants\":\"#24384d\",\"kit.trim\":\"#80dccc\"},\"thumbnail\":\"iso\"}");
+const gear19 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"lower.cargo\",\"name\":\"工装裤\",\"slot\":\"lower\",\"order\":1,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Pelvis\",\"model\":{\"kind\":\"parametric\",\"base\":\"cargo\",\"padding\":0,\"roughness\":0.47},\"compatibleMasks\":[],\"parameters\":[\"kit.pants\",\"kit.trim\"],\"defaults\":{\"kit.pants\":\"#24384d\",\"kit.trim\":\"#80dccc\"},\"thumbnail\":\"iso\"}");
+const gear20 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"lower.dry\",\"name\":\"干式潜水裤\",\"slot\":\"lower\",\"order\":3,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Pelvis\",\"model\":{\"kind\":\"parametric\",\"base\":\"dry\",\"padding\":8,\"roughness\":0.45},\"compatibleMasks\":[],\"parameters\":[\"kit.pants\",\"kit.trim\"],\"defaults\":{\"kit.pants\":\"#24384d\",\"kit.trim\":\"#80dccc\"},\"thumbnail\":\"iso\"}");
+const gear21 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"lower.haz\",\"name\":\"防化裤\",\"slot\":\"lower\",\"order\":4,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Pelvis\",\"model\":{\"kind\":\"parametric\",\"base\":\"haz\",\"padding\":15,\"roughness\":0.36},\"compatibleMasks\":[],\"parameters\":[\"kit.pants\",\"kit.trim\"],\"defaults\":{\"kit.pants\":\"#24384d\",\"kit.trim\":\"#80dccc\"},\"thumbnail\":\"iso\"}");
+const gear22 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"lower.latex\",\"name\":\"胶裤\",\"slot\":\"lower\",\"order\":5,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Pelvis\",\"model\":{\"kind\":\"parametric\",\"base\":\"latex\",\"padding\":0,\"roughness\":0.165},\"compatibleMasks\":[],\"parameters\":[\"kit.pants\",\"kit.trim\"],\"defaults\":{\"kit.pants\":\"#24384d\",\"kit.trim\":\"#80dccc\"},\"thumbnail\":\"iso\"}");
+const gear23 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"lower.wet\",\"name\":\"湿式潜水裤\",\"slot\":\"lower\",\"order\":2,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Pelvis\",\"model\":{\"kind\":\"parametric\",\"base\":\"wet\",\"padding\":2.8,\"roughness\":0.48},\"compatibleMasks\":[],\"parameters\":[\"kit.pants\",\"kit.trim\"],\"defaults\":{\"kit.pants\":\"#24384d\",\"kit.trim\":\"#80dccc\"},\"thumbnail\":\"iso\"}");
+const gear24 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"mask.dual\",\"name\":\"双罐半面罩\",\"slot\":\"mask\",\"order\":2,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Eyes\",\"model\":{\"kind\":\"parametric\",\"base\":\"dual\"},\"compatibleMasks\":[],\"parameters\":[\"kit.equip\",\"fitX\",\"fitY\",\"fitZ\",\"showStrap\",\"glass\"],\"defaults\":{\"kit.equip\":\"#eca5b6\",\"fitX\":100,\"fitY\":100,\"fitZ\":100,\"showStrap\":true,\"glass\":21},\"thumbnail\":\"iso\"}");
+const gear25 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"mask.none\",\"name\":\"不戴面罩\",\"slot\":\"mask\",\"order\":0,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Eyes\",\"model\":{\"kind\":\"empty\",\"base\":\"none\"},\"compatibleMasks\":[],\"parameters\":[],\"defaults\":{},\"thumbnail\":\"iso\"}");
+const gear26 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"mask.ocean\",\"name\":\"潜水全面罩\",\"slot\":\"mask\",\"order\":5,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Eyes\",\"model\":{\"kind\":\"parametric\",\"base\":\"ocean\"},\"compatibleMasks\":[],\"parameters\":[\"kit.equip\",\"fitX\",\"fitY\",\"fitZ\",\"showStrap\",\"glass\"],\"defaults\":{\"kit.equip\":\"#eca5b6\",\"fitX\":100,\"fitY\":100,\"fitZ\":100,\"showStrap\":true,\"glass\":21},\"thumbnail\":\"iso\"}");
+const gear27 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"mask.pro\",\"name\":\"Scott Promask\",\"slot\":\"mask\",\"order\":1,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Eyes\",\"model\":{\"kind\":\"parametric\",\"base\":\"pro\"},\"compatibleMasks\":[],\"parameters\":[\"kit.equip\",\"fitX\",\"fitY\",\"fitZ\",\"showStrap\",\"glass\",\"color\",\"side\"],\"defaults\":{\"kit.equip\":\"#eca5b6\",\"fitX\":100,\"fitY\":100,\"fitZ\":100,\"showStrap\":true,\"glass\":21,\"color\":\"#ffb125\",\"side\":1},\"thumbnail\":\"iso\"}");
+const gear28 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"mask.sakura\",\"name\":\"Sakura 面镜\",\"slot\":\"mask\",\"order\":3,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Eyes\",\"model\":{\"kind\":\"parametric\",\"base\":\"sakura\",\"stock\":\"sakura\",\"file\":\"Sakura.glb\"},\"compatibleMasks\":[],\"parameters\":[\"kit.equip\",\"fitX\",\"fitY\",\"fitZ\",\"showStrap\",\"glass\"],\"defaults\":{\"kit.equip\":\"#eca5b6\",\"fitX\":100,\"fitY\":100,\"fitZ\":100,\"showStrap\":true,\"glass\":21},\"thumbnail\":\"iso\"}");
+const gear29 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"mask.twin\",\"name\":\"双窗面镜\",\"slot\":\"mask\",\"order\":4,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Eyes\",\"model\":{\"kind\":\"parametric\",\"base\":\"twin\"},\"compatibleMasks\":[],\"parameters\":[\"kit.equip\",\"fitX\",\"fitY\",\"fitZ\",\"showStrap\",\"glass\"],\"defaults\":{\"kit.equip\":\"#eca5b6\",\"fitX\":100,\"fitY\":100,\"fitZ\":100,\"showStrap\":true,\"glass\":21},\"thumbnail\":\"iso\"}");
+const gear30 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"pack.bcd\",\"name\":\"BCD 与气瓶\",\"slot\":\"pack\",\"order\":2,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Back\",\"model\":{\"kind\":\"parametric\",\"base\":\"bcd\",\"stock\":\"sas\",\"file\":\"SAS.glb\"},\"compatibleMasks\":[],\"parameters\":[\"packSize\",\"shoulder\",\"waist\",\"hoseDrop\",\"showHose\",\"kit.tank\"],\"defaults\":{\"packSize\":100,\"shoulder\":0,\"waist\":0,\"hoseDrop\":0,\"showHose\":true,\"kit.tank\":\"#ced6dc\"},\"thumbnail\":\"iso\"}");
+const gear31 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"pack.none\",\"name\":\"无背负\",\"slot\":\"pack\",\"order\":0,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Back\",\"model\":{\"kind\":\"empty\",\"base\":\"none\"},\"compatibleMasks\":[],\"parameters\":[],\"defaults\":{},\"thumbnail\":\"iso\"}");
+const gear32 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"pack.scba\",\"name\":\"SCBA 背架\",\"slot\":\"pack\",\"order\":1,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Back\",\"model\":{\"kind\":\"parametric\",\"base\":\"scba\"},\"compatibleMasks\":[],\"parameters\":[\"packSize\",\"shoulder\",\"waist\",\"hoseDrop\",\"showHose\",\"kit.tank\",\"tank\"],\"defaults\":{\"packSize\":100,\"shoulder\":0,\"waist\":0,\"hoseDrop\":0,\"showHose\":true,\"kit.tank\":\"#ced6dc\",\"tank\":\"silver\"},\"thumbnail\":\"iso\"}");
+const gear33 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"upper.active\",\"name\":\"运动上衣\",\"slot\":\"upper\",\"order\":0,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Chest\",\"model\":{\"kind\":\"parametric\",\"base\":\"active\",\"padding\":0,\"roughness\":0.47},\"compatibleMasks\":[],\"parameters\":[\"suit\",\"kit.trim\"],\"defaults\":{\"suit\":\"#285469\",\"kit.trim\":\"#80dccc\"},\"thumbnail\":\"iso\"}");
+const gear34 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"upper.dry\",\"name\":\"干式潜水服\",\"slot\":\"upper\",\"order\":4,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Chest\",\"model\":{\"kind\":\"parametric\",\"base\":\"dry\",\"padding\":8,\"roughness\":0.45},\"compatibleMasks\":[],\"parameters\":[\"suit\",\"kit.trim\"],\"defaults\":{\"suit\":\"#285469\",\"kit.trim\":\"#80dccc\"},\"thumbnail\":\"iso\"}");
+const gear35 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"upper.haz\",\"name\":\"防化服\",\"slot\":\"upper\",\"order\":5,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Chest\",\"model\":{\"kind\":\"parametric\",\"base\":\"haz\",\"padding\":15,\"roughness\":0.36},\"compatibleMasks\":[],\"parameters\":[\"suit\",\"kit.trim\"],\"defaults\":{\"suit\":\"#285469\",\"kit.trim\":\"#80dccc\"},\"thumbnail\":\"iso\"}");
+const gear36 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"upper.jacket\",\"name\":\"工装夹克\",\"slot\":\"upper\",\"order\":2,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Chest\",\"model\":{\"kind\":\"parametric\",\"base\":\"jacket\",\"padding\":11,\"roughness\":0.68},\"compatibleMasks\":[],\"parameters\":[\"suit\",\"kit.trim\"],\"defaults\":{\"suit\":\"#285469\",\"kit.trim\":\"#80dccc\"},\"thumbnail\":\"iso\"}");
+const gear37 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"upper.latex\",\"name\":\"高光胶衣\",\"slot\":\"upper\",\"order\":6,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Chest\",\"model\":{\"kind\":\"parametric\",\"base\":\"latex\",\"padding\":0,\"roughness\":0.165},\"compatibleMasks\":[],\"parameters\":[\"suit\",\"kit.trim\"],\"defaults\":{\"suit\":\"#285469\",\"kit.trim\":\"#80dccc\"},\"thumbnail\":\"iso\"}");
+const gear38 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"upper.tee\",\"name\":\"短袖 T 恤\",\"slot\":\"upper\",\"order\":1,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Chest\",\"model\":{\"kind\":\"parametric\",\"base\":\"tee\",\"padding\":3,\"roughness\":0.73},\"compatibleMasks\":[],\"parameters\":[\"suit\",\"kit.trim\"],\"defaults\":{\"suit\":\"#285469\",\"kit.trim\":\"#80dccc\"},\"thumbnail\":\"iso\"}");
+const gear39 = JSON.parse("{\"format\":\"fitgear\",\"schema\":1,\"id\":\"upper.wet\",\"name\":\"湿式潜水服\",\"slot\":\"upper\",\"order\":3,\"version\":\"1.0.0\",\"source\":\"Fit Studio V5\",\"license\":\"MIT\",\"anchor\":\"Chest\",\"model\":{\"kind\":\"parametric\",\"base\":\"wet\",\"padding\":2.8,\"roughness\":0.48},\"compatibleMasks\":[],\"parameters\":[\"suit\",\"kit.trim\"],\"defaults\":{\"suit\":\"#285469\",\"kit.trim\":\"#80dccc\"},\"thumbnail\":\"iso\"}");
+const gearRecords = [gear0, gear1, gear2, gear3, gear4, gear5, gear6, gear7, gear8, gear9, gear10, gear11, gear12, gear13, gear14, gear15, gear16, gear17, gear18, gear19, gear20, gear21, gear22, gear23, gear24, gear25, gear26, gear27, gear28, gear29, gear30, gear31, gear32, gear33, gear34, gear35, gear36, gear37, gear38, gear39];
+
+return { gearRecords };
+})();
+// src/equipment/sockets.js
+const _unit17 = (() => {
+const anchors = {
+    Head: '头部中心',
+    Top: '头顶',
+    Brow: '额头',
+    Eyes: '眼前',
+    Chin: '下颌',
+    Socket: '面罩侧口',
+    Back: '背部',
+    Chest: '胸前',
+    Belt: '腰前',
+    Pelvis: '骨盆',
+    Shoulder_L: '左肩',
+    Shoulder_R: '右肩',
+    Wrist_L: '左腕',
+    Wrist_R: '右腕',
+    Hand_L: '左手掌',
+    Hand_R: '右手掌',
+    Thigh_L: '左大腿外侧',
+    Thigh_R: '右大腿外侧',
+    Knee_L: '左膝',
+    Knee_R: '右膝',
+    Ankle_L: '左踝',
+    Ankle_R: '右踝'
+  };
+
+return { anchors };
+})();
+// src/equipment/standard.js
+const _unit18 = (() => {
+const { need, assetOf } = _unit4;
+const { anchors } = _unit17;
+
+const slots={upper:'上装',lower:'下装',head:'头套',mask:'面部',air:'呼吸',pack:'背负',hands:'手套',feet:'鞋靴',extra:'挂件'};
+const validKey=v=>typeof v==='string' && /^[A-Za-z][A-Za-z0-9_-]{0,47}$/.test(v) && !Object.hasOwn(Object.prototype,v);
+const range=(v,a,b)=>Number.isFinite(v)&&v>=a&&v<=b;
+const triple=(v,a,b)=>Array.isArray(v)&&v.length===3&&v.every(x=>range(x,a,b));
+const color=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
+const allowed={
+  upper:['suit','kit.trim'],lower:['kit.pants','kit.trim'],head:['kit.rubber'],hands:['kit.rubber'],feet:['kit.rubber','kit.trim'],
+  mask:['kit.equip','fitX','fitY','fitZ','showStrap','glass','color','side'],air:['side','kit.equip'],
+  pack:['packSize','shoulder','waist','hoseDrop','showHose','kit.tank','tank'],
+  extra:['offset','rotation','scale','stretch','center']
+};
+const tests={
+  offset:v=>triple(v,-1200,1200),rotation:v=>triple(v,-180,180),scale:v=>range(v,.001,100000),stretch:v=>triple(v,10,400),
+  center:v=>typeof v==='boolean',side:v=>v===1||v===-1,tank:v=>['silver','sage'].includes(v),
+  showStrap:v=>typeof v==='boolean',showHose:v=>typeof v==='boolean',
+  glass:v=>range(v,4,75),shoulder:v=>range(v,-35,55),waist:v=>range(v,-36,60),hoseDrop:v=>range(v,-90,195)
+};
+for(const k of ['packSize','fitX','fitY','fitZ']) tests[k]=v=>range(v,65,140);
+
+function validateItem(obj){
+  need(obj?.format==='fitgear' && obj.schema===1,'需要 fitgear v1 装备文件');
+  const {id,name,slot,model,parameters,defaults,compatibleMasks:masks}=obj;
+  need(typeof slot==='string' && Object.hasOwn(slots,slot) && typeof id==='string' && id.startsWith(slot+'.') && validKey(id.slice(slot.length+1)),'装备 ID 与槽位不匹配');
+  for(const label of [name,obj.source,obj.license])need(typeof label==='string'&&label.trim() && label.length<=96,'请填写名称、来源及授权信息');
+  need(typeof obj.version==='string' && /^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(obj.version),'装备版本须为 x.y.z');
+  need(Number.isInteger(obj.order) && range(obj.order,0,9999) && obj.thumbnail==='iso','请检查顺序或缩略图模式');
+  need(typeof obj.anchor==='string' && Object.hasOwn(anchors,obj.anchor),'未知挂点');
+  need(Array.isArray(masks) && masks.every(validKey) && masks.length<=64,'面罩兼容表错误');
+  need(Array.isArray(parameters) && parameters.length<=16 && new Set(parameters).size===parameters.length &&
+    defaults && typeof defaults==='object' && !Array.isArray(defaults)&&Object.keys(defaults).length===parameters.length,'参数与默认值不一致');
+  for(const k of parameters)need(allowed[slot].includes(k)&&Object.hasOwn(defaults,k)&&(tests[k]||color)(defaults[k]),'参数范围或类型错误 · '+String(k).slice(0,32));
+  need(model && typeof model==='object','缺少模型定义');
+  if(slot==='extra'){
+    need(allowed.extra.every(k=>parameters.includes(k)) && !masks.length,'挂件缺少变换参数');
+    need(model.kind==='glb'||(model.kind==='factory' && validKey(model.base)),'挂件需要内嵌 GLB 或已登记的工厂');
+    if(model.kind==='glb')need(typeof model.data==='string' && model.data.length>16 && model.data.length<=32000000 && model.data.length%4===0 && /^[A-Za-z0-9+/]+={0,2}$/.test(model.data),'GLB 数据缺失、过大或 Base64 不合法');
+  }else{
+    need(validKey(model.base) && (id===slot+'.none'?model.kind==='empty' && model.base==='none':model.kind==='parametric' && model.base!=='none'),'无效的参数化装备基础款');
+    need((slot==='air' && model.kind!=='empty')===!!masks.length,'呼吸件必须声明兼容面罩');
+    if(slot==='upper'||slot==='lower')need(range(model.padding,0,50)&&range(model.roughness,.05,.95),'请检查衣物厚度与粗糙度');
+    if('file' in model || 'stock' in model)need(validKey(model.stock)&&typeof model.file==='string'&&/^[A-Za-z0-9_-]+\.glb$/.test(model.file),'原始模型仅可引用项目内 GLB');
+  }
+  return obj;
+}
+
+function decodeGearMesh(record){
+  validateItem(record);
+  need(record.model.kind==='glb','需要独立 GLB 挂件包');
+  const bytes=Uint8Array.from(atob(record.model.data),c=>c.charCodeAt(0));
+  const v=new DataView(bytes.buffer);
+  need(bytes.length>=28 && v.getUint32(0,true)===0x46546c67 && v.getUint32(4,true)===2 && v.getUint32(8,true)===bytes.length &&
+    v.getUint32(16,true)===0x4e4f534a,'GLB 头或文件长度错误');
+  const size=v.getUint32(12,true);
+  need(size%4===0 && size+28<=bytes.length && v.getUint32(20+size,true)===bytes.length-28-size,'GLB 分块错误');
+  const j=JSON.parse(new TextDecoder().decode(bytes.subarray(20,20+size)));
+  need(j.asset?.version==='2.0' && j.buffers?.length===1 && !('uri' in j.buffers[0]) &&
+    !j.skins?.length && !j.animations?.length && !j.images?.length && !j.textures?.length && !j.extensionsRequired?.length,
+    '请导出无贴图、无骨骼、无动画、无外链的静态 GLB 2.0');
+  const len=j.buffers[0].byteLength;
+  need(Number.isInteger(len)&&len>0&&len<=bytes.length-size-28,'GLB 缓冲区越界');
+  for(const b of j.bufferViews||[]){
+    need(b.buffer===0 && Number.isInteger(b.byteOffset??0) && (b.byteOffset??0)>=0 && Number.isInteger(b.byteLength) && b.byteLength>0 &&
+      b.byteLength+(b.byteOffset??0)<=len && !b.extensions?.EXT_meshopt_compression,'无效的网格缓冲区');
+  }
+  for(const mesh of j.meshes||[])for(const p of mesh.primitives){
+    need(!p.targets && !p.extensions?.KHR_draco_mesh_compression && (p.mode??4)===4,'仅支持静态三角形');
+    for(const index of [p.attributes.POSITION,p.indices].filter(i=>i!=null)){
+      const a=j.accessors?.[index], b=j.bufferViews?.[a?.bufferView];
+      const stride=index===p.attributes.POSITION ? (a?.componentType===5126?12:0) : ({5121:1,5123:2,5125:4}[a?.componentType]||0);
+      need(stride && b && Number.isInteger(a.count) && a.count>0 && Number.isInteger(a.byteOffset??0) && (a.byteOffset??0)>=0 &&
+        Number.isInteger(b.byteStride??stride) && (b.byteStride??stride)>=stride &&
+        (a.byteOffset??0)+(a.count-1)*(b.byteStride??stride)+stride<=b.byteLength,'顶点或索引数据无效');
+    }
+  }
+  for(const m of j.materials||[]){
+    const p=m.pbrMetallicRoughness||{}, c=p.baseColorFactor || [1,1,1,1];
+    need(Array.isArray(c)&&c.length===4&&c.every(x=>range(x,0,1))&&range(p.roughnessFactor??1,0,1)&&range(p.metallicFactor??1,0,1),'材质参数无效');
+  }
+  return assetOf(bytes.buffer,record.name+'.glb');
+}
+
+return { slots, validateItem, decodeGearMesh };
+})();
+// src/equipment/registry.js
+const _unit19 = (() => {
+const { gearRecords } = _unit16;
+const { slots, validateItem } = _unit18;
+const { need } = _unit4;
+
+function registerItems(records){
+  const itemsById=Object.create(null), wardrobe={}, routes=Object.create(null);
+  for(const [slot,title] of Object.entries(slots)) if(slot!=='extra')wardrobe[slot]=[title,{}];
+  const items=[...records].map(validateItem).sort((a,b)=>a.order-b.order);
+  for(const rec of items){
+    const {id,slot,name,compatibleMasks}=rec;
+    need(!itemsById[id],'重复的装备编号 · '+id);
+    itemsById[id]=rec;
+    const key=id.split('.')[1];
+    if(slot!=='extra')wardrobe[slot][1][key]=name;
+    if(slot==='air'&&key!=='none')routes[key]=compatibleMasks;
+  }
+  for(const {slot,model,id,compatibleMasks} of items){
+    if(slot!=='extra'){
+      const original=itemsById[slot+'.'+model.base];
+      need(original && original.model.base===model.base,'找不到基础款 · '+id);
+      for(const mask of compatibleMasks)need(itemsById['mask.'+mask],'兼容面罩不存在 · '+mask);
+    }
+  }
+  return {itemsById,items,wardrobe,routes};
+}
+const {itemsById,items,wardrobe,routes}=registerItems(gearRecords);
+
+function modelKey(slot,key){
+  return itemsById[slot+'.'+key]?.model.base || key;
+}
+function rigSettings(s){
+  const kit={...s.kit};
+  let changed=false;
+  for(const slot of Object.keys(wardrobe)){
+    const key=modelKey(slot,kit[slot]);
+    if(key!==kit[slot]){changed=true;kit[slot]=key}
+  }
+  return changed?{...s,kit,variants:s.kit}:s;
+}
+function applyDefaults(s,rec){
+  for(const [key,value] of Object.entries(rec.defaults)){
+    if(key.startsWith('kit.'))s.kit[key.slice(4)]=value;
+    else s[key]=value;
+  }
+}
+
+return { itemsById, items, wardrobe, routes, registerItems, modelKey, rigSettings, applyDefaults };
+})();
 // src/equipment/clothes.js
-const _unit13 = (() => {
+const _unit20 = (() => {
+const { itemsById } = _unit19;
 const { I, O, PI, X, abs, add, atan2, clamp, cos, curve, max, mul, orient, rot, round, sample, sin, sp, tau, tint } = _unit1;
 
 function createClothes(ctx) {
@@ -2252,26 +3000,17 @@ function createClothes(ctx) {
     const c = s.kit,
       u = c.upper,
       l = c.lower,
-      gloss = t => ({
-        latex: .165,
-        haz: .36,
-        dry: .45,
-        wet: .48,
-        tee: .73,
-        jacket: .68
-      })[t] ?? .47;
-    let r = gloss(u),
-      p = gloss(l);
+      styles = s.variants || c;
+    if (s.separateParts) {
+      material('GloveTrim', c.trim, .38);
+      material('BootTrim', c.trim, .38);
+    }
+    let r = itemsById['upper.'+styles.upper].model.roughness,
+      p = itemsById['lower.'+styles.lower].model.roughness;
     for (let [id, color, a] of [['PM_Suit', s.suit, r], ['PM_Panel', tint(s.suit, .82), r + .025], ['PM_Seam', tint(s.suit, u === 'haz' ? .73 : .52), r + .025], ['PM_Stitch', c.trim, .4], ['Inlay', c.trim, .38], ['Pant', c.pants, p], ['PantTrim', tint(c.pants, .68), p + .034], ['Overlay', tint(s.suit, 1.13), r], ['Gauntlet', c.rubber, c.hands === 'rubber' ? .205 : .44], ['FootRubber', c.rubber, c.feet === 'high' ? .226 : .43], ['SuitLip', '#242b37', .42], ['MaskHood', u === 'haz' ? s.suit : c.rubber, u === 'haz' ? .415 : r], ['Piping', tint(c.trim, .84), .37]]) material(id, color, a);
   }
-  function padSuit(t) {
-    return {
-      jacket: 11,
-      dry: 8,
-      haz: 15,
-      wet: 2.8,
-      tee: 3
-    }[t] || 0;
+  function padSuit(t,slot='upper') {
+    return itemsById[slot+'.'+t]?.model.padding ?? 0;
   }
   function tailor(s) {
     garmentColors(s);
@@ -2283,8 +3022,8 @@ function createClothes(ctx) {
       w = t.ar,
       u = c.upper,
       l = c.lower,
-      p = padSuit(u),
-      r = padSuit(l),
+      p = padSuit(s.variants?.upper || u),
+      r = padSuit(s.variants?.lower || l,'lower'),
       hood = c.head === 'hood',
       loose = p > 6;
     function change(n, tags) {
@@ -2456,7 +3195,7 @@ function createClothes(ctx) {
         use(fore);
         let long = c.hands === 'rubber';
         sectionMesh('Gauntlet', [[-254, .52], [-245, .66], [-220, .67], [-187, .726], [-169, .816], [-157, .861], ...(long ? [[-115, .932], [-82, .994]] : [])].map(([y, v]) => [y * k, w * v + p * .95, w * v * 1.12 + p, -1]));
-        bandY('Inlay', (long ? -89 : -162) * k, w * (long ? 1.015 : .864) + p, w * (long ? 1.114 : .959) + p, 7, -1);
+        bandY(s.separateParts ? 'GloveTrim' : 'Inlay', (long ? -89 : -162) * k, w * (long ? 1.015 : .864) + p, w * (long ? 1.114 : .959) + p, 7, -1);
       }
       change(thigh, {
         PM_Suit: 'Pant',
@@ -2493,7 +3232,7 @@ function createClothes(ctx) {
         let u0 = k ** .67 * t.mass ** .42;
         sectionMesh('FootRubber', [[-t.B - 18, 35, 39, 3], [-t.B + 9, 40, 49, 3], [-t.B + 74, 44, 49, -2], [-t.B * .59, 53, 61, -6], [-t.B * .36, 61, 69, -9], [-t.B * .27, 63, 71, -9]].map(([y, x, z, d]) => [y, x * u0 + r * .72, z * u0 + r * .78, d]));
         bandY('SuitLip', -t.B * .27, 64 * u0 + r * .74, 73 * u0 + r * .78, 22, -9);
-        bandY('Inlay', -t.B * .301, 64 * u0 + r * .74, 72 * u0 + r * .78, 5, -9);
+        bandY(s.separateParts ? 'BootTrim' : 'Inlay', -t.B * .301, 64 * u0 + r * .74, 72 * u0 + r * .78, 5, -9);
       }
       if (c.feet === 'fins') makeFin(boot, a, k);
     }
@@ -2549,7 +3288,7 @@ function createClothes(ctx) {
 return { createClothes };
 })();
 // src/actors/poses.js
-const _unit14 = (() => {
+const _unit21 = (() => {
 
 
 const jointNames = {
@@ -2654,11 +3393,11 @@ function preset(id, side = 1) {
 return { preset, poses, jointNames };
 })();
 // src/actors/body.js
-const _unit15 = (() => {
-const { autoFigure, chestBase, circumference, fitSection, hipBase, measurements } = _unit10;
+const _unit22 = (() => {
+const { autoFigure, chestBase, circumference, fitSection, hipBase, measurements } = _unit13;
 const { I, O, PI, Y, abs, add, clamp, cos, deg, max, min, mul, orient, rot, sample, sin, sqrt, tau } = _unit1;
-const { neckProfile } = _unit9;
-const { preset } = _unit14;
+const { neckProfile } = _unit12;
+const { preset } = _unit21;
 
 function createBody(ctx) {
   const {
@@ -2936,9 +3675,9 @@ function createBody(ctx) {
 return { createBody };
 })();
 // src/actors/cache.js
-const _unit16 = (() => {
-const { fittedHair } = _unit11;
-const { preset } = _unit14;
+const _unit23 = (() => {
+const { fittedHair } = _unit14;
+const { preset } = _unit21;
 const { I, deg, mm, rot, xf } = _unit1;
 
 function createCache(ctx) {
@@ -2956,7 +3695,7 @@ function createCache(ctx) {
     turns
   } = ctx.shapes;
   function dress(s) {
-    let signature = JSON.stringify([s.sex, s.height, s.weight, s.bust, s.waistCm, s.hips, s.shoulders, s.grip && s.side, s.hair, s.shape, s.kit, s.suit, s.skin, fittedHair(s)]);
+    let signature = JSON.stringify([s.sex, s.height, s.weight, s.bust, s.waistCm, s.hips, s.shoulders, s.grip && s.side, s.hair, s.shape, s.kit, s.variants, s.suit, s.skin, fittedHair(s)]);
     let data = ctx.previousBody?.key === signature ? ctx.previousBody : null;
     if (!data) {
       makeBody(s);
@@ -3002,9 +3741,9 @@ function createCache(ctx) {
 return { createCache };
 })();
 // src/equipment/respirator.js
-const _unit17 = (() => {
+const _unit24 = (() => {
 const { I, O, PI, X, Y, Z, abs, add, atan2, clamp, cos, cross, curve, deg, dot, hypot, inv3, max, min, mix, mm, mul, mv, norm, orient, rot, sample, sign, sin, sp, sqrt, sub, tau, world, xf } = _unit1;
-const { initialChin, strapSpace } = _unit11;
+const { initialChin, strapSpace } = _unit14;
 
 function createRespirator(ctx) {
   const {
@@ -3535,7 +4274,7 @@ function createRespirator(ctx) {
 return { createRespirator };
 })();
 // src/equipment/scba.js
-const _unit18 = (() => {
+const _unit25 = (() => {
 const { I, O, PI, X, Y, Z, add, at, cos, deg, max, min, mix, orient, rot, sample, sin, world } = _unit1;
 
 function createPack(ctx) {
@@ -3562,7 +4301,7 @@ function createPack(ctx) {
     const fit = ctx.roots.fit,
       sx = s.shoulder + (fit ? (fit.ax - 154) * .65 : 0),
       wx = s.waist + (fit ? fit.wx - 123 : 0),
-      dz = fit ? fit.back + fit.front - 213 + padSuit(s.kit.upper) : 0,
+      dz = fit ? fit.back + fit.front - 213 + padSuit(s.variants?.upper || s.kit.upper) : 0,
       hy = fit ? 153 * (fit.u - 1) : 0,
       wd = fit ? fit.back + fit.wz - 213 : 0;
     let plate = use(group('SC_01_Backplate', pack));
@@ -3729,10 +4468,10 @@ function createPack(ctx) {
 return { createPack };
 })();
 // src/equipment/dive.js
-const _unit19 = (() => {
+const _unit26 = (() => {
 const { assetOf } = _unit4;
 const { I, O, PI, X, Y, Z, abs, add, at, cos, curve, hypot, mul, orient, rot, sample, sin, sqrt, sub, tau, tint, world } = _unit1;
-const { strapSpace } = _unit11;
+const { strapSpace } = _unit14;
 
 function createDive(ctx) {
   const {
@@ -4065,7 +4804,7 @@ function createDive(ctx) {
 return { createDive };
 })();
 // src/equipment/assemble.js
-const _unit20 = (() => {
+const _unit27 = (() => {
 const { PI, rot } = _unit1;
 
 function createEquipment(ctx) {
@@ -4128,7 +4867,8 @@ function createEquipment(ctx) {
 return { createEquipment };
 })();
 // src/equipment/anchors.js
-const _unit21 = (() => {
+const _unit28 = (() => {
+const { anchors } = _unit17;
 const { I, O, Y, at, mm, mul, rot, tau } = _unit1;
 
 function createAnchors(ctx) {
@@ -4144,30 +4884,6 @@ function createAnchors(ctx) {
     pivot,
     use
   } = ctx.shapes;
-  const anchors = {
-    Head: '头部中心',
-    Top: '头顶',
-    Brow: '额头',
-    Eyes: '眼前',
-    Chin: '下颌',
-    Socket: '面罩侧口',
-    Back: '背部',
-    Chest: '胸前',
-    Belt: '腰前',
-    Pelvis: '骨盆',
-    Shoulder_L: '左肩',
-    Shoulder_R: '右肩',
-    Wrist_L: '左腕',
-    Wrist_R: '右腕',
-    Hand_L: '左手掌',
-    Hand_R: '右手掌',
-    Thigh_L: '左大腿外侧',
-    Thigh_R: '右大腿外侧',
-    Knee_L: '左膝',
-    Knee_R: '右膝',
-    Ankle_L: '左踝',
-    Ankle_R: '右踝'
-  };
   function mount(id) {
     const b = ctx.roots.body,
       h = ctx.roots.skull,
@@ -4247,63 +4963,10 @@ function createAnchors(ctx) {
 return { createAnchors };
 })();
 // src/equipment/catalog.js
-const _unit22 = (() => {
-const { defaults, defaultsKit } = _unit11;
+const _unit29 = (() => {
+const { defaults, defaultsKit } = _unit14;
 
-const wardrobe = {
-  upper: ['上装', {
-    active: '运动上衣',
-    tee: '短袖 T 恤',
-    jacket: '工装夹克',
-    wet: '湿式潜水服',
-    dry: '干式潜水服',
-    haz: '防化服',
-    latex: '高光胶衣'
-  }],
-  lower: ['下装', {
-    active: '运动裤',
-    cargo: '工装裤',
-    wet: '湿式潜水裤',
-    dry: '干式潜水裤',
-    haz: '防化裤',
-    latex: '胶裤'
-  }],
-  head: ['头套', {
-    none: '露出头发',
-    hood: '连体头套'
-  }],
-  mask: ['面部', {
-    none: '不戴面罩',
-    pro: 'Scott Promask',
-    dual: '双罐半面罩',
-    sakura: 'Sakura 面镜',
-    twin: '双窗面镜',
-    ocean: '潜水全面罩'
-  }],
-  air: ['呼吸', {
-    none: '无配件',
-    filter: '侧置滤毒罐',
-    ldv: 'SCBA 调节器',
-    snorkel: '浮潜呼吸管',
-    sas: 'SAS 二级头',
-    full: '全面罩供气阀'
-  }],
-  pack: ['背负', {
-    none: '无背负',
-    scba: 'SCBA 背架',
-    bcd: 'BCD 与气瓶'
-  }],
-  hands: ['手套', {
-    none: '无手套',
-    neoprene: '短潜水手套',
-    rubber: '长橡胶手套'
-  }],
-  feet: ['鞋靴', {
-    boots: '训练鞋',
-    high: '高筒胶靴',
-    fins: '开放式脚蹼'
-  }]
-};
+const { wardrobe, routes, modelKey, rigSettings, itemsById, applyDefaults } = _unit19;
 const looks = {
   daily: ['日常', 'tee', 'cargo', 'none', 'none', 'none', 'none', 'none', 'boots', '#407683', '#303e52', '#ffbf6a', '#e8b1b6'],
   fit: ['运动', 'active', 'active', 'none', 'none', 'none', 'none', 'none', 'boots', '#285469', '#24384d', '#80dccc', '#efb8bc'],
@@ -4314,15 +4977,8 @@ const looks = {
   chemical: ['防化', 'haz', 'haz', 'hood', 'pro', 'filter', 'none', 'rubber', 'high', '#f0ac20', '#f0ac20', '#272d35', '#efb64e'],
   gloss: ['胶衣', 'latex', 'latex', 'none', 'none', 'none', 'none', 'rubber', 'high', '#4e293b', '#4e293b', '#d59d81', '#dc6e94']
 };
-const routes = {
-  filter: ['pro'],
-  ldv: ['pro'],
-  full: ['ocean'],
-  snorkel: ['none', 'sakura', 'twin'],
-  sas: ['none', 'sakura', 'twin']
-};
 function syncMode(s) {
-  let c = s.kit;
+  let c = rigSettings(s).kit;
   s.mode = c.mask === 'pro' ? c.air === 'ldv' ? s.mode === 'loose' ? 'loose' : 'scba' : c.air === 'filter' ? 'filter' : 'bare' : c.pack === 'scba' ? 'pack' : 'none';
 }
 function legacyKit(s, mode) {
@@ -4361,6 +5017,9 @@ function wearLook(s, key) {
   syncMode(s);
   return s;
 }
+function matches(air,mask) {
+  return routes[air]?.some(id=>id===mask||id===modelKey('mask',mask));
+}
 function wearPiece(s, k, v) {
   let c = s.kit,
     other = '',
@@ -4375,12 +5034,12 @@ function wearPiece(s, k, v) {
   if (k === 'mask') {
     drop(['HEAD_PM']);
     s.fitX = s.fitY = s.fitZ = 100;
-    if (c.air !== 'none' && !routes[c.air].includes(v)) {
+    if (c.air !== 'none' && !matches(c.air,v)) {
       c.air = 'none';
       other = '已移除不匹配的面部配件';
     }
   }
-  if (k === 'air' && v !== 'none' && !routes[v].includes(c.mask)) {
+  if (k === 'air' && v !== 'none' && !matches(v,c.mask)) {
     c.mask = routes[v][0];
     other = c.mask === 'none' ? '已为呼吸配件留出口部空间' : '已配套换上' + wardrobe.mask[1][c.mask];
     drop(['HEAD_PM']);
@@ -4395,6 +5054,8 @@ function wearPiece(s, k, v) {
     s.grip = false;
     drop(['LDV', 'FILTER', 'Primary']);
   }
+  const rec=itemsById[k+'.'+v];
+  if(rec && rec.model.base!==v)applyDefaults(s,rec);
   syncMode(s);
   return other;
 }
@@ -4410,15 +5071,22 @@ function startStudio() {
 return { wardrobe, syncMode, legacyKit, equipmentPresent, startStudio, looks, wearLook, wearPiece };
 })();
 // src/project/actor-codec.js
-const _unit23 = (() => {
-const { verifyProps, MAX_ACTOR_PROPS } = _unit5;
+const _unit30 = (() => {
+const { verifyProps, MAX_ACTOR_PROPS } = _unit8;
 const { assetOf, b64, need } = _unit4;
-const { chinLimits, cuts, defaults, hairBase, hairLimits } = _unit11;
-const { jointNames, poses } = _unit14;
+const { chinLimits, cuts, defaults, hairBase, hairLimits } = _unit14;
+const { jointNames, poses } = _unit21;
 const { clamp, max, tint } = _unit1;
-const { fineShape, linkFigure, linkedKeys, measureList, measurements, syncAnatomy } = _unit10;
-const { equipmentPresent, legacyKit, syncMode, wardrobe } = _unit22;
-const { neckDelta } = _unit9;
+const { fineShape, linkFigure, linkedKeys, measureList, measurements, syncAnatomy } = _unit13;
+const { equipmentPresent, legacyKit, syncMode, wardrobe } = _unit29;
+const { neckDelta } = _unit12;
+
+function gearIdentity(o){
+  if(o.gearId===undefined)return {};
+  need(typeof o.gearId==='string' && /^extra\.[A-Za-z][A-Za-z0-9_-]{0,47}$/.test(o.gearId) &&
+    [o.gearVersion,o.source,o.license].every(v=>typeof v==='string' && v.length<=96),'请检查挂件来源信息');
+  return {gearId:o.gearId,gearVersion:o.gearVersion,source:o.source,license:o.license};
+}
 
 function createAssets(ctx) {
   const {
@@ -4526,6 +5194,7 @@ function createAssets(ctx) {
           asset: assets.get(o.asset),
           id: o.id,
           label: String(o.label).slice(0, 96),
+          ...gearIdentity(o),
           anchor: o.anchor,
           visible: !!o.visible,
           center: !!o.center,
@@ -4549,11 +5218,12 @@ function createAssets(ctx) {
 
 
 
-return { createAssets };
+return { createAssets, gearIdentity };
 })();
 // src/geometry/assemble.js
-const _unit24 = (() => {
+const _unit31 = (() => {
 const { I, O, X, Y, Z, mm, mul } = _unit1;
+const { rigSettings } = _unit19;
 const { normals } = _unit3;
 
 function createModel(ctx) {
@@ -4577,13 +5247,14 @@ function createModel(ctx) {
   function build(s) {
     ctx.nodes = [];
     ctx.handles = {};
+    s=rigSettings(s);
     ctx.settings = s;
     palette(s);
     ctx.roots = {};
     if (s.guide) dress(s);
     let fit = ctx.roots.fit,
       mask = ctx.roots.mask = pivot('HEAD_PM', ctx.roots.skull || null, O, I, '面罩整体', 'fit'),
-      pack = ctx.roots.pack = pivot('BACK_SCBA', s.guide ? ctx.roots.body.Spine : null, s.guide ? [0, 133 * fit.u, -fit.back - padSuit(s.kit.upper) * .76] : [0, -400, -118], I, '背架整体', 'fit');
+      pack = ctx.roots.pack = pivot('BACK_SCBA', s.guide ? ctx.roots.body.Spine : null, s.guide ? [0, 133 * fit.u, -fit.back - padSuit(s.variants?.upper || s.kit.upper) * .76] : [0, -400, -118], I, '背架整体', 'fit');
     mask.t.r = mm(mask.t.r, [mul(X, s.fitX / 100), mul(Y, s.fitY / 100), mul(Z, s.fitZ / 100)]);
     pack.t.r = pack.t.r.map(v => mul(v, s.packSize / 100));
     makeEquipment(s, mask, pack);
@@ -4608,7 +5279,7 @@ function createModel(ctx) {
 return { createModel };
 })();
 // src/io/rig.js
-const _unit25 = (() => {
+const _unit32 = (() => {
 const { abs, at, clamp, cross, inverse, max, mv, norm, world, xf } = _unit1;
 
 function createRig(ctx) {
@@ -4742,431 +5413,129 @@ function createRig(ctx) {
 
 return { createRig };
 })();
-// src/io/export.js
-const _unit26 = (() => {
-const { at, colorRgb, cross, inverse, matrix4, max, min, mul, mv, norm, round, world } = _unit1;
+// src/extensions/items/Brow.js
+const _unit33 = (() => {
+const { I, O, X, Y, orient, rot, tau } = _unit1;
 
-function createWriter(ctx) {
-  const {
-    build
-  } = ctx.model;
-  const {
-    deformPlan
-  } = ctx.rig;
-  function activeNodes(scope = 'both') {
-    let good = new Set();
-    for (let n of ctx.nodes) if ((scope == 'both' || scope == 'body' == !!n.avatar) && !n.measure && n.name != 'FIT_ONLY' && (Object.keys(n.data).length || n.name == 'SOCKET')) for (let k = n; k; k = k.up) good.add(k);
-    return ctx.nodes.filter(n => good.has(n));
-  }
-  function glb(rigged = false, scope = 'both') {
-    if (rigged) ctx.previousBody = null;
-    let original;
-    if (rigged || scope != 'both') {
-      original = {
-        nodes: ctx.nodes,
-        mats: ctx.mats,
-        handles: ctx.handles,
-        roots: ctx.roots
-      };
-      build(ctx.settings);
-      if (rigged) ctx.previousBody = null;
-    }
-    if (scope == 'gear') {
-      for (let n of ctx.nodes) if (!n.avatar && n.up?.avatar) {
-        n.t = world(n);
-        n.up = null;
-      }
-    }
-    let list = activeNodes(scope),
-      j = {
-        asset: {
-          version: '2.0',
-          generator: 'Fit Studio 5.0'
-        },
-        scene: 0,
-        scenes: [{
-          name: 'FIT_STUDIO',
-          nodes: []
-        }],
-        nodes: [],
-        materials: [],
-        meshes: [],
-        accessors: [],
-        bufferViews: []
-      },
-      chunks = [],
-      len = 0,
-      ids = {};
-    let rig;
-    if (rigged) {
-      rig = deformPlan(list);
-      list = rig.list;
-    }
-    function append(v, target, type) {
-      let size = {
-          SCALAR: 1,
-          VEC3: 3,
-          VEC4: 4,
-          MAT4: 16
-        }[type],
-        acc = {
-          bufferView: j.bufferViews.length,
-          componentType: v instanceof Float32Array ? 5126 : v instanceof Uint16Array ? 5123 : 5125,
-          count: v.length / size,
-          type
-        };
-      if (!v.length || !Number.isInteger(acc.count)) throw Error('Empty geometry');
-      let lo = Array(size).fill(Infinity),
-        hi = lo.map(x => -x);
-      for (let i = 0; i < v.length; i++) {
-        let k = i % size,
-          x = v[i];
-        if (!Number.isFinite(x)) throw Error('Invalid vertex');
-        lo[k] = min(lo[k], x);
-        hi[k] = max(hi[k], x);
-      }
-      if (type != 'MAT4') {
-        acc.min = lo;
-        acc.max = hi;
-      }
-      j.bufferViews.push({
-        buffer: 0,
-        target,
-        byteOffset: len,
-        byteLength: v.byteLength
-      });
-      chunks.push([len, new Uint8Array(v.buffer, v.byteOffset, v.byteLength)]);
-      len += v.byteLength;
-      len = len + 3 & ~3;
-      return j.accessors.push(acc) - 1;
-    }
-    function mat(k) {
-      if (ids[k] !== undefined) return ids[k];
-      let a = ctx.mats[k],
-        m = {
-          name: k,
-          pbrMetallicRoughness: {
-            baseColorFactor: [...colorRgb(a.c).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4), a.alpha],
-            roughnessFactor: a.rough,
-            metallicFactor: a.metal
-          },
-          doubleSided: true
-        };
-      if (a.alpha < 1) m.alphaMode = 'BLEND';
-      return ids[k] = j.materials.push(m) - 1;
-    }
-    for (let [i, n] of list.entries()) {
-      let x = {
-        name: n.name,
-        matrix: [...n.t.r.flatMap(v => [...v, 0]), ...mul(n.t.p, .001), 1],
-        extras: {
-          pm_part: n.name
-        }
-      };
-      if (n.meta.hook) x.extras.pm_hook = n.meta.hook;
-      if (n.meta.knots) x.extras.pm_path = JSON.stringify(n.meta.knots);
-      if (n.name.startsWith('Strap_')) x.extras.pm_mid = JSON.stringify(ctx.handles[n.meta.hook].q);
-      j.nodes.push(x);
-      if (n.up) (j.nodes[list.indexOf(n.up)].children ??= []).push(i);else j.scenes[0].nodes.push(i);
-      let p = [];
-      for (let [k, a] of Object.entries(n.data)) {
-        let pos = append(a.v.map(v => v * .001), 34962, 'VEC3'),
-          no = append(a.n, 34962, 'VEC3'),
-          idx = append(a.i, 34963, 'SCALAR');
-        let attr = {
-          POSITION: pos,
-          NORMAL: no
-        };
-        if (a.joints) {
-          attr.JOINTS_0 = append(a.joints, 34962, 'VEC4');
-          attr.WEIGHTS_0 = append(a.weights, 34962, 'VEC4');
-          x.skin = 0;
-        }
-        p.push({
-          attributes: attr,
-          indices: idx,
-          material: mat(k)
-        });
-      }
-      if (p.length) x.mesh = j.meshes.push({
-        name: n.name,
-        primitives: p
-      }) - 1;
-    }
-    if (rigged) {
-      let matrices = new Float32Array(rig.bones.flatMap(n => matrix4(inverse(world(n)))));
-      if (rig.flex.size) j.skins = [{
-        name: 'Promask_Fit',
-        joints: rig.bones.map(n => list.indexOf(n)),
-        skeleton: 0,
-        inverseBindMatrices: append(matrices, undefined, 'MAT4')
-      }];
-    }
-    ;
-    if (original) ({
-      nodes: ctx.nodes,
-      mats: ctx.mats,
-      handles: ctx.handles,
-      roots: ctx.roots
-    } = original);
-    j.buffers = [{
-      byteLength: len
-    }];
-    let txt = new TextEncoder().encode(JSON.stringify(j)),
-      sz = txt.length + 3 & ~3,
-      bytes = new Uint8Array(28 + sz + len),
-      v = new DataView(bytes.buffer);
-    let write = (i, x) => v.setUint32(i, x, true);
-    write(0, 0x46546c67);
-    write(4, 2);
-    write(8, bytes.length);
-    write(12, sz);
-    write(16, 0x4e4f534a);
-    bytes.fill(32, 20, 20 + sz);
-    bytes.set(txt, 20);
-    write(20 + sz, len);
-    write(24 + sz, 0x004e4942);
-    for (let [off, data] of chunks) bytes.set(data, 28 + sz + off);
-    return bytes;
-  }
-  function obj(scope = 'both') {
-    let lines = ['# PM Fit Studio | millimetres | Y up, +Z front', 'mtllib Promask.mtl'],
-      mtls = [],
-      used = new Set(),
-      offset = 1;
-    for (let n of activeNodes(scope)) {
-      if (scope == 'gear' && n.avatar) continue;
-      let w = world(n);
-      if (!Object.keys(n.data).length) continue;
-      lines.push('o ' + n.name);
-      for (let [k, a] of Object.entries(n.data)) {
-        if (!used.has(k)) {
-          let m = ctx.mats[k];
-          mtls.push('newmtl ' + k, 'Kd ' + colorRgb(m.c).join(' '), 'Ks 0.16 0.16 0.16', 'Ns ' + round(120 * (1 - m.rough)), 'd ' + m.alpha, 'illum 2', '');
-          used.add(k);
-        }
-        lines.push('usemtl ' + k);
-        let co = [cross(w.r[1], w.r[2]), cross(w.r[2], w.r[0]), cross(w.r[0], w.r[1])];
-        for (let i = 0; i < a.v.length; i += 3) lines.push('v ' + at(w, a.v.subarray(i, i + 3)).map(v => v.toFixed(4)).join(' '));
-        for (let i = 0; i < a.n.length; i += 3) lines.push('vn ' + norm(mv(co, a.n.subarray(i, i + 3))).map(v => v.toFixed(6)).join(' '));
-        for (let i = 0; i < a.i.length; i += 3) {
-          let [a0, b, c] = Array.from(a.i.subarray(i, i + 3), x => x + offset);
-          lines.push('f ' + a0 + '//' + a0 + ' ' + b + '//' + b + ' ' + c + '//' + c);
-        }
-        offset += a.v.length / 3;
-      }
-    }
-    return [lines.join('\n'), mtls.join('\n')];
-  }
-
-  // ZIP container for current-pose Wavefront files, stored without compression.
-  function storeZip(files) {
-    let entries = [],
-      size = 0,
-      enc = new TextEncoder(),
-      lut = new Uint32Array(256);
-    for (let i = 0; i < 256; i++) {
-      let x = i;
-      for (let j = 0; j < 8; j++) x = x >>> 1 ^ (x & 1 ? 0xedb88320 : 0);
-      lut[i] = x;
-    }
-    for (let [name, txt] of Object.entries(files)) {
-      let n = enc.encode(name),
-        buf = enc.encode(txt),
-        crc = 0xffffffff;
-      for (let x of buf) crc = crc >>> 8 ^ lut[(crc ^ x) & 255];
-      crc = (crc ^ 0xffffffff) >>> 0;
-      entries.push({
-        n,
-        buf,
-        crc,
-        offset: size
-      });
-      size += 30 + n.length + buf.length;
-    }
-    let total = size + entries.reduce((n, e) => n + 46 + e.n.length, 0) + 22,
-      v = new Uint8Array(total),
-      w = new DataView(v.buffer),
-      i = 0,
-      u16 = x => {
-        w.setUint16(i, x, true);
-        i += 2;
-      },
-      u32 = x => {
-        w.setUint32(i, x, true);
-        i += 4;
-      },
-      put = x => {
-        v.set(x, i);
-        i += x.length;
-      };
-    for (let central of [false, true]) for (let {
-      n,
-      buf,
-      crc,
-      offset
-    } of entries) {
-      u32(central ? 0x02014b50 : 0x04034b50);
-      if (central) u16(20);
-      u16(20);
-      u16(0x800);
-      u16(0);
-      u16(0);
-      u16(0x5d9d);
-      u32(crc);
-      u32(buf.length);
-      u32(buf.length);
-      u16(n.length);
-      u16(0);
-      if (central) {
-        u16(0);
-        u16(0);
-        u16(0);
-        u32(0);
-        u32(offset);
-      }
-      put(n);
-      if (!central) put(buf);
-    }
-    u32(0x06054b50);
-    u16(0);
-    u16(0);
-    u16(entries.length);
-    u16(entries.length);
-    u32(total - 22 - size);
-    u32(size);
-    u16(0);
-    return v;
-  }
-  function wave(scope) {
-    let [m, t] = obj(scope);
-    return storeZip({
-      'Promask.obj': m,
-      'Promask.mtl': t
-    });
-  }
-  return {
-    glb,
-    wave
-  };
+function Brow({box,cyl,ring,local,material}) {
+  material('LED','#9de0e8',.18,.21);
+  box('Carbon', [0, 0, 4], [78, 38, 12], 2.54, .45);
+  box('Grille', [0, 0, 13], [71, 34, 15], 2.2, .38);
+  for (let a of [-1, 1]) local([a * 24, 0, 21], I, () => {
+    box('Edge', O, [17, 26, 6], 1.23);
+    for (let i of [-1, 0, 1]) box('LED', [0, i * 6, 4], [11, 4, 3], 1);
+  });
+  cyl('BlackRubber', [0, 0, 23], 18, 13);
+  ring('Gold', [0, 0, 27], 17.9, 1.54, 5);
+  cyl('Metal', [0, 0, 28], 15, 4);
+  ring('Frame', [0, 0, 30], 15.6, 2.3, 3);
+  cyl('LED', [0, 0, 30], 12.9, 2);
+  cyl('White', [0, 0, 31.3], 7, 1);
+  for (let i of [-1, 1]) cyl(i > 0 ? 'Orange' : 'BlackRubber', [9 * i, 17, 11], 5.68, 5, Y);
 }
 
+return { Brow };
+})();
+// src/extensions/items/Wrist_L.js
+const _unit34 = (() => {
+const { I, O, X, Y, orient, rot, tau } = _unit1;
 
+function Wrist_L({box,cyl,ring,local,material}) {
+  material('LED','#9de0e8',.18,.21);
+  ring('Carbon', [0, 0, 0], 33, 5, 26, Y);
+  for (let i of [-1, 1]) ring('Edge', O.map((v, j) => j === 1 ? i * 10 : v), 33.49, 1, 1.2, Y);
+  local([29, 0, 0], orient(X), () => {
+    box('BlackRubber', O, [48, 46, 15], 4, .65);
+    cyl('Metal', [0, 0, 8], 23, 5);
+    ring('Grille', [0, 0, 11], 22.7, 4, 5);
+    cyl('PortBlack', [0, 0, 12], 19.8, 2);
+    for (let i = 0; i < 12; i++) local([0, 0, 13], rot(0, 0, tau * i / 12), () => box(i % 3 ? 'White' : 'Orange', [0, 16, .3], [1.28, 3.56, 1], .21));
+    for (let [i, len] of [[-.89, 12], [.23, 15]]) local([0, 0, 14], rot(0, 0, i), () => box('White', [0, len / 2, .2], [1.5, len, 1], .4));
+    cyl('Orange', [0, 0, 15], 1.94, 1);
+    cyl('Orange', [24, 0, 6], 4, 5, X);
+  });
+}
 
-return { createWriter };
+return { Wrist_L };
+})();
+// src/extensions/items/fieldCase.js
+const _unit35 = (() => {
+const { O, X, Y } = _unit1;
+
+function fieldCase({box, cyl}) {
+  box('Graphite', [0,-157,0], [126,213,324], 14,.32);
+  box('Frame', [0,-157,0], [10,218,327], 4,.28);
+  for(const z of [-124,-86,86,124]) box('Carbon',[0,-157,z],[134,221,15],4);
+  for(const z of [-60,60]) box('BlackRubber',[0,-29,z],[24,64,19],6);
+  box('Carbon', O, [25,20,136],5);
+  for(const x of [-65,65]){
+    box('Orange',[x,-147,0],[3,59,136],1);
+    box('Frame',[x,-147,0],[6,20,107],1);
+    for(const z of [-115,115])cyl('Metal',[x,-201,z],4,9,X);
+  }
+}
+
+return { fieldCase };
+})();
+// src/extensions/items/radio.js
+const _unit36 = (() => {
+const { O, X, Y } = _unit1;
+
+function radio({box, cyl, material}) {
+  material('Display', '#8ac6a6', .22);
+  box('Carbon', [0,0,8], [54,108,31], 5, .43);
+  box('Graphite', [0,4,24], [48,90,8], 3);
+  box('Display', [0,30,29], [38,17,2], 1);
+  for (let i=-2; i<=2; i++) box('PortBlack',[0,i*5+4,29],[34,2,2],.7);
+  for(let x of [-13,0,13]) for(let y of [-18,-32])
+    box('Edge',[x,y,29],[10,8,3],1);
+  box('Orange', [-27,19,10], [6,24,15], 2);
+  cyl('Carbon',[-16,93,6],4,87,Y);
+  cyl('Frame',[-16,57,6],7,15,Y);
+  cyl('Orange',[12,57,9],8,14,Y);
+}
+
+return { radio };
 })();
 // src/extensions/props.js
-const _unit27 = (() => {
-const { X, Y, O } = _unit1;
+const _unit37 = (() => {
+const { items } = _unit19;
+const { Brow } = _unit33;
+const { Wrist_L } = _unit34;
+const { fieldCase } = _unit35;
+const { radio } = _unit36;
 
-// Model in local millimetres. The origin meets the named attachment point.
-// Generated geometry passes through the same mesh loader as an imported GLB.
+const factories={Brow,Wrist_L,fieldCase,radio};
 const props = [
-  {
-    id: 'radio', label: '对讲机', anchor: 'Chest', offset: [-66, 31, -1],
-    draw({box, cyl, material}) {
-      material('Display', '#8ac6a6', .22);
-      box('Carbon', [0,0,8], [54,108,31], 5, .43);
-      box('Graphite', [0,4,24], [48,90,8], 3);
-      box('Display', [0,30,29], [38,17,2], 1);
-      for (let i=-2; i<=2; i++) box('PortBlack',[0,i*5+4,29],[34,2,2],.7);
-      for(let x of [-13,0,13]) for(let y of [-18,-32])
-        box('Edge',[x,y,29],[10,8,3],1);
-      box('Orange', [-27,19,10], [6,24,15], 2);
-      cyl('Carbon',[-16,93,6],4,87,Y);
-      cyl('Frame',[-16,57,6],7,15,Y);
-      cyl('Orange',[12,57,9],8,14,Y);
-    }
-  },
-  {
-    id: 'fieldCase', label: '手提设备箱', anchor: 'Hand_R', offset: [-20,-15,-15],
-    draw({box, cyl}) {
-      box('Graphite', [0,-157,0], [126,213,324], 14,.32);
-      box('Frame', [0,-157,0], [10,218,327], 4,.28);
-      for(const z of [-124,-86,86,124]) box('Carbon',[0,-157,z],[134,221,15],4);
-      for(const z of [-60,60]) box('BlackRubber',[0,-29,z],[24,64,19],6);
-      box('Carbon', O, [25,20,136],5);
-      for(const x of [-65,65]){
-        box('Orange',[x,-147,0],[3,59,136],1);
-        box('Frame',[x,-147,0],[6,20,107],1);
-        for(const z of [-115,115])cyl('Metal',[x,-201,z],4,9,X);
-      }
-    }
-  }
+  ...items.filter(v=>v.slot==='extra').map(record=>{
+    const id=record.id.split('.')[1],draw=factories[record.model.base];
+    if(record.model.kind==='factory' && !draw)throw Error('没有挂件生成器 · '+record.id);
+    return {id,label:record.name,anchor:record.anchor,offset:record.defaults.offset,record,draw};
+  })
 ];
 
 return { props };
 })();
 // src/equipment/samples.js
-const _unit28 = (() => {
-const { props } = _unit27;
-const { defaults } = _unit11;
-const { I, O, X, Y, orient, rot, tau } = _unit1;
+const _unit38 = (() => {
+const { props } = _unit37;
+const { defaults } = _unit14;
 const { normals } = _unit3;
 
 function createSamples(ctx) {
-  const {
-    box,
-    cyl,
-    group,
-    local,
-    material,
-    palette,
-    ring,
-    use
-  } = ctx.shapes;
-  const {
-    glb
-  } = ctx.writer;
-  // Two sample GLBs. The same loader is used for these and for local files.
+  const {group,palette,use}=ctx.shapes;
+  const {glb}=ctx.writer;
   function examples() {
-    let s = defaults(),
-      out = {};
-    for (let name of ['Brow', 'Wrist_L']) {
-      palette(s);
-      ctx.nodes = [];
-      ctx.settings = s;
-      use(group(name == 'Brow' ? 'Field_Lamp' : 'Field_Watch', null));
-      material('LED', '#9de0e8', .18, .21);
-      if (name == 'Brow') {
-        box('Carbon', [0, 0, 4], [78, 38, 12], 2.54, .45);
-        box('Grille', [0, 0, 13], [71, 34, 15], 2.2, .38);
-        for (let a of [-1, 1]) local([a * 24, 0, 21], I, () => {
-          box('Edge', O, [17, 26, 6], 1.23);
-          for (let i of [-1, 0, 1]) box('LED', [0, i * 6, 4], [11, 4, 3], 1);
-        });
-        cyl('BlackRubber', [0, 0, 23], 18, 13);
-        ring('Gold', [0, 0, 27], 17.9, 1.54, 5);
-        cyl('Metal', [0, 0, 28], 15, 4);
-        ring('Frame', [0, 0, 30], 15.6, 2.3, 3);
-        cyl('LED', [0, 0, 30], 12.9, 2);
-        cyl('White', [0, 0, 31.3], 7, 1);
-        for (let i of [-1, 1]) cyl(i > 0 ? 'Orange' : 'BlackRubber', [9 * i, 17, 11], 5.68, 5, Y);
-      } else {
-        ring('Carbon', [0, 0, 0], 33, 5, 26, Y);
-        for (let i of [-1, 1]) ring('Edge', O.map((v, j) => j === 1 ? i * 10 : v), 33.49, 1, 1.2, Y);
-        local([29, 0, 0], orient(X), () => {
-          box('BlackRubber', O, [48, 46, 15], 4, .65);
-          cyl('Metal', [0, 0, 8], 23, 5);
-          ring('Grille', [0, 0, 11], 22.7, 4, 5);
-          cyl('PortBlack', [0, 0, 12], 19.8, 2);
-          for (let i = 0; i < 12; i++) local([0, 0, 13], rot(0, 0, tau * i / 12), () => box(i % 3 ? 'White' : 'Orange', [0, 16, .3], [1.28, 3.56, 1], .21));
-          for (let [i, len] of [[-.89, 12], [.23, 15]]) local([0, 0, 14], rot(0, 0, i), () => box('White', [0, len / 2, .2], [1.5, len, 1], .4));
-          cyl('Orange', [0, 0, 15], 1.94, 1);
-          cyl('Orange', [24, 0, 6], 4, 5, X);
-        });
-      }
-      for (let d of Object.values(ctx.g.data)) normals(d);
-      out[name] = glb(false);
-    }
-    for (const {id, draw, anchor} of props) {
+    const s=defaults(),out={};
+    for (const {id, draw, anchor,record} of props) {
+      if(record?.model.kind==='glb')continue;
       if (!Object.hasOwn(ctx.anchors.anchors,anchor) || Object.hasOwn(out,id)) {
         throw new Error('Invalid prop definition: ' + id);
       }
       palette(s);
       ctx.nodes=[];
       ctx.settings=s;
-      use(group(id,null));
+      use(group(({Brow:'Field_Lamp',Wrist_L:'Field_Watch'})[id]||id,null));
       draw(ctx.shapes);
       for(const d of Object.values(ctx.g.data)) normals(d);
       out[id]=glb(false);
@@ -5183,24 +5552,24 @@ function createSamples(ctx) {
 return { createSamples };
 })();
 // src/core/engine.js
-const _unit29 = (() => {
-const { createShapes } = _unit6;
-const { createSkin } = _unit7;
-const { createFace } = _unit8;
-const { createHair } = _unit12;
-const { createClothes } = _unit13;
-const { createBody } = _unit15;
-const { createCache } = _unit16;
-const { createRespirator } = _unit17;
-const { createPack } = _unit18;
-const { createDive } = _unit19;
-const { createEquipment } = _unit20;
-const { createAnchors } = _unit21;
-const { createAssets } = _unit23;
-const { createModel } = _unit24;
-const { createRig } = _unit25;
-const { createWriter } = _unit26;
-const { createSamples } = _unit28;
+const _unit39 = (() => {
+const { createShapes } = _unit9;
+const { createSkin } = _unit10;
+const { createFace } = _unit11;
+const { createHair } = _unit15;
+const { createClothes } = _unit20;
+const { createBody } = _unit22;
+const { createCache } = _unit23;
+const { createRespirator } = _unit24;
+const { createPack } = _unit25;
+const { createDive } = _unit26;
+const { createEquipment } = _unit27;
+const { createAnchors } = _unit28;
+const { createAssets } = _unit30;
+const { createModel } = _unit31;
+const { createRig } = _unit32;
+const { createWriter } = _unit6;
+const { createSamples } = _unit38;
 
 // Mesh buffers and mutable caches belong to exactly one actor or export job.
 function createEngine(store = { uid: 0, bank: new Map() }, stock = {}) {
@@ -5228,7 +5597,7 @@ function createEngine(store = { uid: 0, bank: new Map() }, stock = {}) {
 return { createEngine };
 })();
 // src/io/scene-glb.js
-const _unit30 = (() => {
+const _unit40 = (() => {
 const { matrix4 } = _unit1;
 
 // Combine only the GLBs written by our actor exporter. Each actor keeps its own
@@ -5239,8 +5608,8 @@ function sceneGLB(layers, rigged) {
     materials:[], bufferViews:[], accessors:[], buffers:[] };
   const chunks = [];
   let length = 0;
-  for (const { actor, transform, model } of layers) {
-    const bytes = model.writer.glb(rigged, 'both');
+  for (const { actor, transform, model, kind } of layers) {
+    const bytes = model.writer.glb(kind==='ground' ? false : rigged, 'both');
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     const end = 20 + view.getUint32(12, true);
     const src = JSON.parse(new TextDecoder().decode(bytes.subarray(20, end)));
@@ -5251,12 +5620,12 @@ function sceneGLB(layers, rigged) {
     const toNode = n => n + base;
     out.scenes[0].nodes.push(out.nodes.length);
     out.nodes.push({
-      name: actor.id + ' · ' + actor.name, extras:{ actor:actor.id },
+      name: actor ? actor.id + ' · ' + actor.name : 'Ground', extras:actor ? {actor:actor.id} : {world:kind},
       matrix: matrix4(transform),
       children:src.scenes[src.scene].nodes.map(toNode)
     });
     for (const n of src.nodes) {
-      n.name = actor.id + '_' + n.name;
+      if (actor) n.name = actor.id + '_' + n.name;
       if (n.mesh != null) n.mesh += g;
       if (n.skin != null) n.skin += s;
       if (n.children) n.children = n.children.map(toNode);
@@ -5308,11 +5677,12 @@ function sceneGLB(layers, rigged) {
 return { sceneGLB };
 })();
 // src/project/document.js
-const _unit31 = (() => {
-const { MAX_ASSET_BYTES } = _unit5;
-const { startStudio, wearLook } = _unit22;
-const { measurements } = _unit10;
-const { hairBase } = _unit11;
+const _unit41 = (() => {
+const { defaultWorld, readWorld, readShots, cameraOf, triplet } = _unit7;
+const { MAX_ASSET_BYTES } = _unit8;
+const { startStudio, wearLook } = _unit29;
+const { measurements } = _unit13;
+const { hairBase } = _unit14;
 const { need } = _unit4;
 
 const ACTOR_LIMIT = 4;
@@ -5327,7 +5697,7 @@ function newActor(id, sex = 'F') {
 }
 
 function newProject() {
-  return { title: '未命名场景', actors: [newActor('p1')], active: 'p1' };
+  return { title: '未命名场景', actors: [newActor('p1')], active: 'p1', world:defaultWorld(), shots:[] };
 }
 
 function activeActor(doc) {
@@ -5350,7 +5720,7 @@ function addActor(doc, kind) {
   const offsets = [780, -780, 1560, -1560, 2340, -2340];
   const x = offsets.map(x => x + prior.position[0]).find(x =>
     Math.abs(x) <= 6000 && doc.actors.every(a => Math.abs(a.position[0] - x) >= 640));
-  actor.position = [x ?? 0, prior.position[1], prior.position[2]];
+  actor.position = [x ?? 0, doc.world.ground.y, prior.position[2]];
   doc.actors.push(actor);
   doc.active = actor.id;
   return actor;
@@ -5364,21 +5734,9 @@ function removeActive(doc) {
 
 function arrangeLine(doc) {
   doc.actors.forEach((a, i) => {
-    a.position = [(i - (doc.actors.length - 1) / 2) * 780, 0, 0];
+    a.position = [(i - (doc.actors.length - 1) / 2) * 780, doc.world.ground.y, 0];
     a.rotation = [0, 0, 0];
   });
-}
-
-function triplet(p, range) {
-  need(Array.isArray(p) && p.length === 3 && p.every(v => Number.isFinite(v) && Math.abs(v) <= range), '坐标或角度无效');
-  return [...p];
-}
-
-function cameraOf(c) {
-  if (!c) return null;
-  const {yaw, pitch, span} = c;
-  need([yaw, pitch, span].every(Number.isFinite) && span > 0 && span < 1e6, '视角数据错误');
-  return { yaw, pitch, span, target: triplet(c.target, 1e7), roll: Number.isFinite(c.roll) ? c.roll : 0 };
 }
 
 // Migrate at the document boundary. Actor payloads reuse the validated fit4 decoder.
@@ -5400,7 +5758,7 @@ function decodeDocument(d, codec) {
         state: codec.restoreProject({ format:'fit4', state, assets: d.assets })
       };
     });
-    doc = { title: safeName(d.title, '新项目'), actors, active: d.active };
+    doc = { title: safeName(d.title, '新项目'), actors, active:d.active, world:readWorld(d.world), shots:readShots(d.shots) };
     activeActor(doc);
     group = d.group === true;
     camera = cameraOf(d.camera);
@@ -5410,7 +5768,8 @@ function decodeDocument(d, codec) {
     doc.actors[0].state = codec.restoreProject(d);
   }
   const scope = ['gear','body','both'].includes(d.scope) ? d.scope : 'both';
-  return { doc, scope, group, camera, legacy: d.format !== FORMAT };
+  const focus=group?'scene':['head','pack','all','full'].includes(d.focus)?d.focus:'full';
+  return { doc, scope, group, focus, camera, legacy: d.format !== FORMAT };
 }
 
 function encodeDocument(doc, options, store, encode) {
@@ -5426,20 +5785,21 @@ function encodeDocument(doc, options, store, encode) {
       assets[item.asset] = { name: entry.label, data: encode(entry.bytes) };
     }
   }
-  return { format: FORMAT, version: 1, units: 'mm', ...structuredClone(doc), assets,
-    camera: cameraOf(options.camera), group: !!options.group, scope: options.scope || 'both' };
+  return { format: FORMAT, version: 1, units: 'mm', ...structuredClone(doc), world:readWorld(doc.world), shots:readShots(doc.shots), assets,
+    focus:options.group?'scene':options.focus||'full',camera: cameraOf(options.camera), group: !!options.group, scope: options.scope || 'both' };
 }
 
 return { ACTOR_LIMIT, FORMAT, newActor, newProject, activeActor, addActor, removeActive, arrangeLine, decodeDocument, encodeDocument };
 })();
 // src/project/session.js
-const _unit32 = (() => {
-const { MAX_ASSET_BYTES } = _unit5;
-const { createEngine } = _unit29;
+const _unit42 = (() => {
+const { groundLayer } = _unit7;
+const { MAX_ASSET_BYTES } = _unit8;
+const { createEngine } = _unit39;
 const { O, add, at, deg, mul, mv, rot, world, xf } = _unit1;
 const { b64, need } = _unit4;
-const { sceneGLB } = _unit30;
-const { activeActor, encodeDocument, decodeDocument } = _unit31;
+const { sceneGLB } = _unit40;
+const { activeActor, encodeDocument, decodeDocument } = _unit41;
 
 // The lowest foot in a pose defines floor height before the user offsets the actor.
 function floorOrigin(model) {
@@ -5503,25 +5863,34 @@ function createSession(stock = {}) {
     return next;
   }
   function save(doc, options={}) { return encodeDocument(doc,options,store,b64); }
-  function exportGLB(doc, group, rigged=true, scope='both') {
+  function exportGLB(doc, group, rigged=true, scope='both', includeGround=doc.world?.ground.includeGLB) {
     // An exporter can mutate vertices and hierarchy. Keep it off the live stage.
     const outputs = layers(doc,group).map(layer => {
       const model = createEngine(store,stock);
       model.model.build(layer.model.settings);
       return {...layer, model};
     });
+    if (group && includeGround) outputs.push(groundLayer(doc.world.ground));
     return group ? sceneGLB(outputs,rigged) : outputs[0].model.writer.glb(rigged,scope);
   }
-  return { engine, layers, save, load, exportGLB, clear:()=>slots.clear() };
+  // An independent renderer can read the bank without taking over live body caches.
+  function isolated(actor, settings) {
+    const model=createEngine(store,stock);
+    model.model.build(structuredClone(settings));
+    const origin=floorOrigin(model);
+    return {actor,model,origin,transform:placement({...actor,position:O,rotation:O},origin)};
+  }
+  return { engine, layers, isolated, save, load, exportGLB, clear:()=>slots.clear() };
 }
 
 return { floorOrigin, placement, createSession };
 })();
 // src/editor/tools.js
-const _unit33 = (() => {
+const _unit43 = (() => {
+const { modelKey } = _unit19;
 const { $ } = _unit0;
 const { at, clamp, world } = _unit1;
-const { equipmentPresent, wardrobe } = _unit22;
+const { equipmentPresent, wardrobe } = _unit29;
 
 function createTools(app) {
   let noticeTimer;
@@ -5539,6 +5908,7 @@ function createTools(app) {
     $('redo').disabled = !app.history.future.length;
   }
   function showPart(p) {
+    if(p.layer?.ground) return true;
     if (app.focus === 'scene') return true;
     if (app.profileView && viewScope() === 'body' && app.tab === 'figure' && /^(Arm|Elbow|Hand)_/.test(p.n.name)) return false;
     if (p.n.extra) return viewScope() != 'body';
@@ -5622,7 +5992,7 @@ function createTools(app) {
     $('rig').checked = true;
   }
   const hasFace = () => app.state.kit.mask !== 'none' || app.state.kit.air !== 'none',
-    proNow = () => app.state.kit.mask === 'pro',
+    proNow = () => modelKey('mask',app.state.kit.mask) === 'pro',
     hasGear = () => equipmentPresent(app.state),
     hasPack = () => app.state.kit.pack !== 'none';
   function describe() {
@@ -5657,9 +6027,9 @@ function createTools(app) {
 return { createTools };
 })();
 // src/editor/history.js
-const _unit34 = (() => {
+const _unit44 = (() => {
 const { on } = _unit0;
-const { startStudio } = _unit22;
+const { startStudio } = _unit29;
 
 function createHistory(app) {
   let historyList = [],
@@ -5681,7 +6051,7 @@ function createHistory(app) {
     app.pieceId = "";
     app.selected = "HEAD_PM";
     app.camera.rebuild();
-    app.camera.frame();
+    if(!app.compose?.isOpen()) app.camera.frame();
   }
   on('undo', () => undo());
   on('redo', () => undo(true));
@@ -5708,10 +6078,12 @@ function createHistory(app) {
 return { createHistory };
 })();
 // src/editor/camera.js
-const _unit35 = (() => {
+const _unit45 = (() => {
+const { modelKey } = _unit19;
 const { $, all, on } = _unit0;
 const { I, O, PI, abs, add, at, clamp, cos, cross, dot, hypot, max, min, mix, mul, round, sin, sub, world } = _unit1;
-const { wardrobe } = _unit22;
+const { projection } = _unit2;
+const { wardrobe } = _unit29;
 
 function createCamera(app) {
   let drag = null,
@@ -5726,20 +6098,22 @@ function createCamera(app) {
       if (h.category != app.engine.handles[pick].category || h.category == 'fit' && id != pick) continue;
       let p = app.tools.offset(h),
         v = sub(p, app.renderer.viewState.target),
-        [x, y] = app.renderer.camera(),
+        [x, y, z] = app.renderer.camera(),
         w = app.renderer.cv.clientWidth,
         b = app.renderer.cv.clientHeight,
-        k = b / app.renderer.viewState.span;
+        [ox,oy,oz] = projection(app.renderer.viewState),
+        k = b / app.renderer.viewState.span / Math.max(.01,1-dot(z,v)*oz);
       let el = document.createElement('button');
       el.className = 'pin' + (id == pick ? ' sel' : '');
       el.dataset.pin = id;
-      el.style.left = w / 2 + dot(x, v) * k + 'px';
-      el.style.top = b / 2 - dot(y, v) * k + 'px';
+      el.style.left = w * (1+ox) / 2 + dot(x, v) * k + 'px';
+      el.style.top = b * (1-oy) / 2 - dot(y, v) * k + 'px';
       el.setAttribute('aria-label', h.label);
       $('pins').append(el);
     }
   }
   function repaint() {
+    app.compose?.syncView();
     app.renderer.draw();
     pins();
   }
@@ -5769,7 +6143,7 @@ function createCamera(app) {
     if (app.focus == 'head') {
       size = app.state.mode == 'loose' && !app.state.grip ? 502 : app.state.mode == 'filter' ? 355 : app.state.mode == 'bare' ? 321 : 341;
       center = at(world(app.engine.roots.mask), [app.state.mode == 'filter' ? app.state.side * 20 : 0, app.state.mode == 'loose' && !app.state.grip ? -64 : -20, 21]);
-      if (app.state.kit.air === 'snorkel') {
+      if (modelKey('air',app.state.kit.air) === 'snorkel') {
         size = 503;
         center[1] += 77;
       }
@@ -5783,7 +6157,7 @@ function createCamera(app) {
         center = at(world(app.engine.roots.skull || app.engine.roots.mask), [0, long ? -82 : tail ? -45 : -24, tail ? -21 : 2]);
       }
     } else if (app.focus == 'pack') {
-      size = (app.state.kit.pack === 'bcd' ? 944 : 808) * app.state.packSize / 100;
+      size = (modelKey('pack',app.state.kit.pack) === 'bcd' ? 944 : 808) * app.state.packSize / 100;
       center = at(world(app.engine.roots.pack), [0, -30, 82]);
       if (app.tools.hasAir() && app.angle == 'iso') {
         size = 968;
@@ -5796,7 +6170,7 @@ function createCamera(app) {
     }
     if (app.focus == 'full' || app.focus === 'scene') {
       let positions = [];
-      for (let p of app.renderer.parts) if (app.tools.showPart(p)) {
+      for (let p of app.renderer.parts) if (!p.layer.ground && app.tools.showPart(p)) {
         let t = app.renderer.partWorld(p),
           vs = p.n.data[p.key].v;
         for (let i = 0; i < vs.length; i += 27) positions.push(at(t, vs.subarray(i, i + 3)));
@@ -5864,7 +6238,7 @@ function createCamera(app) {
     if (!contacts.has(e.pointerId)) return;
     contacts.set(e.pointerId, [e.clientX, e.clientY]);
     if (pinch && contacts.size == 2) {
-      app.renderer.viewState.span = clamp(pinch.span * pinch.distance / max(hypot(...sub(...contacts.values())), 2), 32, 5600);
+      app.renderer.viewState.span = clamp(pinch.span * pinch.distance / max(hypot(...sub(...contacts.values())), 2), 32, 38000);
       repaint();
       return;
     }
@@ -5876,6 +6250,9 @@ function createCamera(app) {
     if (drag.id) {
       let h = app.engine.handles[drag.id],
         r = h.up ? world(h.up).r : I;
+      // Convert screen drag at the actual handle depth under perspective.
+      const depth=dot(z,sub(app.tools.offset(h),app.renderer.viewState.target));
+      delta=mul(delta,Math.max(.01,1-depth*projection(app.renderer.viewState)[2]));
       let det = dot(r[0], cross(r[1], r[2])),
         localD = r.map((q, i) => dot(delta, cross(r[(i + 1) % 3], r[(i + 2) % 3])) / det);
       let limit = h.category === 'hair' ? 80 : h.category === 'extra' ? 1200 : h.category == 'strap' ? 85 : ['attach', 'dive'].includes(h.category) ? 620 : h.category == 'fit' ? 480 : 220;
@@ -5900,7 +6277,7 @@ function createCamera(app) {
     pinch = null;
   };
   document.addEventListener('keydown', e => {
-    if (e.target.tagName == 'INPUT') return;
+    if (['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)) return;
     if (e.ctrlKey || e.metaKey) {
       if (['z', 'y'].includes(e.key.toLowerCase())) {
         e.preventDefault();
@@ -5925,11 +6302,11 @@ function createCamera(app) {
 return { createCamera };
 })();
 // src/editor/equipment.js
-const _unit36 = (() => {
+const _unit46 = (() => {
 const { $, all, on } = _unit0;
 const { O, at, max, world } = _unit1;
-const { legacyKit } = _unit22;
-const { chinLimits, initialChin } = _unit11;
+const { legacyKit } = _unit29;
+const { chinLimits, initialChin } = _unit14;
 
 function createGear(app) {
   function sizeSliders() {
@@ -6096,14 +6473,16 @@ function createGear(app) {
 return { createGear };
 })();
 // src/editor/layout.js
-const _unit37 = (() => {
+const _unit47 = (() => {
+const { modelKey } = _unit19;
 const { $, all, fillList } = _unit0;
-const { jointNames, preset } = _unit14;
-const { legacyKit } = _unit22;
+const { jointNames, preset } = _unit21;
+const { legacyKit } = _unit29;
 
 function createLayout(app) {
   function refresh() {
     avatarPanel();
+    app.compose?.sync();
     app.tools.toggles();
     for (let k of ['mode', 'color', 'side', 'tank', 'focus', 'view']) for (let el of all('[data-' + k + ']')) {
       let val = k == 'view' ? app.angle : k == 'focus' ? app.focus : k == 'mode' && app.state.mode == 'loose' ? 'scba' : app.state[k];
@@ -6120,9 +6499,9 @@ function createLayout(app) {
     $('details').hidden = !app.tools.proNow() || app.tools.viewScope() === 'body';
     $('attach').hidden = !app.tools.attachment();
     $('release').textContent = app.tools.hasAir() ? '取下调节器' : '取下滤毒罐';
-    $('tankBox').hidden = app.state.kit.pack !== 'scba';
+    $('tankBox').hidden = modelKey('pack',app.state.kit.pack) !== 'scba';
     $('palette').hidden = !app.tools.proNow();
-    $('side').hidden = !app.tools.proNow() && app.state.kit.air !== 'snorkel';
+    $('side').hidden = !app.tools.proNow() && modelKey('air',app.state.kit.air) !== 'snorkel';
     $('strapToggle').hidden = !app.tools.hasFace();
     $('hoseToggle').hidden = !app.tools.hasPack();
     $('target').replaceChildren();
@@ -6164,7 +6543,7 @@ function createLayout(app) {
     app.camera.rebuild();
     app.camera.frame(k === 'scene' ? 'scene' : k === 'hair' ? 'head' : k === 'gear' ? !app.tools.hasGear() ? 'full' : app.tools.packOnly() ? 'pack' : app.tools.hasPack() ? 'all' : 'head' : k === 'figure' || k === 'pose' || k === 'addons' ? 'full' : 'all', k === 'figure' ? 'front' : 'iso');
   }
-  for (let el of all('[data-tab]')) el.onclick = () => switchTab(el.dataset.tab);
+  for (let el of all('[data-tab]')) el.onclick = () => { app.compose.close(); switchTab(el.dataset.tab); };
   function avatarPanel() {
     app.tools.chooseScope();
     for (let k of ['library', 'gear', 'figure', 'pose', 'hair', 'addons', 'scene']) $(k === 'gear' ? 'equipment' : k).hidden = app.tab !== k;
@@ -6189,7 +6568,7 @@ function createLayout(app) {
       $('griprow').hidden = !app.tools.hasAir() || app.scope === 'body';
     }
     if (app.tab === 'hair') {
-      $('hoodOff').hidden = app.state.kit.head !== 'hood';
+      $('hoodOff').hidden = modelKey('head',app.state.kit.head) !== 'hood';
       app.hairPanel.hairPanel();
     }
     if (app.tab === 'addons') app.extras.addonsPanel();
@@ -6235,12 +6614,12 @@ function createLayout(app) {
 return { createLayout };
 })();
 // src/editor/measurements.js
-const _unit38 = (() => {
+const _unit48 = (() => {
 const { $, all, on } = _unit0;
-const { autoFigure, bounds, editFigure, fineShape, linkFigure, linkedKeys, measureList, measurements, shapeDefaults } = _unit10;
-const { hairBase } = _unit11;
+const { autoFigure, bounds, editFigure, fineShape, linkFigure, linkedKeys, measureList, measurements, shapeDefaults } = _unit13;
+const { hairBase } = _unit14;
 const { PI, at, clamp, max, world } = _unit1;
-const { NECK_RANGE, neckDelta } = _unit9;
+const { NECK_RANGE, neckDelta } = _unit12;
 
 function createFigurePanel(app) {
   function syncLabels() {
@@ -6453,9 +6832,9 @@ function createFigurePanel(app) {
 return { createFigurePanel };
 })();
 // src/editor/hair.js
-const _unit39 = (() => {
+const _unit49 = (() => {
 const { $, fillList, on } = _unit0;
-const { cuts, hairBase, hairLimits } = _unit11;
+const { cuts, hairBase, hairLimits } = _unit14;
 const { O } = _unit1;
 
 function createHairPanel(app) {
@@ -6566,8 +6945,8 @@ function createHairPanel(app) {
 return { createHairPanel };
 })();
 // src/editor/poses.js
-const _unit40 = (() => {
-const { legacyKit } = _unit22;
+const _unit50 = (() => {
+const { legacyKit } = _unit29;
 const { $, all, on } = _unit0;
 
 function createPosePanel(app) {
@@ -6620,13 +6999,14 @@ function createPosePanel(app) {
 return { createPosePanel };
 })();
 // src/editor/attachments.js
-const _unit41 = (() => {
-const { verifyProps, MAX_ASSET_BYTES } = _unit5;
-const { props } = _unit27;
+const _unit51 = (() => {
+const { verifyProps, MAX_ASSET_BYTES } = _unit8;
+const { props } = _unit37;
 const { $, all, fillList, on } = _unit0;
 const { O, add, at, clamp, max, min, world } = _unit1;
+const { decodeGearMesh } = _unit18;
 const { assetOf, need } = _unit4;
-const { legacyKit } = _unit22;
+const { legacyKit } = _unit29;
 
 function createExtras(app) {
   const samples = app.engine.samples.examples();
@@ -6719,27 +7099,39 @@ function createExtras(app) {
     if (mesh.label.toLowerCase().endsWith('.obj') && max(...mesh.dims) < 2) o.scale = 100000;
     return o;
   }
-  function installSample(k, label, anchor = k, offset = null) {
-    app.history.record();
-    try {
-      let mesh = assetOf(samples[k].buffer, label),
-        o = installMesh(mesh, anchor);
-      if(offset) app.state.offsets[o.id]=[...offset];
-      o.center = false;
-      if (k === 'Brow' && !['pack', 'none'].includes(app.state.mode)) app.state.offsets[o.id] = [0, 24, 13];
-      app.camera.rebuild();
-      locate();
-    } catch (e) {
-      app.tools.note(e.message);
-    }
+  function meshFor(record){
+    if(record.model.kind==='glb')return decodeGearMesh(record);
+    const data=samples[record.model.base];
+    need(data,'未知的内置挂件');
+    return assetOf(data.buffer,record.name+'.glb');
   }
-  on('sample', () => installSample('Brow', '头灯.glb'));
-  on('watch', () => installSample('Wrist_L', '腕表.glb'));
+  function installRecord(record) {
+    const mesh=meshFor(record);
+    capacity(mesh);
+    app.history.record();
+    const o=installMesh(mesh,record.anchor);
+    const d=record.defaults;
+    Object.assign(o,{gearId:record.id,source:record.source,gearVersion:record.version,license:record.license,
+      center:d.center,scale:d.scale,stretch:[...d.stretch]});
+    app.state.offsets[o.id]=[...d.offset];
+    app.state.angles[o.id]=[...d.rotation];
+    if (record.id==='extra.Brow' && !['pack','none'].includes(app.state.mode)) app.state.offsets[o.id]=[0,24,13];
+    app.camera.rebuild();locate();
+    return o;
+  }
   for(const prop of props){
+    const id=({Brow:'sample',Wrist_L:'watch'})[prop.id]||'prop_'+prop.id;
     const b=document.createElement('button');
     b.textContent='＋ '+prop.label;
-    b.id='prop_'+prop.id;
-    b.onclick=()=>installSample(prop.id, prop.label+'.glb', prop.anchor, prop.offset);
+    b.id=id;b.className='grow';
+    b.onclick=()=>{
+      try {
+        const record=prop.record || {id:'extra.'+prop.id,name:prop.label,anchor:prop.anchor,
+          model:{kind:'factory',base:prop.id},version:'1.0.0',source:'Fit Studio V5',license:'MIT',
+          defaults:{center:false,offset:prop.offset||O,rotation:O,scale:100,stretch:[100,100,100]}};
+        installRecord(record);
+      } catch(e){app.tools.note(e.message)}
+    };
     $('propButtons').append(b);
   }
   on('clean', () => {
@@ -6849,7 +7241,7 @@ function createExtras(app) {
   return {
     addonsPanel,
     capacity,
-    installMesh,
+    installMesh,meshFor,installRecord,
     locate,
     item
   };
@@ -6860,8 +7252,8 @@ function createExtras(app) {
 return { createExtras };
 })();
 // src/editor/wardrobe.js
-const _unit42 = (() => {
-const { legacyKit, looks, wardrobe, wearLook, wearPiece } = _unit22;
+const _unit52 = (() => {
+const { legacyKit, looks, wardrobe, wearLook, wearPiece } = _unit29;
 const { $, on, uiButton } = _unit0;
 
 function createCloset(app) {
@@ -6998,9 +7390,10 @@ function createCloset(app) {
 return { createCloset };
 })();
 // src/editor/shelf.js
-const _unit43 = (() => {
+const _unit53 = (() => {
+const { gearIdentity } = _unit30;
 const { $, on, saveBlob, uiButton } = _unit0;
-const { defaults } = _unit11;
+const { defaults } = _unit14;
 const { assetOf, b64, need } = _unit4;
 const { O } = _unit1;
 
@@ -7141,6 +7534,7 @@ function createShelf(app) {
         app.history.record();
         let it = app.extras.installMesh(mesh, o.anchor);
         for (let k of ['color', 'center', 'scale', 'stretch', 'tint']) it[k] = Array.isArray(o[k]) ? [...o[k]] : o[k];
+        Object.assign(it,gearIdentity(o));
         app.state.offsets[it.id] = [...o.p];
         app.state.angles[it.id] = [...o.r];
         app.camera.rebuild();
@@ -7168,7 +7562,7 @@ function createShelf(app) {
     let name = prompt('为此配件命名，挂点和微调量也会保存。', o.label);
     if (!name?.trim()) return;
     let m = {
-      type: 'item',
+      type: 'item', ...gearIdentity(o),
       name: name.trim().slice(0, 80),
       bytes: b64(app.engine.store.bank.get(o.asset).bytes),
       p: [...(app.state.offsets[o.id] || O)],
@@ -7179,6 +7573,7 @@ function createShelf(app) {
     app.closet.goShelf();
   });
   function checkEntry(q) {
+    gearIdentity(q);
     need(typeof q.name === 'string' && q.name.length <= 96);
     if (q.type === 'outfit') {
       app.engine.assets.restoreProject({
@@ -7237,11 +7632,789 @@ function createShelf(app) {
 
 return { createShelf };
 })();
+// src/equipment/inventory.js
+const _unit54 = (() => {
+const { wardrobe } = _unit29;
+const { itemsById } = _unit19;
+const { activeActor } = _unit41;
+
+// Assign each drawable primitive to at most one garment, rigid accessory or air system.
+function ownerOf(n,key) {
+  if(n.measure) return null;
+  if(n.extra) return n.up?.name || n.name;
+  if(n.avatar){
+    if(/^PM_(Skin|Lid)$/.test(key))return null;
+    if(n.name==='Hood')return 'head';
+    if(key==='Gauntlet'||key==='GloveTrim')return 'hands';
+    if(/^Foot_/.test(n.name)||key==='FootRubber'||key==='BootTrim'||(/^Knee_/.test(n.name) && key==='SuitLip'))return 'feet';
+    if(/^(Thigh_|Knee_|Pelvis)/.test(n.name))return 'lower';
+    if(/^(Arm_|Elbow_|Spine)/.test(n.name))return 'upper';
+    return null;
+  }
+  for(let o=n;o;o=o.up){
+    if(['FILTER','LDV','Primary','Snorkel'].includes(o.name))return 'air';
+    if(o.name==='HEAD_PM')return 'mask';
+    if(o.name==='BACK_SCBA'||o.name==='LP_HOSE'||o.name.startsWith('Flex_'))return 'pack';
+  }
+  return null;
+}
+
+function inventory(doc,group=false){
+  const rows=new Map();
+  const actors=group?doc.actors:[activeActor(doc)];
+  for(const {id:actor,name:person,state:s} of actors){
+    function add(meta,owner,parameters){
+      const {id,slot,name,source,version,anchor}=meta;
+      if(!rows.has(id))rows.set(id,{id,slot,name,source,version,anchor,category:wardrobe[slot]?.[0]||'挂件',uses:[]});
+      rows.get(id).uses.push({actor,person,owner,parameters});
+    }
+    for(const slot of Object.keys(wardrobe)){
+      const key=s.kit[slot];
+      if(key==='none')continue;
+      const item=itemsById[slot+'.'+key];
+      const values=Object.fromEntries(item.parameters.map(p=>[p,p.startsWith('kit.')?s.kit[p.slice(4)]:s[p]]));
+      add(item,slot,values);
+    }
+    for(const o of s.extras)if(o.visible){
+      const def=o.gearId ? itemsById[o.gearId] : Object.values(itemsById).find(v=>v.slot==='extra' && o.label===v.name+'.glb');
+      const item=o.gearId || !def ? {id:o.gearId||'local.'+o.asset,slot:'extra',name:o.label.replace(/\.glb$/i,''),source:o.source||'本地导入',version:o.gearVersion||'1.0.0',anchor:o.anchor} : def;
+      add(item,o.id,{anchor:o.anchor,scale:o.scale,stretch:o.stretch,tint:o.tint,color:o.color,center:o.center,offset:s.offsets[o.id]||[0,0,0],rotation:s.angles[o.id]||[0,0,0]});
+    }
+  }
+  return [...rows.values()].sort((a,b)=>[...Object.keys(wardrobe),'extra'].indexOf(a.slot)-[...Object.keys(wardrobe),'extra'].indexOf(b.slot));
+}
+
+return { ownerOf, inventory };
+})();
+// src/render/framing.js
+const _unit55 = (() => {
+const { compose, world, mix, sub } = _unit1;
+const { need } = _unit4;
+
+const directions={front:'正面',right:'右视',back:'背面',left:'左视',top:'俯视'};
+const standardViews=['front','right','back'];
+const angles={front:[0,0],right:[Math.PI/2,0],back:[Math.PI,0],left:[-Math.PI/2,0],
+  top:[0,Math.PI/2],iso:[.59,.26]};
+
+function imageSize(length,ratio){
+  need(Number.isFinite(length) && length>=640 && length<=4096 && Number.isFinite(ratio) && ratio>0,'长边像素须在 640 至 4096 之间');
+  return [Math.max(1,Math.round(length*Math.min(1,ratio))),Math.max(1,Math.round(length/Math.max(1,ratio)))];
+}
+
+// Use real transformed vertices, including the hose and every rigid accessory.
+function boundsOf(layer,include=()=>true) {
+  const lo=[Infinity,Infinity,Infinity], hi=[-Infinity,-Infinity,-Infinity];
+  for(const n of layer.model.nodes){
+    if(n.measure) continue;
+    const {p,r}=compose(layer.transform,world(n));
+    for(const [key,{v}] of Object.entries(n.data)){
+      if(!include({layer,n,key}))continue;
+      for(let i=0;i<v.length;i+=3){
+        for(let j=0;j<3;j++){
+          const value=p[j]+v[i]*r[0][j]+v[i+1]*r[1][j]+v[i+2]*r[2][j];
+          if(value<lo[j])lo[j]=value;
+          if(value>hi[j])hi[j]=value;
+        }
+      }
+    }
+  }
+  need(lo.every(Number.isFinite),'没有可渲染的网格，请检查装备和显示范围');
+  return {lo,hi,center:mix(lo,hi,.5),size:sub(hi,lo)};
+}
+
+function planViews(bounds,ratio,keys=standardViews,minimum=0){
+  const [x,y,z]=bounds.size;
+  const span=Math.max(1,minimum,...keys.map(id=>{
+    if(id==='iso') return Math.hypot(x,y,z)*1.18/Math.min(1,ratio);
+    if(id==='top') return Math.max(x/ratio,z)*1.14;
+    return Math.max((id==='right'||id==='left'?z:x)/ratio,y)*1.14;
+  }));
+  return keys.map(id=>{
+    const [yaw,pitch]=angles[id];
+    return {yaw,pitch,roll:0,span,target:[...bounds.center],focal:id==='iso'?50:0};
+  });
+}
+
+function cleanFilename(parts,date=new Date()){
+  const pad=n=>String(n).padStart(2,'0');
+  const day=[date.getFullYear(),pad(date.getMonth()+1),pad(date.getDate())].join('-');
+  return [...parts.map(p=>String(p).replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').trim().slice(0,36)),day].join('_');
+}
+
+return { directions, standardViews, imageSize, boundsOf, planViews, cleanFilename };
+})();
+// src/equipment/preview.js
+const _unit56 = (() => {
+const { activeActor } = _unit41;
+const { ownerOf } = _unit54;
+const { wearPiece } = _unit29;
+const { applyDefaults } = _unit19;
+const { xf, world, sub } = _unit1;
+const { createWriter } = _unit6;
+const { boundsOf } = _unit55;
+
+// Build an isolated sample without changing the current outfit, pose or active engine.
+function sampleLayer(session,actor,rec,mesh){
+  if(mesh){
+    const mats={},data={};
+    mesh.parts.forEach((p,i)=>{
+      const key='Surface_'+i;
+      mats[key]={c:p.color,alpha:p.alpha,metal:p.metal,rough:p.rough};
+      data[key]=p;
+    });
+    return {transform:xf(),model:{nodes:[{name:'Item',data,t:xf(),meta:{}}],mats}};
+  }
+  const s=structuredClone(actor.state);
+  s.extras=[];s.guide=true;s.tape=false;s.separateParts=true;
+  const key=rec.id.split('.')[1];
+  if(s.kit[rec.slot]!==key){
+    wearPiece(s,rec.slot,key);
+    applyDefaults(s,rec);
+  }
+  const {model}=session.isolated(actor,s);
+  const nodes=[];
+  for(const n of model.nodes){
+    const data=Object.fromEntries(Object.entries(n.data).filter(([k])=>ownerOf(n,k)===rec.slot));
+    if(Object.keys(data).length)nodes.push({name:'Item_'+n.name,t:world(n),meta:{},data});
+  }
+  // Rigid snapshot for DCCs. Parametric sources stay editable in the catalogue.
+  const layer={transform:xf(),model:{nodes,mats:model.mats}};
+  const {center}=boundsOf(layer);
+  for(const n of nodes)n.t={...n.t,p:sub(n.t.p,center)};
+  return layer;
+}
+
+function gearPreview(app,rec){
+  const mesh=rec.slot==='extra'?app.extras.meshFor(rec):null;
+  return sampleLayer(app.session,activeActor(app.doc),rec,mesh);
+}
+function gearGLB(layer){
+  return createWriter({...layer.model,model:{},rig:{}}).glb(false);
+}
+
+return { sampleLayer, gearPreview, gearGLB };
+})();
+// src/editor/gear-files.js
+const _unit57 = (() => {
+const { $, on, fillList, saveBlob } = _unit0;
+const { items, itemsById, applyDefaults } = _unit19;
+const { slots, validateItem } = _unit18;
+const { gearPreview, gearGLB } = _unit56;
+const { wearPiece } = _unit29;
+const { b64, need } = _unit4;
+
+function installGearFiles(app){
+  const entries=items.filter(r=>r.model.kind!=='empty');
+  const field=$('gearRecord');
+  const ordered=Object.keys(slots).flatMap(slot=>entries.filter(r=>r.slot===slot));
+  fillList('gearRecord',Object.fromEntries(ordered.map(r=>[r.id,slots[r.slot]+' · '+r.name])),'mask.pro');
+  const pick=()=>itemsById[field.value];
+  function guard(fn){
+    try{return fn()}catch(e){app.tools.note(e.message);$('gearInfo').textContent=e.message}
+  }
+  function render(){
+    return guard(()=>{
+      const rec=pick();
+      const {canvas,size}=app.compose.prints.preview(gearPreview(app,rec));
+      $('gearThumbnail').replaceChildren(canvas);
+      $('gearInfo').textContent=rec.id+'　·　v'+rec.version+'　·　'+size.map(Math.round).join(' × ')+' mm';
+    });
+  }
+  $('gearRecords').ontoggle=()=>{if($('gearRecords').open)render()};
+  field.onchange=render;
+  on('jumpRecord',()=>{
+    const drawer=$('gearRecords');
+    if(drawer.open)render();
+    drawer.open=true;drawer.scrollIntoView({block:'center'});
+  });
+  function wear(rec,external=false){
+    validateItem(rec);
+    const key=rec.id.split('.')[1];
+    if(rec.slot==='extra'){
+      if(external && rec.model.kind==='factory')need(itemsById[rec.id]?.model.base===rec.model.base,'未登记的挂件工厂');
+      app.extras.installRecord(rec);
+      app.layout.openTab('addons');
+      app.extras.locate();
+      app.tools.note('已挂载 '+rec.name+'，可微调或收录到个人库');
+      return;
+    }
+    need(itemsById[rec.id]?.model.base===rec.model.base,'此款需先登记到 assets/equipment 并重建，请查看装备模型标准');
+    app.history.record();app.tools.turnOn();
+    app.scope='both';
+    wearPiece(app.state,rec.slot,key);
+    if(external){applyDefaults(app.state,rec);field.value=rec.id}
+    app.camera.rebuild();app.camera.frame('full','iso');
+    if($('gearRecords').open)render();
+  }
+  on('wearRecord',()=>guard(()=>wear(pick())));
+  on('exportPiece',()=>guard(()=>{
+    const rec=pick();
+    const bytes=rec.slot==='extra'?app.extras.meshFor(rec).bytes:gearGLB(gearPreview(app,rec));
+    saveBlob(bytes,rec.id+'.glb','model/gltf-binary');
+  }));
+  on('exportRecord',()=>guard(()=>{
+    const rec=structuredClone(pick());
+    if(rec.slot==='extra')rec.model={kind:'glb',data:b64(app.extras.meshFor(rec).bytes)};
+    else if(app.state.kit[rec.slot]===rec.id.split('.')[1]){
+      for(const k of rec.parameters)rec.defaults[k]=k.startsWith('kit.')?app.state.kit[k.slice(4)]:app.state[k];
+    }
+    validateItem(rec);
+    saveBlob(JSON.stringify(rec,null,2),rec.id+'.fitgear.json','application/json');
+  }));
+  on('importRecord',()=>$('recordFile').click());
+  on('addRecord',()=>$('recordFile').click());
+  $('recordFile').onchange=async e=>{
+    const file=e.target.files[0];e.target.value='';
+    if(!file)return;
+    try{
+      need(file.size<=32500000,'装备包过大');
+      const data=JSON.parse(await file.text());
+      wear(data,true);
+    }catch(error){app.tools.note('导入失败 · '+error.message.slice(0,70))}
+  };
+  return {render,wear};
+}
+
+return { installGearFiles };
+})();
+// src/render/prints.js
+const _unit58 = (() => {
+const { createRenderer } = _unit2;
+const { directions, standardViews, imageSize, boundsOf, planViews } = _unit55;
+const { activeActor } = _unit41;
+const { inventory, ownerOf } = _unit54;
+const { defaultsKit } = _unit14;
+const { need } = _unit4;
+
+// Keep neutral fitted coverage. Body topology shares surfaces with the base garment.
+function baseFigure(state){
+  return {...state,guide:true,tape:false,kit:{...defaultsKit(),trim:'#879ea3',pants:'#637881',rubber:'#58676e'},
+    suit:'#899ca2',mode:'none',extras:[],showHose:false,showStrap:false};
+}
+function paper(w,h,background){
+  const canvas=document.createElement('canvas');
+  canvas.width=Math.round(w);canvas.height=Math.round(h);
+  const ctx=canvas.getContext('2d');
+  need(ctx,'无法建立出图画布');
+  if(background){ctx.fillStyle=background;ctx.fillRect(0,0,w,h)}
+  return ctx;
+}
+function type(c,text,x,y,size,width,color='#163e42',align='left',weight=600){
+  if(!text)return;
+  c.fillStyle=color;
+  c.textAlign=align;
+  c.textBaseline='middle';
+  c.font=weight+' '+size+'px "Microsoft YaHei", "PingFang SC", system-ui, sans-serif';
+  c.fillText(String(text),x,y,width);
+}
+function rule(c,x,y,w,h,color='#b3c9ca'){
+  c.fillStyle=color;c.fillRect(x,y,w,h);
+}
+function cleanShot(layers,options){
+  const out=[];
+  for(const layer of layers){
+    if(layer.ground){
+      if(options.floor)out.push({...layer,ground:{...layer.ground,grid:options.grid && layer.ground.grid}});
+    }else out.push(layer);
+  }
+  return out;
+}
+
+function createPrints(app){
+  let gpu;
+  function renderer(){
+    if(!gpu)gpu=createRenderer(null,document.createElement('canvas'));
+    return gpu;
+  }
+
+  function capture(options){
+    const view=structuredClone(app.renderer.viewState);
+    const [w,h]=imageSize(options.px,options.ratio);
+    const gl=renderer();
+    gl.upload(cleanShot(app.stageLayers,options),p=>!p.n.measure && app.tools.showPart(p) &&
+      (options.range!=='actor'||p.layer.ground||p.layer.actor.id===app.doc.active));
+    gl.draw(w,h,view,options.alpha);
+    const c=paper(w,h);
+    c.drawImage(gl.cv,0,0);
+    const u=Math.min(w,h)/100;
+    if(options.title||options.subtitle){
+      rule(c,3*u,3*u,Math.min(w*.8,60*u),options.subtitle&&options.title?11*u:7*u,'#123439dc');
+      type(c,options.title||options.subtitle,5*u,6.5*u,3.1*u,54*u,'#fff');
+      if(options.title)type(c,options.subtitle,5*u,11*u,2.1*u,54*u,'#c8dadd');
+    }
+    if(options.watermark){
+      c.shadowBlur=3;c.shadowColor='#0d2729';
+      type(c,options.watermark,w-3*u,h-3*u,2.1*u,.75*w,'#ffffffcc','right');
+    }
+    return c.canvas;
+  }
+
+  // All sheets and labels are laid out in normalized logical coordinates.
+  function panel(c,view,x,y,w,h,alpha){
+    const gl=renderer();
+    gl.draw(Math.max(1,Math.round(w)),Math.max(1,Math.round(h)),view,alpha);
+    c.drawImage(gl.cv,x,y,w,h);
+  }
+  function triple(layer,include,opt){
+    const keys=opt.views, item=opt.mode==='itemViews', split=opt.split;
+    const ratio=item?1:.62;
+    const [width,height]=imageSize(opt.px,ratio*(split?1:3));
+    const tw=split?width:Math.floor(width/3), inset=opt.labels?Math.round(height*.083):0;
+    const th=height-inset;
+    const box=boundsOf(layer,include), views=planViews(box,tw/th,keys);
+    renderer().upload([layer],include);
+    const pages=[];
+    let c;
+    views.forEach((view,i)=>{
+      if(i===0||split){
+        c=paper(width,height,opt.alpha?null:'#eef3f4');
+        pages.push({name:split?(i+1)+'_'+directions[keys[i]]:'三视图',canvas:c.canvas});
+      }
+      const x=split?0:tw*i;
+      panel(c,view,x,inset,tw,th,opt.alpha);
+      if(opt.labels)type(c,directions[keys[i]],x+tw/2,inset/2,inset*.46,tw*.8,'#1a565e','center');
+      if(opt.baseline){
+        const y=inset+th*(.5+box.size[keys[i]==='top'?2:1]/(2*view.span));
+        rule(c,x+tw*.04,y,tw*.92,Math.max(1,height*.0016),'#437b8566');
+      }
+    });
+    return pages;
+  }
+  function card(actor,raw,worn,opt){
+    const w=opt.px,h=Math.round(.76*w),u=w/1000;
+    const c=paper(w,h,'#f1f5f4'), s=actor.state;
+    const text=(t,x,y,size,max=245,color)=>type(c,t,x*u,y*u,size*u,max*u,color);
+    rule(c,0,0,w,86*u,'#133f42');
+    text(actor.name,30,35,27,600,'white');
+    text(opt.memo||app.doc.title,30,65,13,735,'#c7e7e3');
+    text('人物设定   /   01',806,42,17,168,'#ffffff');
+    const a=boundsOf(raw),b=boundsOf(worn);
+    const tw=220*u,th=266*u;
+    const span=Math.max(...[a,b].map(box=>planViews(box,tw/th,standardViews,2360)[0].span));
+    [raw,worn].forEach((layer,j)=>{
+      renderer().upload([layer],p=>!p.n.measure);
+      const box=[a,b][j],y=(132+316*j)*u;
+      const views=planViews(box,tw/th,standardViews,span);
+      text(j?'02　当前穿戴':'01　基础体型',294,y/u-22,15);
+      for(let i=0;i<3;i++){
+        const x=(294+i*228)*u;
+        const view=views[i];
+        view.target[1]=box.lo[1]+span*.44;
+        rule(c,x,y,tw,th,'#e1e9e9');
+        panel(c,view,x,y,tw,th,true);
+        type(c,directions[standardViews[i]],x+tw*.5,y+th+12*u,12*u,tw,'#446467','center');
+      }
+      const bottom=y+.94*th;
+      rule(c,294*u,bottom,676*u,1.15*u,'#52788388');
+      for(let cm=0;cm*10<span*.93;cm+=10){
+        const yy=bottom-th*cm*10/span;
+        rule(c,294*u,yy,(cm%50?5:12)*u,1*u,'#739394');
+        if(cm%50===0)type(c,cm,290*u,yy,9*u,29*u,'#547879','right');
+      }
+    });
+    text('尺寸记录',26,119,17);
+    const rows=[['类型',s.sex==='F'?'女性':'男性'],['身高',s.height+' cm'],['体重',s.weight+' kg'],['肩宽',s.shoulders+' cm'],
+      ['胸围',s.bust+' cm'],['腰围',s.waistCm+' cm'],['臀围',s.hips+' cm'],['颈长微调',s.shape.neckDelta+' mm']];
+    rows.forEach(([k,v],i)=>{
+      const y=156+i*36;
+      text(k,26,y,14,100,'#55777a');text(v,145,y,15,104);
+      rule(c,26*u,(y+18)*u,211*u,u,'#ccdbda');
+    });
+    text('穿戴明细',26,471,16);
+    const names=inventory(app.doc).map(row=>row.name);
+    const lines=[];
+    for(let i=0;i<names.length;i+=2)lines.push(names.slice(i,i+2).join('  /  '));
+    const lineHeight=Math.min(25,201/Math.max(1,lines.length));
+    lines.forEach((line,i)=>text(line,26,498+lineHeight*i,Math.min(13,lineHeight*.8),215,'#3c6061'));
+    text('标尺单位 cm    ·    每格 10 cm',26,729,12,220,'#567b7e');
+    text('视野高度  '+Math.round(span)+' mm',789,740,11,180,'#567b7e');
+    return c.canvas;
+  }
+
+  function generate(opt){
+    const doc=app.doc, actor=activeActor(doc);
+    const pages=[];
+    const group=opt.range==='scene';
+    const rows=inventory(doc,group);
+    const manifest={format:'fit-inventory',version:1,project:doc.title,units:'mm',items:rows};
+    let last;
+    function dressed(a){
+      if(last?.actor===a)return last;
+      last=app.session.isolated(a,{...a.state,guide:true,tape:false,separateParts:true});
+      return last;
+    }
+    function one(row){
+      need(row,'请选择一件已穿戴的装备');
+      const {actor,owner}=row.uses[0];
+      const layer=dressed(doc.actors.find(a=>a.id===actor));
+      const include=({n,key})=>ownerOf(n,key)===owner;
+      const box=boundsOf(layer,include);
+      row.sizeMm=box.size.map(n=>Math.round(n*10)/10);
+      return {layer,include,box};
+    }
+    try{
+      if(opt.mode==='shot')return {pages:[{name:'机位',canvas:capture(opt)}]};
+      if(opt.mode==='list')return {pages,manifest};
+      if(opt.mode==='triptych'||opt.mode==='card'){
+        const raw=opt.mode==='card'||opt.base?app.session.isolated(actor,baseFigure(actor.state)):null;
+        if(opt.mode==='card')return {pages:[{name:'人物卡',canvas:card(actor,raw,dressed(actor),opt)}]};
+        return {pages:triple(raw||dressed(actor),p=>!p.n.measure,opt)};
+      }
+      if(opt.mode==='item'||opt.mode==='itemViews'){
+        const row=rows.find(r=>r.id===opt.item),{layer,include,box}=one(row);
+        if(opt.mode==='itemViews')return {pages:triple(layer,include,opt).map(page=>({...page,name:row.name+'_'+page.name}))};
+        renderer().upload([layer],include);
+        const c=paper(opt.px,opt.px);
+        panel(c,planViews(box,1,['iso'])[0],0,0,opt.px,opt.px,opt.alpha);
+        return {pages:[{name:row.name+'_3D',canvas:c.canvas}]};
+      }
+      need(opt.mode==='atlas' && rows.length,'暂无可导出的装备');
+      // Bound each sheet and its memory. One shared catalogue record, all wearers in JSON.
+      const per=8;
+      for(let start=0;start<rows.length;start+=per){
+        const part=rows.slice(start,start+per);
+        const [w,h]=imageSize(opt.px,1000/(122+168*part.length)),u=w/1000;
+        const c=paper(w,h,'#f5f8f7');
+        const text=(t,x,y,size,max=189,color)=>type(c,t,x*u,y*u,size*u,max*u,color);
+        rule(c,0,0,w,62*u,'#133f42');
+        text('装备图鉴   /   '+(group?doc.title:actor.name),23,31,22,760,'white');
+        text((start/per+1)+'   /   '+Math.ceil(rows.length/per)+'　　共 '+rows.length+' 件',825,31,14,145,'#d4ebe4');
+        ['透视','正面','右视','背面'].forEach((t,i)=>text(t,345+i*176,88,14,80));
+        for(const [i,row] of part.entries()){
+          const {layer,include,box}=one(row);
+          renderer().upload([layer],include);
+          const y=109+168*i;
+          rule(c,16*u,y*u,968*u,156*u,'#e6edec');
+          text(row.category,28,y+24,13,230,'#537f81');text(row.name,28,y+55,18,240);
+          text(row.sizeMm.join(' × ')+' mm',28,y+85,12,235);
+          text([...new Set(row.uses.map(v=>v.person))].join('、'),28,y+119,13,235,'#406364');
+          const views=[...planViews(box,170/146,['iso']),...planViews(box,170/146)];
+          views.forEach((v,k)=>panel(c,v,(278+176*k)*u,(y+5)*u,170*u,146*u,true));
+        }
+        pages.push({name:'图鉴_'+(start/per+1),canvas:c.canvas});
+      }
+      return {pages,manifest};
+    }finally{
+      if(gpu)gpu.upload([]);
+    }
+  }
+  function preview(layer){
+    const box=boundsOf(layer),c=paper(540,320);
+    try{
+      renderer().upload([layer]);
+      panel(c,planViews(box,540/320,['iso'])[0],0,0,540,320,false);
+      return {canvas:c.canvas,size:box.size};
+    }finally{if(gpu)gpu.upload([])}
+  }
+  return {generate,preview};
+}
+
+return { baseFigure, createPrints };
+})();
+// src/editor/print-panel.js
+const _unit59 = (() => {
+const { $, on, fillList, saveBlob } = _unit0;
+const { createPrints } = _unit58;
+const { imageSize, directions, standardViews, cleanFilename } = _unit55;
+const { aspectRatio } = _unit7;
+const { activeActor } = _unit41;
+const { inventory } = _unit54;
+const { storeZip } = _unit5;
+
+function createPrintPanel(app){
+  const printer=createPrints(app);
+  const mode=()=>$('printMode').value;
+  $('printMode').value='shot';$('printRange').value='live';
+  $('px').value=2200;$('paging').value='combined';
+  standardViews.forEach((key,i)=>fillList('view'+(i+1),directions,key));
+  const group=()=>app.tab==='scene';
+  const range=()=>mode()==='shot'?($('printRange').value==='live'?(group()?'scene':'actor'):$('printRange').value)
+    :['atlas','list'].includes(mode())&&$('printRange').value==='scene'?'scene':'actor';
+  function options(){
+    const cv=app.renderer.cv;
+    return {mode:mode(),px:Math.round(Number($('px').value)),range:range(),alpha:$('clearBg').checked,
+      ratio:aspectRatio(app.renderer.viewState.aspect,cv.clientWidth/Math.max(1,cv.clientHeight)),
+      title:$('caption').value,subtitle:$('subtitle').value,watermark:$('stamp').value,
+      floor:$('useFloor').checked,grid:$('useGrid').checked,
+      views:[1,2,3].map(i=>$('view'+i).value),labels:$('printLabels').checked,baseline:$('baseline').checked,
+      base:$('costume').value==='base',split:$('paging').value==='split',memo:$('memo').value,item:$('printItem').value};
+  }
+  function dimensions(){
+    const o=options();
+    const ratio={shot:o.ratio,card:1/.76,triptych:.62*(o.split?1:3),item:1,itemViews:o.split?1:3}[o.mode];
+    try{
+      $('paperSize').textContent=o.mode==='list'?'JSON':o.mode==='atlas'?'每页最多 8 件':imageSize(o.px,ratio).join(' × ')+(o.split&&['triptych','itemViews'].includes(o.mode)?'  ×3':'');
+    }catch{$('paperSize').textContent='640 – 4096 px'}
+  }
+  function sync(){
+    const m=mode(),multi=m==='triptych'||m==='itemViews',item=m==='itemViews'||m==='item';
+    const val=$('printRange').value;
+    const choices=m==='shot'?{live:'跟随当前画面',actor:'仅选中人物',scene:'整场'}:{actor:'选中人物',scene:'整场'};
+    const selected=m==='shot' && !group() && val==='scene'?'live':val;
+    fillList('printRange',choices,Object.hasOwn(choices,selected)?selected:(m==='shot'?'live':'actor'));
+    $('outputRange').hidden=!['shot','atlas','list'].includes(m);
+    $('gearPicker').hidden=!item;
+    $('printFormat').hidden=$('shotOptions').hidden=m!=='shot';
+    $('printSizes').hidden=m==='list';
+    $('outfitChoice').hidden=m!=='triptych';
+    $('multiOptions').hidden=!multi;
+    $('cardMemo').hidden=m!=='card';
+    $('alphaChoice').hidden=['list','card','atlas'].includes(m);
+    $('printHint').textContent={
+      shot:'画幅同步预览。导出自动隐藏测量环、三分线和控制点。透明抠图时可取消地面。',
+      triptych:'三张图共用正交比例尺。分开输出会打包为一个 ZIP。',
+      card:'选中人物的尺寸、基础体型与当前穿戴。两排共用身高标尺。',
+      atlas:'每件装备包含透视与三视图。图鉴和带角色明细的 JSON 一起打包。重复装备按首次穿戴出图。',
+      list:'列出使用中的装备、来源、挂点和各角色参数。整场清单按装备编号去重。',
+      item:'只输出这件装备的透视图。按当前人物姿势保留装备形态。',
+      itemViews:'按当前穿戴形态生成独立的同比例正交三视图。'
+    }[m];
+    if(item){
+      const rows=inventory(app.doc);
+      const selected=rows.some(r=>r.id===$('printItem').value)?$('printItem').value:rows[0]?.id;
+      fillList('printItem',Object.fromEntries(rows.map(r=>[r.id,r.category+' · '+r.name])),selected);
+    }
+    $('makePNG').textContent=m==='list'?'导出 JSON ↓':m==='atlas'||multi&&$('paging').value==='split'?'导出 ZIP ↓':'导出 PNG ↓';
+    dimensions();
+  }
+  $('printMode').onchange=()=>{
+    $('printRange').value=mode()==='shot'?'live':'actor';
+    $('printStatus').textContent='';
+    sync();
+  };
+  $('printRange').onchange=()=>{
+    if(mode()==='shot' && $('printRange').value==='scene' && !group())app.layout.switchTab('scene');
+    sync();
+  };
+  $('paging').onchange=sync;$('px').oninput=dimensions;
+  function encode(canvas){
+    return new Promise((ok,fail)=>canvas.toBlob(b=>b?ok(b):fail(Error('PNG 编码失败，请降低分辨率')),'image/png'));
+  }
+  async function download(){
+    const button=$('makePNG');
+    button.disabled=true;
+    try{
+      const cfg=options();
+      if(cfg.mode!=='list')imageSize(cfg.px,1);
+      if(['triptych','itemViews'].includes(cfg.mode)&&new Set(cfg.views).size<3)throw Error('请选择三个不同方向');
+      const stem=cleanFilename([app.doc.title,cfg.range==='scene'?'整场':activeActor(app.doc).name,
+        cfg.mode==='shot'?(app.compose.current()?.name||'自由视角'):$('printMode').options[$('printMode').selectedIndex]?.textContent.split(' · ')[0]||cfg.mode]);
+      $('printStatus').textContent='正在生成…';
+      const {pages,manifest}=printer.generate(cfg);
+      if(cfg.mode==='list')saveBlob(JSON.stringify(manifest,null,2),stem+'.json','application/json');
+      else if(pages.length===1 && !manifest){
+        const suffix=pages[0].name.replace(/[\\/:*?"<>|]/g,'_').slice(0,48);
+        saveBlob(await encode(pages[0].canvas),stem+'_'+suffix+'.png','image/png');
+      }else{
+        const entries={};
+        if(manifest)entries['equipment.json']=JSON.stringify(manifest,null,2);
+        for(const {name,canvas} of pages)entries[name.replace(/[\\/:*?"<>|]/g,'_')+'.png']=new Uint8Array(await (await encode(canvas)).arrayBuffer());
+        saveBlob(storeZip(entries),stem+'.zip','application/zip');
+      }
+      $('printStatus').textContent='已生成，请查看浏览器下载。';
+    }catch(e){
+      $('printStatus').textContent=e.message;app.tools.note(e.message);
+    }finally{button.disabled=false}
+  }
+  on('makePNG',download);
+  return {sync,options,dimensions,generate:printer.generate,preview:printer.preview,download};
+}
+
+return { createPrintPanel };
+})();
+// src/editor/composition.js
+const _unit60 = (() => {
+const { $, all, on, fillList, uiButton } = _unit0;
+const { activeActor } = _unit41;
+const { cameraOf, recordShot, defaultWorld, groundLimits, formats, aspectRatio } = _unit7;
+const { deg, clamp } = _unit1;
+const { createPrintPanel } = _unit59;
+
+function restoreCamera(app,state) {
+  const current=app.renderer.viewState;
+  for(const k of Object.keys(current)) delete current[k];
+  Object.assign(current,cameraOf(state));
+  app.angle='';
+  for(const b of all('[data-view]')) b.classList.remove('active');
+}
+
+function numeric(parent,label,min,max,step,apply) {
+  const l=document.createElement('label'), field=document.createElement('input');
+  l.textContent=label;
+  Object.assign(field,{type:'number',min,max,step});
+  l.append(field); $(parent).append(l);
+  field.onchange=()=>{
+    const val=field.value===''?NaN:Number(field.value);
+    if(Number.isFinite(val)){field.value=clamp(val,min,max);apply(+field.value)}
+    else field.value=field.dataset.prior;
+  };
+  return v=>{
+    field.dataset.prior=String(Math.round(v*1000)/1000);
+    if(document.activeElement!==field || Number(field.value)!==v) field.value=field.dataset.prior;
+  };
+}
+
+function createComposition(app) {
+  const isOpen=()=>!$('composition').hidden;
+  const group=()=>app.tab==='scene';
+  const view=()=>app.renderer.viewState;
+  const prints=createPrintPanel(app);
+  let selectedId='', pane='shots';
+  const fields={}, floorInputs={};
+  const bounds={yaw:['水平角 °',-3600,3600],pitch:['俯仰角 °',-90,90],roll:['横滚角 °',-180,180],
+    span:['视野高度 mm',32,38000],x:['目标 X',-30000,30000],y:['目标 Y',-30000,30000],z:['目标 Z',-30000,30000]};
+  for(const [key,[label,a,b]] of Object.entries(bounds)){
+    const axis='xyz'.indexOf(key), angle=['yaw','pitch','roll'].includes(key);
+    fields[key]=numeric('cameraFields',label,a,b,angle?.1:1,v=>{
+      const camera=cameraOf(view());
+      if(axis>=0) camera.target[axis]=v;
+      else camera[key]=angle?v*deg:v;
+      restoreCamera(app,camera);app.camera.repaint();
+    });
+  }
+  const captions={width:'宽度',depth:'深度',x:'中心 X',z:'中心 Z',y:'高度 Y',yaw:'旋转 °',rough:'粗糙度',metal:'金属度',step:'网格间距 mm'};
+  function reviseFloor(patch){
+    app.history.record();Object.assign(app.doc.world.ground,patch);
+    app.camera.rebuild();
+  }
+  for(const [key,[a,b]] of Object.entries(groundLimits)){
+    floorInputs[key]=numeric('floorFields',captions[key],a,b,b===1?.01:1,n=>reviseFloor({[key]:n}));
+  }
+  for(const [key,v] of Object.entries(defaultWorld().ground)){
+    if(key in groundLimits) continue;
+    const field=$('ground_'+key),prop=typeof v==='boolean'?'checked':'value';
+    field.onchange=()=>reviseFloor({[key]:field[prop]});
+    floorInputs[key]=value=>field[prop]=value;
+  }
+  on('landActor',()=>{
+    app.history.record();
+    activeActor(app.doc).position[1]=app.doc.world.ground.y;
+    app.camera.rebuild();app.tools.note('已对齐当前人物的脚部基准');
+  });
+  on('resetFloor',()=>reviseFloor(defaultWorld().ground));
+  on('matChalk',()=>reviseFloor({rough:.88,metal:0}));
+  on('matSteel',()=>reviseFloor({rough:.25,metal:.79}));
+  on('matSatin',()=>reviseFloor({rough:.54,metal:.09}));
+
+  const space=()=>({scope:group()?'both':app.tools.viewScope(),focus:group()?'scene':app.focus});
+  function current(){
+    const same=s=>s.group===group() && s.scope===space().scope && s.focus===space().focus && JSON.stringify(s.camera)===JSON.stringify(cameraOf(view()));
+    return app.doc.shots.find(s=>s.id===selectedId && same(s)) || app.doc.shots.find(same);
+  }
+  function syncView(){
+    const state=view(),stage=$('stage'),gate=$('gate');
+    const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);
+    const ratio=aspectRatio(state.aspect,w/h);
+    gate.style.width=Math.min(w,h*ratio)+'px';
+    gate.style.height=Math.min(h,w/ratio)+'px';
+    if(!isOpen()) return;
+    for(const [key,set] of Object.entries(fields)){
+      const axis='xyz'.indexOf(key);
+      set(axis>=0?state.target[axis]:key==='span'?state.span:(state[key]||0)/deg);
+    }
+    $('shotLabel').textContent=current()?.name || '自由视角';
+    $('shotSpace').textContent=group()?'单人取景':'整场取景';
+    $('film').value=$('printFilm').value=state.aspect || 'auto';
+    $('lens').value=String(state.focal||0);
+    if(pane==='prints')prints.dimensions();
+  }
+  for(const key of ['film','printFilm']){
+    fillList(key,formats,'auto');
+    $(key).onchange=()=>{view().aspect=$(key).value;app.camera.repaint()};
+  }
+  $('lens').onchange=()=>{
+    const c=view();
+    c.focal=Number($('lens').value);
+    if(c.oblique)c.oblique=[...c.oblique.slice(0,2),0];
+    app.camera.repaint();
+  };
+  $('thirds').onchange=()=>$('guides').hidden=!$('thirds').checked;
+  on('zeroRoll',()=>{view().roll=0;app.camera.repaint()});
+  on('fitShot',()=>app.camera.frame(group()?'scene':'full',app.angle||'iso'));
+  on('shotSpace',()=>app.layout.switchTab(group()?'library':'scene'));
+
+  function recall(s){
+    if(!s)return;
+    // Switching cameras never writes to a role or the undo stack.
+    if(group()!==s.group || space().focus!==s.focus || space().scope!==s.scope || app.profileView){
+      app.tab=s.group?'scene':'library';
+      app.focus=s.group?'scene':s.focus;
+      app.scope=s.scope;
+      app.editing=app.hDrag=app.eDrag=app.profileView=false;
+      app.camera.rebuild();
+    }
+    selectedId=s.id;
+    restoreCamera(app,s.camera);
+    app.camera.repaint();
+  }
+  function add(name,camera,scene,frame=space()){
+    if(app.doc.shots.length>=12)return app.tools.note('最多保存 12 个机位，请先删除一个');
+    app.history.record();
+    const s=recordShot(app.doc,name.slice(0,48),camera,scene,frame);
+    selectedId=s.id;sync();
+  }
+  on('storeShot',()=>{
+    add($('shotName').value.trim()||'机位 '+(app.doc.shots.length+1),view(),group());
+    $('shotName').value='';
+  });
+  function sync(){
+    for(const [key,set] of Object.entries(floorInputs))set(app.doc.world.ground[key]);
+    $('shotCount').textContent=app.doc.shots.length+' / 12';
+    $('shotList').replaceChildren();
+    for(const s of app.doc.shots){
+      const box=document.createElement('div'), actions=document.createElement('div');
+      uiButton('▶　'+s.name,()=>recall(s),box,'recall');
+      const meta=document.createElement('small');
+      meta.textContent=(s.group?'整场':'单人')+'　'+(formats[s.camera.aspect]||'跟随窗口')+'　'+(s.camera.focal?s.camera.focal+' mm':'正交');
+      box.append(meta);
+      actions.className='row';
+      uiButton('更新',()=>{app.history.record();s.camera=cameraOf(view());s.group=group();Object.assign(s,space());selectedId=s.id;sync()},actions);
+      uiButton('改名',()=>{
+        const name=prompt('机位名称',s.name)?.trim().slice(0,48);
+        if(!name||name===s.name)return;
+        app.history.record();s.name=name;sync();
+      },actions);
+      uiButton('复制',()=>add(s.name.slice(0,44)+' 副本',s.camera,s.group,s),actions);
+      uiButton('删除',()=>{
+        app.history.record();app.doc.shots=app.doc.shots.filter(v=>v.id!==s.id);
+        if(selectedId===s.id) selectedId='';
+        sync();
+      },actions);
+      box.append(actions);$('shotList').append(box);
+    }
+    if(isOpen() && pane==='prints')prints.sync();
+    syncView();
+  }
+  function open(key='shots'){
+    pane=key;
+    $('composition').hidden=false;$('editPanels').hidden=true;
+    $('composeOpen').classList.add('active');
+    for(const tab of all('[data-pane]')){
+      const active=tab.dataset.pane===key;
+      $(tab.dataset.pane).hidden=!active;
+      tab.classList.toggle('active',active);
+    }
+    $('sidebar').scrollTop=0;sync();
+  }
+  function close(){
+    $('composition').hidden=true;$('editPanels').hidden=false;
+    $('composeOpen').classList.remove('active');
+    $('sidebar').scrollTop=0;
+  }
+  close();
+  for(const tab of all('[data-pane]'))tab.onclick=()=>open(tab.dataset.pane);
+  on('composeOpen',()=>isOpen()?close():open());
+  on('picture',()=>open('prints'));on('closeComposition',close);
+  return {syncView,sync,isOpen,open,close,recall,current,prints};
+}
+
+return { restoreCamera, createComposition };
+})();
 // src/editor/files.js
-const _unit44 = (() => {
-const { MAX_FILE_BYTES } = _unit5;
+const _unit61 = (() => {
+const { MAX_FILE_BYTES } = _unit8;
 const { $, on, saveBlob } = _unit0;
-const { max, min, round } = _unit1;
+const { restoreCamera } = _unit60;
 const { need } = _unit4;
 
 function createSaves(app) {
@@ -7255,12 +8428,6 @@ function createSaves(app) {
     saveBlob(app.session.exportGLB(app.doc, app.tab === 'scene', $('rig').checked, app.tools.viewScope()), stem() + '_' + app.tools.viewScope() + ($('rig').checked ? '_Rig' : '') + '.glb', 'model/gltf-binary');
     app.tools.note('已按当前范围导出 GLB');
   });
-  on('picture', () => {
-    let ratio = app.renderer.cv.clientWidth / app.renderer.cv.clientHeight;
-    app.renderer.draw(round(2200 * min(1, ratio)), round(2200 / max(1, ratio)));
-    app.renderer.cv.toBlob(b => saveBlob(b, stem() + '.png', 'image/png'));
-    app.camera.repaint();
-  });
   function validExport() {
     if (app.tools.viewScope() === 'gear' && !app.tools.hasGear() && !app.state.extras.some(x => x.visible)) {
       app.tools.note('请先添加一件装备');
@@ -7273,7 +8440,7 @@ function createSaves(app) {
       const data = app.session.save(app.doc, {
         scope: app.tools.viewScope(),
         camera: app.renderer.viewState,
-        group: app.tab === 'scene'
+        focus:app.focus,group: app.tab === 'scene'
       });
       saveBlob(JSON.stringify(data), app.doc.title.replace(/[^\w.\u4e00-\u9fff-]/g, '_') + '.fit.json', 'application/json');
       app.tools.note('已保存整套项目，含角色、挂件、站位与当前视角');
@@ -7287,7 +8454,7 @@ function createSaves(app) {
     app.doc = saved.doc;
     app.scope = saved.scope;
     app.tab = saved.group ? 'scene' : app.state.extras.length ? 'addons' : 'library';
-    app.focus = saved.group ? 'scene' : 'full';
+    app.focus = saved.group ? 'scene' : saved.focus;
     app.selected = app.tools.attachment() || (app.tools.packOnly() ? 'BACK_SCBA' : 'HEAD_PM');
     app.editing = app.hDrag = app.eDrag = false;
     app.pieceId = '';
@@ -7295,8 +8462,7 @@ function createSaves(app) {
     app.camera.rebuild();
     app.camera.frame(app.focus, 'iso');
     if (saved.camera) {
-      delete app.renderer.viewState.oblique;
-      Object.assign(app.renderer.viewState, saved.camera);
+      restoreCamera(app,saved.camera);
       app.camera.repaint();
     }
     app.tools.note(saved.legacy ? '已载入旧项目，保留原始颈长' : '已恢复 ' + app.doc.actors.length + ' 个角色和项目视角');
@@ -7332,19 +8498,21 @@ function createSaves(app) {
 return { createSaves };
 })();
 // src/editor/panels.js
-const _unit45 = (() => {
-const { createTools } = _unit33;
-const { createHistory } = _unit34;
-const { createCamera } = _unit35;
-const { createGear } = _unit36;
-const { createLayout } = _unit37;
-const { createFigurePanel } = _unit38;
-const { createHairPanel } = _unit39;
-const { createPosePanel } = _unit40;
-const { createExtras } = _unit41;
-const { createCloset } = _unit42;
-const { createShelf } = _unit43;
-const { createSaves } = _unit44;
+const _unit62 = (() => {
+const { createTools } = _unit43;
+const { createHistory } = _unit44;
+const { createCamera } = _unit45;
+const { createGear } = _unit46;
+const { createLayout } = _unit47;
+const { createFigurePanel } = _unit48;
+const { createHairPanel } = _unit49;
+const { createPosePanel } = _unit50;
+const { createExtras } = _unit51;
+const { createCloset } = _unit52;
+const { createShelf } = _unit53;
+const { installGearFiles } = _unit57;
+const { createComposition } = _unit60;
+const { createSaves } = _unit61;
 
 function installPanels(app) {
   app.tools = createTools(app);
@@ -7359,15 +8527,17 @@ function installPanels(app) {
   app.closet = createCloset(app);
   app.shelf = createShelf(app);
   app.saves = createSaves(app);
+  app.compose = createComposition(app);
+  app.gearFiles = installGearFiles(app);
 }
 
 return { installPanels };
 })();
 // src/editor/cast.js
-const _unit46 = (() => {
+const _unit63 = (() => {
 const { $, all, on, fillList } = _unit0;
-const { activeActor, addActor, arrangeLine, removeActive, ACTOR_LIMIT } = _unit31;
-const { placement } = _unit32;
+const { activeActor, addActor, arrangeLine, removeActive, ACTOR_LIMIT } = _unit41;
+const { placement } = _unit42;
 
 function createCast(app) {
   const current = () => activeActor(app.doc);
@@ -7495,7 +8665,7 @@ function createCast(app) {
   on('editActor',()=>tab('figure'));
   on('editClothes',()=>tab('library'));
   on('arrange',()=>revise(()=>arrangeLine(app.doc)));
-  on('resetPlacement',()=>revise(()=>{current().position=[0,0,0];current().rotation=[0,0,0]}));
+  on('resetPlacement',()=>revise(()=>{current().position=[0,app.doc.world.ground.y,0];current().rotation=[0,0,0]}));
   on('dropActor',()=>revise(()=>removeActive(app.doc)));
   for (const button of all('[data-spawn]')) button.onclick=()=>revise(()=>addActor(app.doc,button.dataset.spawn));
   return {sync, select, updatePlacement};
@@ -7504,7 +8674,7 @@ function createCast(app) {
 return { createCast };
 })();
 // src/extensions/local-pack.js
-const _unit47 = (() => {
+const _unit64 = (() => {
 // The offline bundle carries the model bytes, covers and built-in projects as JSON.
 function readLocalPack() {
   const raw = document.getElementById('localPack')?.textContent;
@@ -7514,13 +8684,16 @@ function readLocalPack() {
 return { readLocalPack };
 })();
 // src/main.js
-const _unit48 = (() => {
+const _unit65 = (() => {
 const { createRenderer } = _unit2;
-const { createSession } = _unit32;
-const { newProject, activeActor } = _unit31;
-const { installPanels } = _unit45;
-const { createCast } = _unit46;
-const { readLocalPack } = _unit47;
+const { groundLayer } = _unit7;
+const { compose, inverse } = _unit1;
+const { placement } = _unit42;
+const { createSession } = _unit42;
+const { newProject, activeActor } = _unit41;
+const { installPanels } = _unit62;
+const { createCast } = _unit63;
+const { readLocalPack } = _unit64;
 
 // This is the composition root. Scene state, imported assets and render buffers
 // have different lifetimes. Only the document and explicit view options persist.
@@ -7536,7 +8709,16 @@ function startEditor({stock={},covers={},scenes={}} = {}) {
     hairPick:'HairFront', jointId:'Neck', pieceId:'',
     update() {
       this.layers = session.layers(this.doc,this.tab==='scene');
-      this.renderer.upload(this.layers);
+      this.stageLayers=[...this.layers];
+      const g=this.doc.world.ground;
+      if(g.visible && (this.tab==='scene' || (this.state.guide && this.tools.viewScope()!=='gear'))){
+        const floor=groundLayer(g);
+        // Single-actor editing uses head-local coordinates. Keep the floor in world space.
+        const a=this.layers[0];
+        if(this.tab!=='scene') floor.transform=compose(inverse(placement(a.actor,a.origin)),floor.transform);
+        this.stageLayers.push(floor);
+      }
+      this.renderer.upload(this.stageLayers);
     }
   };
   app.renderer = createRenderer(part=>app.tools.showPart(part));
@@ -7546,11 +8728,12 @@ function startEditor({stock={},covers={},scenes={}} = {}) {
   app.shelf.openStock();
   // A launch link can only select bundled scenes, never external URLs or scripts.
   const demo = globalThis.location?.hash?.slice(1);
-  if ((demo === 'duo' || demo === 'neck') && Object.hasOwn(scenes,demo)) {
+  if ((demo === 'duo' || demo === 'neck' || demo === 'shots') && Object.hasOwn(scenes,demo)) {
     app.saves.openProject(scenes[demo],false);
+    if(demo==='shots')app.compose.open();
   } else {
     app.camera.rebuild();
-    app.camera.frame();
+    app.camera.frame("full");
   }
   return app;
 }

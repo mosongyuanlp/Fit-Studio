@@ -1,0 +1,28 @@
+{
+  "format": "fitgear",
+  "schema": 1,
+  "id": "air.ldv",
+  "name": "SCBA 调节器",
+  "slot": "air",
+  "order": 2,
+  "version": "1.0.0",
+  "source": "Fit Studio V5",
+  "license": "MIT",
+  "anchor": "Socket",
+  "model": {
+    "kind": "parametric",
+    "base": "ldv"
+  },
+  "compatibleMasks": [
+    "pro"
+  ],
+  "parameters": [
+    "side",
+    "kit.equip"
+  ],
+  "defaults": {
+    "side": 1,
+    "kit.equip": "#eca5b6"
+  },
+  "thumbnail": "iso"
+}

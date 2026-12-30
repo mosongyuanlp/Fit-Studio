@@ -1,3 +1,4 @@
+import { modelKey } from '../equipment/registry.js';
 import { $ } from './dom.js';
 import { at, clamp, world } from '../core/math.js';
 import { equipmentPresent, wardrobe } from '../equipment/catalog.js';
@@ -18,6 +19,7 @@ function createTools(app) {
     $('redo').disabled = !app.history.future.length;
   }
   function showPart(p) {
+    if(p.layer?.ground) return true;
     if (app.focus === 'scene') return true;
     if (app.profileView && viewScope() === 'body' && app.tab === 'figure' && /^(Arm|Elbow|Hand)_/.test(p.n.name)) return false;
     if (p.n.extra) return viewScope() != 'body';
@@ -101,7 +103,7 @@ function createTools(app) {
     $('rig').checked = true;
   }
   const hasFace = () => app.state.kit.mask !== 'none' || app.state.kit.air !== 'none',
-    proNow = () => app.state.kit.mask === 'pro',
+    proNow = () => modelKey('mask',app.state.kit.mask) === 'pro',
     hasGear = () => equipmentPresent(app.state),
     hasPack = () => app.state.kit.pack !== 'none';
   function describe() {

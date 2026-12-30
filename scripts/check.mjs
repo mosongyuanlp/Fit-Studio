@@ -8,7 +8,8 @@ const cwd=fileURLToPath(new URL('../',import.meta.url));
 const {values}=parseArgs({options:{
   pack:{type:'string'}, testsOnly:{type:'boolean'}, refresh:{type:'boolean'}, verify:{type:'boolean'}
 }});
-if (+process.versions.node.split('.')[0] < 20) throw Error('Node 20+ required');
+const [major,minor]=process.versions.node.split('.').map(Number);
+if (major<20 || (major===20 && minor<10) || (major===21 && minor<1)) throw Error('Node 20.10+ or 22+ required');
 if ([values.testsOnly,values.refresh,values.verify].filter(Boolean).length>1)
   throw Error('Choose only one of --verify, --refresh or --testsOnly');
 if(values.pack && (values.refresh || values.verify))
@@ -21,6 +22,7 @@ function run(args, env={}) {
 }
 const tests = readdirSync(path.join(cwd,'tests')).filter(x=>x.endsWith('.test.mjs')).sort().map(x=>'tests/'+x);
 const runner=['--test','--test-concurrency=1'];
+run(['scripts/gear-index.mjs','--check']);
 run(['scripts/build.mjs']);
 if(!values.testsOnly) {
   run(['scripts/build.mjs','--core']);

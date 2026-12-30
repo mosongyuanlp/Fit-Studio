@@ -1,0 +1,28 @@
+{
+  "format": "fitgear",
+  "schema": 1,
+  "id": "air.full",
+  "name": "全面罩供气阀",
+  "slot": "air",
+  "order": 5,
+  "version": "1.0.0",
+  "source": "Fit Studio V5",
+  "license": "MIT",
+  "anchor": "Chin",
+  "model": {
+    "kind": "parametric",
+    "base": "full"
+  },
+  "compatibleMasks": [
+    "ocean"
+  ],
+  "parameters": [
+    "side",
+    "kit.equip"
+  ],
+  "defaults": {
+    "side": 1,
+    "kit.equip": "#eca5b6"
+  },
+  "thumbnail": "iso"
+}

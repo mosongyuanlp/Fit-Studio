@@ -1,0 +1,30 @@
+{
+  "format": "fitgear",
+  "schema": 1,
+  "id": "air.snorkel",
+  "name": "浮潜呼吸管",
+  "slot": "air",
+  "order": 3,
+  "version": "1.0.0",
+  "source": "Fit Studio V5",
+  "license": "MIT",
+  "anchor": "Head",
+  "model": {
+    "kind": "parametric",
+    "base": "snorkel"
+  },
+  "compatibleMasks": [
+    "none",
+    "sakura",
+    "twin"
+  ],
+  "parameters": [
+    "side",
+    "kit.equip"
+  ],
+  "defaults": {
+    "side": 1,
+    "kit.equip": "#eca5b6"
+  },
+  "thumbnail": "iso"
+}

@@ -1,0 +1,24 @@
+{
+  "format": "fitgear",
+  "schema": 1,
+  "id": "hands.rubber",
+  "name": "长橡胶手套",
+  "slot": "hands",
+  "order": 2,
+  "version": "1.0.0",
+  "source": "Fit Studio V5",
+  "license": "MIT",
+  "anchor": "Wrist_L",
+  "model": {
+    "kind": "parametric",
+    "base": "rubber"
+  },
+  "compatibleMasks": [],
+  "parameters": [
+    "kit.rubber"
+  ],
+  "defaults": {
+    "kit.rubber": "#252c39"
+  },
+  "thumbnail": "iso"
+}

@@ -1,12 +1,11 @@
 import { $ } from '../editor/dom.js';
 import { O, X, add, colorRgb, compose, cos, cross, max, min, mul, mv, orient, round, sin, sub, world } from '../core/math.js';
 
-function createRenderer(showPart) {
-  const cv = $('cv'),
-    gl = cv.getContext('webgl2', {
+function createRenderer(showPart, cv=$('cv')) {
+  const gl = cv.getContext('webgl2', {
       antialias: true,
       preserveDrawingBuffer: true,
-      alpha: false
+      alpha: true, premultipliedAlpha: true
     });
   if (!gl) {
     $('notice').textContent = '请在 Chrome 或 Edge 中打开下载的 HTML，并启用 WebGL 2 和硬件加速。';
@@ -46,13 +45,21 @@ layout(location=0) in vec3 pos;layout(location=1) in vec3 n;
 uniform mat3 m,cam;
 uniform vec3 center,trans;
 uniform vec2 scale; uniform vec3 oblique;
-out vec3 nor,world,view;
+out vec3 nor,world,view; out vec2 surface;
 void main(){
- vec3 p=m*pos+trans;vec3 v=cam*(p-center);world=p;view=v;
+ vec3 p=m*pos+trans;vec3 v=cam*(p-center);world=p;view=v;surface=pos.xz;
  float w=1.-v.z*oblique.z;gl_Position=vec4(v.xy*scale+oblique.xy*w,-v.z/20000.,w);
  nor=cam*transpose(inverse(m))*n;
 }`, `
-in vec3 nor,world,view;
+in vec3 nor,world,view; in vec2 surface;
+uniform float gridStep;
+uniform vec3 majorLine, minorLine;
+float lineMask(vec2 uv,float size){
+ vec2 px=max(fwidth(uv),vec2(.000001));
+ vec2 d=abs(fract(uv+.5)-.5)/px;
+ vec2 a=(1.-smoothstep(vec2(.0),vec2(size),d))*(1.-smoothstep(vec2(.10),vec2(.48),px));
+ return max(a.x,a.y);
+}
 uniform mat3 lamp;
 uniform vec3 center;
 uniform float span;
@@ -92,6 +99,17 @@ void main(){
  vec3 light=dc*(1.-metal*.54)+sp*oc*((1.19-r)*(.53*strip+.61*top+1.56*h)+metal*(.08+.5*top))+(f*.074+pow(c,5.)*.088)*vec3(.82,.9,1.);
  float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00583))))-.5;
  light*=1.+grain*r*.105;
+ if(glass==4){
+  if(!gl_FrontFacing) discard;
+  vec3 base=col.rgb;
+  if(gridStep>0.){
+   vec2 coord=surface/gridStep;
+   base=mix(base,minorLine,lineMask(coord,1.35));
+   base=mix(base,majorLine,lineMask(coord/5.,1.95));
+  }
+  light=pow(base,vec3(2.2))*(.91+.09*a)*(.62+.38*l)
+    +vec3(.038*(1.-rough)+.13*metal*(.25+strip))*oc;
+ }
  float opacity=col.a;
  if(glass==1){
   float hl=.50*rect(env.xy-vec2(-.61,.27),vec2(.05,.51),.052)+.24*rect(env.xy-vec2(-.45,.35),vec2(.019,.46),.033)+.22*rect(env.xy-vec2(.42,.46),vec2(.25,.062),.064)+.32*rect(env.xy-vec2(.81,.35),vec2(.04,.48),.035);
@@ -109,15 +127,15 @@ void main(){vec2 v=vec2((gl_VertexID<<1)&2,gl_VertexID&2);uv=v;gl_Position=vec4(
 `, `
 in vec2 uv;out vec4 frag;
 uniform highp sampler2D scene,depth;
-uniform vec2 dim;uniform float span;
+uniform vec2 dim;uniform float span; uniform bool transparent;
 float z(vec2 p){return texture(depth,p).r;}
 void main(){
  float d=z(uv);float asp=dim.x/dim.y;
  vec2 v=(uv-vec2(.49,.54))*vec2(asp*.77,1.);
- if(d>.99999){
  vec3 bg=mix(vec3(.977,.982,.987),vec3(.793,.834,.874),min(1.,dot(v,v)*1.52+.11*(1.-uv.y)));
- frag=vec4(bg,1.);return;}
- vec3 c=texture(scene,uv).rgb;
+ if(d>.99999){frag=transparent?vec4(0.):vec4(bg,1.);return;}
+ vec4 rgba=texture(scene,uv);
+ vec3 c=rgba.rgb;
  float oc=0.;float angle=fract(sin(dot(floor(gl_FragCoord.xy),vec2(18.237,33.234)))*12975.3)*6.2832;
  vec2 p=vec2(cos(angle),sin(angle));float range=clamp(span*.045,8.,32.);
  for(int i=0;i<18;i++){
@@ -126,7 +144,8 @@ void main(){
   float dd=(d-z(uv+p*dist*range*dim.y/(dim*span)))*40000.;
   oc+=smoothstep(.16,.94,dd/(dist*range))*(1.-smoothstep(.16,1.2,dd/range));
  }
- frag=vec4(c*(1.-oc*.043),1.);
+ c*=1.-oc*.043;
+ frag=transparent?vec4(c,rgba.a):vec4(c+bg*(1.-rgba.a),1.);
 }`);
   let buf = gl.createFramebuffer(),
     ct = gl.createTexture(),
@@ -148,7 +167,7 @@ void main(){
     for (let k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, depth ? gl.DEPTH_ATTACHMENT : gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
   }
-  function upload(layers) {
+  function upload(layers, include=null) {
     for (let p of parts) {
       gl.deleteVertexArray(p.va);
       p.b.forEach(x => gl.deleteBuffer(x));
@@ -156,6 +175,7 @@ void main(){
     parts = [];
     triCount = 0;
     for (const layer of layers) for (let n of layer.model.nodes) for (let [key, a] of Object.entries(n.data)) {
+      if (include && !include({layer,n,key})) continue;
       let mat = layer.model.mats[key],
         va = gl.createVertexArray(),
         b = [];
@@ -189,18 +209,18 @@ void main(){
   function partWorld(p) {
     return compose(p.layer.transform, world(p.n));
   }
-  function camera() {
+  function camera(state=viewState) {
     let {
       yaw: y,
       pitch: p
-    } = viewState;
+    } = state;
     let z = [cos(p) * sin(y), sin(p), cos(y) * cos(p)],
       x = [cos(y), 0, -sin(y)];
-    let a = viewState.roll || 0,
+    let a = state.roll || 0,
       r = cross(z, x);
     return [add(mul(x, cos(a)), mul(r, sin(a))), sub(mul(r, cos(a)), mul(x, sin(a))), z];
   }
-  function draw(W, H) {
+  function draw(W, H, state=viewState, transparent=false) {
     let dpr = min(2.5, (devicePixelRatio || 1) * 1.7),
       w = W || round(cv.clientWidth * dpr),
       h = H || round(cv.clientHeight * dpr);
@@ -212,8 +232,8 @@ void main(){
     let {
       target,
       span
-    } = viewState;
-    let cam = camera(),
+    } = state;
+    let cam = camera(state),
       lt = orient(mv(cam, [-.65, .9, .7]), cam[1]),
       lamp = X.map((_, i) => lt.map(c => c[i])).flat(),
       sSpan = max(210, span * 1.66);
@@ -229,7 +249,7 @@ void main(){
     gl.uniformMatrix3fv(su('lamp'), false, lamp);
     gl.uniform1f(su('span'), sSpan);
     for (let p of parts) {
-      if (p.mat.alpha < 1 || typeof showPart == "function" && !showPart(p)) continue;
+      if (p.layer.ground || p.mat.alpha < 1 || typeof showPart == "function" && !showPart(p)) continue;
       const t = partWorld(p);
       gl.bindVertexArray(p.va);
       gl.uniformMatrix3fv(su('m'), false, t.r.flat());
@@ -247,11 +267,11 @@ void main(){
     gl.enable(gl.DEPTH_TEST);
     gl.depthMask(true);
     gl.disable(gl.BLEND);
-    gl.clearColor(.905, .926, .942, 1);
+    gl.clearColor(0,0,0,0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.useProgram(prog);
     let un = k => gl.getUniformLocation(prog, k);
-    gl.uniformMatrix3fv(un('cam'), false, camera()[0].map((_, i) => camera().map(c => c[i])).flat());
+    gl.uniformMatrix3fv(un('cam'), false, cam[0].map((_, i) => cam.map(c => c[i])).flat());
     gl.uniform3fv(un('center'), target);
     gl.uniform2f(un('scale'), 2 * h / (w * span), 2 / span);
     gl.uniformMatrix3fv(un('lamp'), false, lamp);
@@ -259,7 +279,7 @@ void main(){
     gl.activeTexture(gl.TEXTURE2);
     gl.bindTexture(gl.TEXTURE_2D, shadow);
     gl.uniform1i(un('shadow'), 2);
-    gl.uniform3fv(un('oblique'), viewState.oblique || O);
+    gl.uniform3fv(un('oblique'), projection(state));
     let tr = false;
     for (let p of parts) {
       if (typeof showPart == "function" && !showPart(p)) continue;
@@ -267,7 +287,7 @@ void main(){
         t = partWorld(p);
       if (!tr && m.alpha < 1) {
         gl.enable(gl.BLEND);
-        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
         tr = true;
       }
       gl.bindVertexArray(p.va);
@@ -276,7 +296,13 @@ void main(){
       gl.uniform4fv(un('col'), [...colorRgb(m.c), m.alpha]);
       gl.uniform1f(un('rough'), m.rough);
       gl.uniform1f(un('metal'), m.metal);
-      gl.uniform1i(un('glass'), p.key == 'Visor' ? 1 : p.key == 'SoftCup' ? 2 : p.key == 'PM_Skin' ? 3 : 0);
+      const g=p.layer.ground;
+      if(g){
+        gl.uniform1f(un('gridStep'),g.grid?g.step:0);
+        gl.uniform3fv(un('minorLine'),colorRgb(g.minor));
+        gl.uniform3fv(un('majorLine'),colorRgb(g.major));
+      }
+      gl.uniform1i(un('glass'), g ? 4 : p.key == 'Visor' ? 1 : p.key == 'SoftCup' ? 2 : p.key == 'PM_Skin' ? 3 : 0);
       gl.drawElements(gl.TRIANGLES, p.count, p.type, 0);
     }
     gl.disable(gl.BLEND);
@@ -292,10 +318,14 @@ void main(){
     gl.uniform1i(gl.getUniformLocation(screen, 'depth'), 1);
     gl.uniform1f(gl.getUniformLocation(screen, 'span'), span);
     gl.uniform2f(gl.getUniformLocation(screen, 'dim'), w, h);
+    gl.uniform1i(gl.getUniformLocation(screen, 'transparent'), transparent?1:0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if(W && (gl.drawingBufferWidth!==W || gl.drawingBufferHeight!==H || gl.getError()!==gl.NO_ERROR))
+      throw Error('显卡无法完成本次出图，请减小分辨率后重试');
   }
   function setCamera(y, p, span, target) {
     viewState = {
+      aspect:viewState.aspect || "auto", focal:viewState.focal || 0,
       yaw: y,
       pitch: p,
       span,
@@ -318,4 +348,9 @@ void main(){
   };
 }
 
+// 24 mm vertical film gate. span remains the target-plane height in mm.
+export function projection(state) {
+  const [x,y,z]=state.oblique || O;
+  return [x,y,state.focal ? 12/(state.focal*state.span) : z];
+}
 export { createRenderer };

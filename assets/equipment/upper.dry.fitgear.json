@@ -1,0 +1,28 @@
+{
+  "format": "fitgear",
+  "schema": 1,
+  "id": "upper.dry",
+  "name": "干式潜水服",
+  "slot": "upper",
+  "order": 4,
+  "version": "1.0.0",
+  "source": "Fit Studio V5",
+  "license": "MIT",
+  "anchor": "Chest",
+  "model": {
+    "kind": "parametric",
+    "base": "dry",
+    "padding": 8,
+    "roughness": 0.45
+  },
+  "compatibleMasks": [],
+  "parameters": [
+    "suit",
+    "kit.trim"
+  ],
+  "defaults": {
+    "suit": "#285469",
+    "kit.trim": "#80dccc"
+  },
+  "thumbnail": "iso"
+}

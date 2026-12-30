@@ -1,3 +1,4 @@
+import { itemsById } from './registry.js';
 import { I, O, PI, X, abs, add, atan2, clamp, cos, curve, max, mul, orient, rot, round, sample, sin, sp, tau, tint } from '../core/math.js';
 
 function createClothes(ctx) {
@@ -18,26 +19,17 @@ function createClothes(ctx) {
     const c = s.kit,
       u = c.upper,
       l = c.lower,
-      gloss = t => ({
-        latex: .165,
-        haz: .36,
-        dry: .45,
-        wet: .48,
-        tee: .73,
-        jacket: .68
-      })[t] ?? .47;
-    let r = gloss(u),
-      p = gloss(l);
+      styles = s.variants || c;
+    if (s.separateParts) {
+      material('GloveTrim', c.trim, .38);
+      material('BootTrim', c.trim, .38);
+    }
+    let r = itemsById['upper.'+styles.upper].model.roughness,
+      p = itemsById['lower.'+styles.lower].model.roughness;
     for (let [id, color, a] of [['PM_Suit', s.suit, r], ['PM_Panel', tint(s.suit, .82), r + .025], ['PM_Seam', tint(s.suit, u === 'haz' ? .73 : .52), r + .025], ['PM_Stitch', c.trim, .4], ['Inlay', c.trim, .38], ['Pant', c.pants, p], ['PantTrim', tint(c.pants, .68), p + .034], ['Overlay', tint(s.suit, 1.13), r], ['Gauntlet', c.rubber, c.hands === 'rubber' ? .205 : .44], ['FootRubber', c.rubber, c.feet === 'high' ? .226 : .43], ['SuitLip', '#242b37', .42], ['MaskHood', u === 'haz' ? s.suit : c.rubber, u === 'haz' ? .415 : r], ['Piping', tint(c.trim, .84), .37]]) material(id, color, a);
   }
-  function padSuit(t) {
-    return {
-      jacket: 11,
-      dry: 8,
-      haz: 15,
-      wet: 2.8,
-      tee: 3
-    }[t] || 0;
+  function padSuit(t,slot='upper') {
+    return itemsById[slot+'.'+t]?.model.padding ?? 0;
   }
   function tailor(s) {
     garmentColors(s);
@@ -49,8 +41,8 @@ function createClothes(ctx) {
       w = t.ar,
       u = c.upper,
       l = c.lower,
-      p = padSuit(u),
-      r = padSuit(l),
+      p = padSuit(s.variants?.upper || u),
+      r = padSuit(s.variants?.lower || l,'lower'),
       hood = c.head === 'hood',
       loose = p > 6;
     function change(n, tags) {
@@ -222,7 +214,7 @@ function createClothes(ctx) {
         use(fore);
         let long = c.hands === 'rubber';
         sectionMesh('Gauntlet', [[-254, .52], [-245, .66], [-220, .67], [-187, .726], [-169, .816], [-157, .861], ...(long ? [[-115, .932], [-82, .994]] : [])].map(([y, v]) => [y * k, w * v + p * .95, w * v * 1.12 + p, -1]));
-        bandY('Inlay', (long ? -89 : -162) * k, w * (long ? 1.015 : .864) + p, w * (long ? 1.114 : .959) + p, 7, -1);
+        bandY(s.separateParts ? 'GloveTrim' : 'Inlay', (long ? -89 : -162) * k, w * (long ? 1.015 : .864) + p, w * (long ? 1.114 : .959) + p, 7, -1);
       }
       change(thigh, {
         PM_Suit: 'Pant',
@@ -259,7 +251,7 @@ function createClothes(ctx) {
         let u0 = k ** .67 * t.mass ** .42;
         sectionMesh('FootRubber', [[-t.B - 18, 35, 39, 3], [-t.B + 9, 40, 49, 3], [-t.B + 74, 44, 49, -2], [-t.B * .59, 53, 61, -6], [-t.B * .36, 61, 69, -9], [-t.B * .27, 63, 71, -9]].map(([y, x, z, d]) => [y, x * u0 + r * .72, z * u0 + r * .78, d]));
         bandY('SuitLip', -t.B * .27, 64 * u0 + r * .74, 73 * u0 + r * .78, 22, -9);
-        bandY('Inlay', -t.B * .301, 64 * u0 + r * .74, 72 * u0 + r * .78, 5, -9);
+        bandY(s.separateParts ? 'BootTrim' : 'Inlay', -t.B * .301, 64 * u0 + r * .74, 72 * u0 + r * .78, 5, -9);
       }
       if (c.feet === 'fins') makeFin(boot, a, k);
     }

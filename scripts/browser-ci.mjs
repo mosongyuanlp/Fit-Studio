@@ -29,12 +29,41 @@ function checkPage() {
     let dark=0;
     for(let i=0;i<pixels.length;i+=4) if(pixels[i]+pixels[i+1]+pixels[i+2]<485)dark++;
     assertUI(dark>120 && dark<165000,'No foreground or background');
+    const ui=id=>document.getElementById(id);
+    ui('composeOpen').click();
+    ui('shotName').value='检查机位';
+    ui('storeShot').click();
+    assertUI(app.doc.shots.length===1, 'Bookmark failed');
+    const live=()=>JSON.stringify([app.doc,app.renderer.viewState,app.history.historyList.length,app.renderer.cv.width,app.renderer.cv.height]);
+    ui('picture').click();
+    const print=app.compose.prints;
+    const before=live();
+    const cfg={...print.options(),px:640,ratio:4/5,alpha:true,floor:false};
+    const output=print.generate(cfg).pages[0].canvas;
+    assertUI(output.width===512 && output.height===640 && output.toDataURL().startsWith('data:image/png;base64,'),'PNG output size or signature');
+    const rgba=c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+    function opaque(c){
+      const a=rgba(c);
+      let n=0;
+      for(let i=3;i<a.length;i+=4)if(a[i]>180)n++;
+      return n;
+    }
+    const silhouette=opaque(output);
+    assertUI(silhouette>4000 && silhouette<512*640*.85,'Invalid transparent background');
+    const floor=print.generate({...cfg,floor:true}).pages[0].canvas;
+    assertUI(opaque(floor)>silhouette+200,'Floor missing from PNG');
+    const item=print.generate({...cfg,mode:'itemViews',item:'mask.pro'}).pages[0].canvas;
+    assertUI(opaque(item)>3500,'Accessory sheet empty');
+    const card=print.generate({...cfg,mode:'card'}).pages[0].canvas;
+    assertUI(card.width===640 && card.height===486 && card.toDataURL().length>5000,'Character card failed');
+    assertUI(before===live(),'Export modified live state');
+    ui('closeComposition').click();
     document.querySelector('#editActor').click();
     document.querySelector('[data-neck="-22"]').click();
     assertUI(app.state.shape.neckDelta===-22,'Cannot edit neck');
     document.querySelector('#undo').click();
     assertUI(app.state.shape.neckDelta===-12,'Undo failed');
-    result='PASS '+dark+' foreground samples';
+    result='PASS '+dark+' foreground samples, '+silhouette+' actor pixels, alpha, ground, camera, views and card';
   } catch (err) {
     result='FAIL '+String(err.message).slice(0,400);
   }
@@ -51,7 +80,7 @@ try {
     '--headless','--no-first-run','--disable-background-networking',
     '--use-gl=angle','--use-angle=swiftshader','--enable-webgl','--window-size=1100,740',
     '--user-data-dir='+join(tmp,'profile'),'--dump-dom',pathToFileURL(file).href+'#duo'
-  ],{timeout:120000,encoding:'utf8',maxBuffer:12000000});
+  ],{timeout:240000,encoding:'utf8',maxBuffer:12000000});
   if(child.error)throw child.error;
   if(child.status!==0 || !child.stdout.includes('<body>PASS ')) {
     const detail=child.stdout.match(/<body>FAIL ([^<]+)/)?.[1];

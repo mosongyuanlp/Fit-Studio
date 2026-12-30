@@ -1,0 +1,28 @@
+{
+  "format": "fitgear",
+  "schema": 1,
+  "id": "upper.active",
+  "name": "运动上衣",
+  "slot": "upper",
+  "order": 0,
+  "version": "1.0.0",
+  "source": "Fit Studio V5",
+  "license": "MIT",
+  "anchor": "Chest",
+  "model": {
+    "kind": "parametric",
+    "base": "active",
+    "padding": 0,
+    "roughness": 0.47
+  },
+  "compatibleMasks": [],
+  "parameters": [
+    "suit",
+    "kit.trim"
+  ],
+  "defaults": {
+    "suit": "#285469",
+    "kit.trim": "#80dccc"
+  },
+  "thumbnail": "iso"
+}

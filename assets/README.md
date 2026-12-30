@@ -23,3 +23,7 @@
 - 服装、潜水装备与挂件分别见 [clothes.js](../src/equipment/clothes.js)、[dive.js](../src/equipment/dive.js) 与 [props.js](../src/extensions/props.js)。
 
 在工作台按「载入项目」打开 JSON，可修改参数。外部软件用「导出 GLB」或「整场 GLB」。在仓库根目录执行 `node scripts/export.mjs examples/Two_Characters.fit.json my-scene.glb` 也可使用完整模型离线导出。没有外部服务或专有资产包依赖。
+
+## 构图版装备文件
+
+`assets/equipment/` 有 35 个实物条目和 5 个空选择。参数服装、面罩与呼吸装置复用生成模块。四件内置硬质挂件各有一个独立的 `src/extensions/items` 生成器。Sakura 和 SAS 的源 GLB 沿用原文件。增加、替换和验证方法见 [装备模型标准](../docs/EQUIPMENT_STANDARD.md)。`examples/gear` 含可导入的腰包、原始网格和外层参数。新示例 `examples/Camera_Study.fit.json` 可从启动页直接打开。

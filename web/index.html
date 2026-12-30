@@ -11,9 +11,7 @@
 <div class=grow>
 </div><button class=dark id=undo title="Ctrl + Z">撤销</button><button class="dark desk" id=redo title="Ctrl + Y">重做</button><button class=dark id=reset>重置</button><label title="在支持 glTF 蒙皮的软件中调整头带、软管"><input id=rig type=checkbox checked>带骨骼</label><button class=gold id=download>导出 GLB ↓</button></header>
 <main>
-<div id=stage><canvas id=cv></canvas>
-<div id=pins>
-</div>
+<div id=stage><div id=gate><canvas id=cv></canvas><div id=guides hidden></div><div id=pins></div></div>
 <div class=bar>
 <div class=tool id=focus><button data-focus=head>头部</button><button data-focus=all>上身</button><button data-focus=full>全身</button><button data-focus=pack>背架</button>
 </div>
@@ -33,6 +31,7 @@
 <div class=nav>
 <div class="row castbar">
  <select id=actorSelect aria-label="当前人物"></select>
+ <button id=composeOpen class=sideAction>构图</button>
  <button id=sceneShortcut class=sideAction>多人同框</button>
  <button id=addQuick hidden>添加</button>
 </div>
@@ -41,6 +40,52 @@
 <div id=actorScope class="row gap"><label><input type=checkbox id=humanVis>显示人物</label><select style="width:59%" id=scope title="预览与导出范围"><option value=both>人物 ＋ 装备</option><option value=body>仅人物</option><option value=gear>仅装备</option></select>
 </div>
 </div>
+<div id=composition hidden>
+ <div class="row compHeader"><strong>画面构图</strong><button id=closeComposition>返回编辑</button></div>
+ <div class="tabs compTabs"><button data-pane="shots">摄影机位</button><button data-pane="floor">地面</button><button data-pane="prints">PNG 出图</button></div>
+ <section id=shots>
+  <div class=row><h2 id=shotLabel>自由视角</h2><button id=shotSpace>整场取景</button></div>
+  <div class="formGrid gap"><label>画幅<select id=film></select></label><label>镜头<select id=lens><option value=0>正交</option><option value=24>24 mm · 广角</option><option value=35>35 mm</option><option value=50>50 mm · 标准</option><option value=85>85 mm · 人像</option><option value=135>135 mm</option></select></label></div>
+  <div class="row gap"><label><input id=thirds type=checkbox>三分线</label><button id=zeroRoll>拉平画面</button><button id=fitShot>重新取景</button></div>
+  <div id=cameraFields class="formGrid gap"></div>
+  <p class=hint>拖动画面旋转，右键平移。视野高度以对焦平面为准。切换镜头保留主体在该平面的大小。</p>
+  <div class="row gap"><h2>项目机位</h2><span class=pill id=shotCount></span></div>
+  <div class="row gap"><input id=shotName type=text placeholder="例如  走廊低机位" maxlength=48 aria-label="机位名称"><button class=accent id=storeShot>＋ 存机位</button></div>
+  <div id=shotList></div>
+ </section>
+ <section id=floor hidden>
+  <div class=row><h2>世界地面</h2><label><input type=checkbox id=ground_visible>显示地面</label></div>
+  <div class="formGrid gap" id=floorFields></div>
+  <div class="row gap"><label>底色 <input type=color id=ground_color></label><button id=matChalk>哑光</button><button id=matSteel>金属</button><button id=matSatin>柔光</button></div>
+  <div class="row gap"><label><input id=ground_grid type=checkbox>网格</label><label>主线 <input type=color id=ground_major></label><label>细线 <input type=color id=ground_minor></label></div>
+  <p class=hint>每五格一条主线。坐标与网格间距均为毫米。地面在场景内独立，移动它不会改变角色位置。</p>
+  <div class="row gap"><button id=landActor class=accent>当前人物落地</button><button id=resetFloor>重置地面</button></div>
+  <label class="row gap"><input type=checkbox id=ground_includeGLB>整场 GLB 加入地面（不含辅助网格）</label>
+ </section>
+ <section id=prints hidden>
+  <div class=row><h2>出图套件</h2><span class=pill id=paperSize></span></div>
+  <label class=stack>输出内容<select id=printMode>
+    <option value=shot>当前机位 · PNG</option><option value=triptych>人物三视图 · PNG</option>
+    <option value=card>人物设定卡 · PNG</option><option value=atlas>装备图鉴 · PNG + JSON</option>
+    <option value=list>装备清单 · JSON</option><option value=item>单件装备 · 3D 透视图</option>
+    <option value=itemViews>单件装备 · 三视图</option></select></label>
+  <label class=stack id=outputRange>取景范围<select id=printRange><option value=live>跟随当前画面</option><option value=actor>选中人物</option><option value=scene>整场</option></select></label>
+  <label id=gearPicker class=stack>选择穿戴中的装备<select id=printItem></select></label>
+  <div class="formGrid gap" id=printSizes><label>长边像素<input type=number min=640 max=4096 step=1 id=px value=2200></label><label id=printFormat>画幅 · 同步预览<select id=printFilm></select></label></div>
+  <div id=shotOptions><div class="row gap"><label><input type=checkbox id=useFloor checked>可见地面</label><label><input type=checkbox id=useGrid checked>网格</label></div>
+  <div class="formGrid gap"><label>标题<input type=text id=caption maxlength=60></label><label>标签<input type=text id=subtitle maxlength=60></label></div><label class=stack>水印<input type=text id=stamp maxlength=48></label></div>
+  <div id=multiOptions><label id=outfitChoice class=stack>人物版本<select id=costume><option value=worn>穿着当前装备</option><option value=base>仅人物 · 中性基础服</option></select></label>
+   <div class="row gap"><select id=view1 aria-label="第一视图"></select><select id=view2 aria-label="第二视图"></select><select id=view3 aria-label="第三视图"></select></div>
+   <label class=stack>排版<select id=paging><option value=combined>合成一张</option><option value=split>分成三张 · ZIP</option></select></label>
+   <div class="row gap"><label><input type=checkbox id=printLabels checked>视图标题</label><label><input type=checkbox id=baseline checked>基准线</label></div></div>
+  <label class=stack id=cardMemo>人物备注<input type=text maxlength=72 id=memo></label>
+  <label class="row gap" id=alphaChoice><input type=checkbox id=clearBg>透明背景</label>
+  <p class=hint id=printHint></p>
+  <button id=makePNG class=accent>导出 PNG ↓</button>
+  <p id=printStatus role=status></p>
+ </section>
+</div>
+<div id=editPanels>
 <div id=scene hidden>
 <section>
  <div class="row">
@@ -79,7 +124,7 @@
 <div id=looks>
 </div>
 <div class="row gap">
-<h2>自由搭配</h2><button class=tiny id=fitting>调整位置与尺寸</button>
+<h2>自由搭配</h2><button class=tiny id=jumpRecord>单件装备</button><button class=tiny id=fitting>调整位置与尺寸</button>
 </div>
 <div id=slots>
 </div>
@@ -89,6 +134,14 @@
 </div>
 <p class=hint>上装和下装可分开换。整套切换保留身材、发型和姿势。头套会收起头发。需要接口的配件会联动面罩，背负可单独选择。</p>
 </section>
+<details id=gearRecords>
+<summary>单件装备 · 预览与导入导出</summary>
+<select class=gap id=gearRecord aria-label="独立装备条目"></select>
+<div id=gearThumbnail class=gap></div><p class=hint id=gearInfo></p>
+<div class="row gap"><button id=wearRecord class=accent>穿戴</button><button id=exportPiece>单件 GLB</button><button id=exportRecord>装备文件</button></div>
+<div class="row gap"><button id=importRecord class=grow>导入 .fitgear.json</button><input hidden type=file id=recordFile accept=".json"></div>
+<p class=hint>可导入标准挂件包或已登记的参数款。GLB 为独立静态模型。装备文件保留生成方式或挂点。</p>
+</details>
 <section id=shelf>
 <div class=row>
 <h2>个人装备库</h2><span class=muted id=shelfStatus></span>
@@ -142,7 +195,8 @@
 <div class="row gap"><select id=anchorNew aria-label=导入挂点></select><button id=importBtn class=accent>导入模型</button><input type=file multiple hidden id=importFile accept=".obj,.glb">
 </div>
 <p class=hint>先选挂点，再导入本地静态 GLB 或 OBJ。可多选。GLB 保留纯色材质，OBJ 默认毫米。每件上限 24 MB。保存项目会嵌入模型。</p>
-<div class="choices gap" id=propButtons><button class=grow id=sample>＋ 头灯</button><button class=grow id=watch>＋ 腕表</button>
+<button class="gap sideAction" id=addRecord>导入标准装备包</button>
+<div class="choices gap" id=propButtons>
 </div>
 </section>
 <section>
@@ -299,7 +353,8 @@
 <p>调整头带时先选择后脑固定片，再选各带中点。选中控制点后拖动彩点，切换正面与侧面调整深度。位移沿上级物体的局部坐标，单位为毫米。角度为局部欧拉角。</p>
 <p>点击「取下调节器」可放到手边。调节器和滤毒罐共用侧接口。贴合后再调整软管的三个位置。软管按控制点弯曲，无碰撞检测。</p>
 <p>保存项目可保留体型、发型、姿势、挂点与导入的模型。测量线不会随三维模型导出。GLB 会输出当前可见的装备，保留部件层级，单位为米。请通过右侧菜单选择导出人物、装备或两者。勾选「带骨骼」时，请在姿态模式调整 CTRL_ 开头的控制骨骼。仅用于角色造型。</p></details>
-<footer><button id=save>保存项目</button><button id=load>载入项目</button><button id=picture>导出 PNG</button><button id=wave>导出当前造型 OBJ ＋ MTL（毫米）</button><input type=file hidden id=file accept=".json"></footer>
+</div>
+<footer><button id=save>保存项目</button><button id=load>载入项目</button><button id=picture>PNG 出图</button><button id=wave>导出当前造型 OBJ ＋ MTL（毫米）</button><input type=file hidden id=file accept=".json"></footer>
 </aside>
 </main>
 

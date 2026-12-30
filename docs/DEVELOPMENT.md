@@ -6,7 +6,7 @@
 
 ## 零基础在 Windows 上开始
 
-1. 仅打开成品不需要工具。要改源代码，先准备 Node.js 20 或更高版本，推荐仍受支持的 22 或 24 LTS。开发包未附带 Node。提前装好后，断网也能工作。文本编辑器、PowerShell 即可，Git 和 Blender 可选。
+1. 仅打开成品不需要工具。要改源代码，先准备 支持 JSON import attributes 的 Node.js 20.10 以上版本，推荐仍受支持的 22 或 24 LTS。开发包未附带 Node。提前装好后，断网也能工作。文本编辑器、PowerShell 即可，Git 和 Blender 可选。
 2. 打开上面的工程根目录，在文件资源管理器地址栏输入 `powershell` 并回车。检查 `node --version`。如果找不到 Node，安装后重新打开终端。
 3. 双击 `Build.cmd` 或运行下面的检查。这里没有依赖安装步骤。受 PowerShell 脚本策略影响时，直接执行 `node` 命令即可。
 4. 看到成功提示后用浏览器打开 `dist/FitStudio_V5.html`。每次修改源代码都要重新构建并刷新对应 HTML。
@@ -43,7 +43,7 @@ node scripts/export.mjs examples/Two_Characters.fit.json dist/active.glb --activ
 
 ## 先做一次小改动
 
-在 `src/extensions/props.js` 中把对讲机的 `label` 改为「便携对讲机」，保留 `id`。执行 `node scripts/build.mjs`，打开新完整版，进入「挂件」。看到新标签就说明改对文件了。旧项目中的挂件名称随存档保存，不自动改名。再按 [新增腰包](EXTENDING.md) 做真正的扩展。
+在 `assets/equipment/extra.radio.fitgear.json` 中把对讲机的 `name` 改为「便携对讲机」，保留 `id`。执行 `node scripts/build.mjs`，打开新完整版，进入「挂件」。看到新标签就说明改对文件了。旧项目中的挂件名称随存档保存，不自动改名。再按 [新增腰包](EXTENDING.md) 做真正的扩展。
 
 ## 需要改哪个文件
 
@@ -55,7 +55,9 @@ node scripts/export.mjs examples/Two_Characters.fit.json dist/active.glb --activ
 | 新姿势 | `src/actors/poses.js` | editor/poses、web/index、io/rig |
 | 面罩和背架 | `src/equipment/respirator.js` 与 `scba.js` | equipment/assemble、editor/equipment |
 | 衣服和鞋靴 | `src/equipment/catalog.js` | clothes、actors/body、actor-codec |
-| 新挂件 | `src/extensions/props.js` | anchors、samples、editor/attachments |
+| 新挂件与参数款 | [装备模型标准](EQUIPMENT_STANDARD.md) | gear-index、registry、inventory、editor/gear-files |
+| 构图、机位 | `src/editor/composition.js` | project/world、render/webgl、camera |
+| 图鉴与 PNG | `src/render/prints.js` | framing、print-panel、io/zip |
 | 场景站位 | `src/project/document.js` | session、editor/cast、io/scene-glb |
 | 保存项目 | `src/project/actor-codec.js` | document、session、editor/files |
 | 光照、镜头 | `src/render/webgl.js` | editor/camera、document 中的 cameraOf |
@@ -63,7 +65,7 @@ node scripts/export.mjs examples/Two_Characters.fit.json dist/active.glb --activ
 
 ## 构建约定
 
-浏览器源代码是 ESM。`scripts/assets.mjs` 从仓库内的 GLB 和 WebP 读取二进制，生成嵌入 HTML 的数据，并把两份场景从 `examples` 读入内存。`scripts/build.mjs` 从 `src/main.js` 递归包装静态依赖，再把 CSS 和脚本嵌入同一 HTML，避免本地打开时模块跨域。仅使用单行具名导入、具名导出和相对路径。保持下列空格、单引号及分号形式，不使用默认导出、别名、动态导入或循环依赖。模块内部可用普通 JS。
+浏览器源代码是 ESM。`scripts/assets.mjs` 从仓库内的 GLB 和 WebP 读取二进制，生成嵌入 HTML 的数据，并把三份场景从 `examples` 读入内存。`scripts/build.mjs` 从 `src/main.js` 递归包装静态依赖，再把 CSS 和脚本嵌入同一 HTML，避免本地打开时模块跨域。仅使用单行具名导入、具名导出和相对路径。保持下列空格、单引号及分号形式，不使用默认导出、别名、动态导入或循环依赖。模块内部可用普通 JS。
 
 ```js
 import { clamp } from '../core/math.js';
@@ -87,3 +89,5 @@ git diff --stat
 ```
 
 核对后只暂存需要的源码、测试和文档。保留最近可用版，失败先读第一处错误。不要用硬重置清掉未提交的个人工作。
+
+新增或删除参数款时，运行 `node scripts/gear-index.mjs` 生成静态 JSON 导入。打包器仅在 records.js 允许该语法。其他模块沿用单行具名导入。更新构图样例用 `node scripts/shot-example.mjs`，它从双人存档生成独立的 Camera_Study。

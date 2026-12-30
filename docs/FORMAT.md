@@ -72,3 +72,13 @@ fs.writeFileSync('my-scene.fit.json', JSON.stringify(data, null, 2), {flag:'wx'}
 ## 下个版本如何升级
 
 先保留当前格式的最小样本，在 `decodeDocument` 前增加显式迁移函数，按版本逐步升级。缺失字段使用旧语义，已有字段不能因为新建默认值改变而漂移。破坏性结构变化提升文件版本并拒绝未来版本。每次写入都测一次载入、另存、再载入。保留原工程，避免批量覆盖。
+
+## alpha.3 的向后兼容扩展
+
+沿用 fit5 v1。旧档缺少 world 或 shots 时分别补默认地面和空数组。人物 position、rotation 和原始颈长不参与迁移。反向用早期编辑器另存会丢失新字段。可执行样本为 `examples/Camera_Study.fit.json`，生成命令为 `node scripts/shot-example.mjs`。
+
+- `world.ground` 是独立世界对象。宽深、中心 x/y/z、step 使用 mm，yaw 为度。visible、grid、includeGLB 分别控制显示、辅助线和整场 GLB。color、major、minor 为六位十六进制颜色，rough、metal 取 0 到 1。范围以 `src/project/world.js` 的 groundLimits 为准。地面不进入角色数组。
+- `shots` 最多 12 个。每项保存 id、name、group、focus、scope、camera。id 形如 c1，项目内唯一，name 最多 48 字符。单人机位不保存人物 ID。当前视角另存顶层 camera。通过值匹配机位，删除后可继续编辑该视角。
+- `camera` 的 yaw、pitch、roll 用弧度，span 和 target 用毫米。aspect 可取 auto、1:1、4:5、3:2、2:3、16:9、9:16、4:3、3:4、21:9。focal 为毫米，0 或缺省按原有投影。oblique 三元组保留原平移与透视系数。顶层 focus 可取 head、pack、all、full、scene。
+- `state.extras[]` 可附 gearId、gearVersion、source、license。网格仍放项目 assets 中。外部装备文件使用独立的 fitgear v1。字段、许可、打包命令和验收约束见 [装备模型标准](EQUIPMENT_STANDARD.md)。
+- `fit-inventory` v1 是单向导出的清单。items 按装备 ID 去重。uses 逐人列出角色、槽位或实例编号、穿戴参数。图鉴另含 sizeMm。此清单不包含网格或完整项目，继续编辑要保留 .fit.json。

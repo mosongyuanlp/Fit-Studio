@@ -1,0 +1,28 @@
+{
+  "format": "fitgear",
+  "schema": 1,
+  "id": "lower.wet",
+  "name": "湿式潜水裤",
+  "slot": "lower",
+  "order": 2,
+  "version": "1.0.0",
+  "source": "Fit Studio V5",
+  "license": "MIT",
+  "anchor": "Pelvis",
+  "model": {
+    "kind": "parametric",
+    "base": "wet",
+    "padding": 2.8,
+    "roughness": 0.48
+  },
+  "compatibleMasks": [],
+  "parameters": [
+    "kit.pants",
+    "kit.trim"
+  ],
+  "defaults": {
+    "kit.pants": "#24384d",
+    "kit.trim": "#80dccc"
+  },
+  "thumbnail": "iso"
+}

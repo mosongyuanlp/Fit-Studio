@@ -6,6 +6,10 @@
 
 `package.json` 的 `private: true` 防止误发到 npm。生成的 HTML 内嵌 MIT 许可，双击即可运行，用户使用编辑器时无需登录或联网。
 
+## 构图版附加检查
+
+检查 `assets/equipment`、`src/equipment/records.js`、`examples/gear`、`examples/Camera_Study.fit.json` 和 `docs/EQUIPMENT_STANDARD.md` 均已被 Git 跟踪。保留模型来源和许可。新装备先运行 `node scripts/gear-index.mjs`。只打开离线成品无需安装 Node.js。
+
 ## 下载包应包含的内容
 
 | 文件或目录 | 用途 |

@@ -1,5 +1,9 @@
 # 扩展示例 · 增加一只腰包
 
+## 推荐使用独立装备文件
+
+先读 [装备模型标准](EQUIPMENT_STANDARD.md)。现成样例在 `examples/gear`。只试装腰包时从「挂件」直接导入 `extra.beltPouch.fitgear.json`。要内置到离线版，把该文件复制到 `assets/equipment`，运行 `node scripts/gear-index.mjs` 和 `node scripts/check.mjs --refresh`。下面的旧式程序化挂件示范用于开发新造型。要通过全库预览、标准包导出和 ID 管理，仍应补齐条目或先烘焙成静态包。
+
 ## 选合适的做法
 
 - 已有硬质模型，直接从「挂件」导入，选挂点、对齐、收藏并备份个人库。

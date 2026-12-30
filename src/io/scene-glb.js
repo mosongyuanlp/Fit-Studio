@@ -8,8 +8,8 @@ export function sceneGLB(layers, rigged) {
     materials:[], bufferViews:[], accessors:[], buffers:[] };
   const chunks = [];
   let length = 0;
-  for (const { actor, transform, model } of layers) {
-    const bytes = model.writer.glb(rigged, 'both');
+  for (const { actor, transform, model, kind } of layers) {
+    const bytes = model.writer.glb(kind==='ground' ? false : rigged, 'both');
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     const end = 20 + view.getUint32(12, true);
     const src = JSON.parse(new TextDecoder().decode(bytes.subarray(20, end)));
@@ -20,12 +20,12 @@ export function sceneGLB(layers, rigged) {
     const toNode = n => n + base;
     out.scenes[0].nodes.push(out.nodes.length);
     out.nodes.push({
-      name: actor.id + ' · ' + actor.name, extras:{ actor:actor.id },
+      name: actor ? actor.id + ' · ' + actor.name : 'Ground', extras:actor ? {actor:actor.id} : {world:kind},
       matrix: matrix4(transform),
       children:src.scenes[src.scene].nodes.map(toNode)
     });
     for (const n of src.nodes) {
-      n.name = actor.id + '_' + n.name;
+      if (actor) n.name = actor.id + '_' + n.name;
       if (n.mesh != null) n.mesh += g;
       if (n.skin != null) n.skin += s;
       if (n.children) n.children = n.children.map(toNode);

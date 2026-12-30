@@ -17,7 +17,7 @@ function createCache(ctx) {
     turns
   } = ctx.shapes;
   function dress(s) {
-    let signature = JSON.stringify([s.sex, s.height, s.weight, s.bust, s.waistCm, s.hips, s.shoulders, s.grip && s.side, s.hair, s.shape, s.kit, s.suit, s.skin, fittedHair(s)]);
+    let signature = JSON.stringify([s.sex, s.height, s.weight, s.bust, s.waistCm, s.hips, s.shoulders, s.grip && s.side, s.hair, s.shape, s.kit, s.variants, s.suit, s.skin, fittedHair(s)]);
     let data = ctx.previousBody?.key === signature ? ctx.previousBody : null;
     if (!data) {
       makeBody(s);

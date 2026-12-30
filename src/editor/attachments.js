@@ -2,6 +2,7 @@ import { verifyProps, MAX_ASSET_BYTES } from '../project/limits.js';
 import { props } from '../extensions/props.js';
 import { $, all, fillList, on } from './dom.js';
 import { O, add, at, clamp, max, min, world } from '../core/math.js';
+import { decodeGearMesh } from '../equipment/standard.js';
 import { assetOf, need } from '../io/mesh-reader.js';
 import { legacyKit } from '../equipment/catalog.js';
 
@@ -96,27 +97,39 @@ function createExtras(app) {
     if (mesh.label.toLowerCase().endsWith('.obj') && max(...mesh.dims) < 2) o.scale = 100000;
     return o;
   }
-  function installSample(k, label, anchor = k, offset = null) {
-    app.history.record();
-    try {
-      let mesh = assetOf(samples[k].buffer, label),
-        o = installMesh(mesh, anchor);
-      if(offset) app.state.offsets[o.id]=[...offset];
-      o.center = false;
-      if (k === 'Brow' && !['pack', 'none'].includes(app.state.mode)) app.state.offsets[o.id] = [0, 24, 13];
-      app.camera.rebuild();
-      locate();
-    } catch (e) {
-      app.tools.note(e.message);
-    }
+  function meshFor(record){
+    if(record.model.kind==='glb')return decodeGearMesh(record);
+    const data=samples[record.model.base];
+    need(data,'未知的内置挂件');
+    return assetOf(data.buffer,record.name+'.glb');
   }
-  on('sample', () => installSample('Brow', '头灯.glb'));
-  on('watch', () => installSample('Wrist_L', '腕表.glb'));
+  function installRecord(record) {
+    const mesh=meshFor(record);
+    capacity(mesh);
+    app.history.record();
+    const o=installMesh(mesh,record.anchor);
+    const d=record.defaults;
+    Object.assign(o,{gearId:record.id,source:record.source,gearVersion:record.version,license:record.license,
+      center:d.center,scale:d.scale,stretch:[...d.stretch]});
+    app.state.offsets[o.id]=[...d.offset];
+    app.state.angles[o.id]=[...d.rotation];
+    if (record.id==='extra.Brow' && !['pack','none'].includes(app.state.mode)) app.state.offsets[o.id]=[0,24,13];
+    app.camera.rebuild();locate();
+    return o;
+  }
   for(const prop of props){
+    const id=({Brow:'sample',Wrist_L:'watch'})[prop.id]||'prop_'+prop.id;
     const b=document.createElement('button');
     b.textContent='＋ '+prop.label;
-    b.id='prop_'+prop.id;
-    b.onclick=()=>installSample(prop.id, prop.label+'.glb', prop.anchor, prop.offset);
+    b.id=id;b.className='grow';
+    b.onclick=()=>{
+      try {
+        const record=prop.record || {id:'extra.'+prop.id,name:prop.label,anchor:prop.anchor,
+          model:{kind:'factory',base:prop.id},version:'1.0.0',source:'Fit Studio V5',license:'MIT',
+          defaults:{center:false,offset:prop.offset||O,rotation:O,scale:100,stretch:[100,100,100]}};
+        installRecord(record);
+      } catch(e){app.tools.note(e.message)}
+    };
     $('propButtons').append(b);
   }
   on('clean', () => {
@@ -226,7 +239,7 @@ function createExtras(app) {
   return {
     addonsPanel,
     capacity,
-    installMesh,
+    installMesh,meshFor,installRecord,
     locate,
     item
   };

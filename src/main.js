@@ -1,4 +1,7 @@
 import { createRenderer } from './render/webgl.js';
+import { groundLayer } from './project/world.js';
+import { compose, inverse } from './core/math.js';
+import { placement } from './project/session.js';
 import { createSession } from './project/session.js';
 import { newProject, activeActor } from './project/document.js';
 import { installPanels } from './editor/panels.js';
@@ -19,7 +22,16 @@ export function startEditor({stock={},covers={},scenes={}} = {}) {
     hairPick:'HairFront', jointId:'Neck', pieceId:'',
     update() {
       this.layers = session.layers(this.doc,this.tab==='scene');
-      this.renderer.upload(this.layers);
+      this.stageLayers=[...this.layers];
+      const g=this.doc.world.ground;
+      if(g.visible && (this.tab==='scene' || (this.state.guide && this.tools.viewScope()!=='gear'))){
+        const floor=groundLayer(g);
+        // Single-actor editing uses head-local coordinates. Keep the floor in world space.
+        const a=this.layers[0];
+        if(this.tab!=='scene') floor.transform=compose(inverse(placement(a.actor,a.origin)),floor.transform);
+        this.stageLayers.push(floor);
+      }
+      this.renderer.upload(this.stageLayers);
     }
   };
   app.renderer = createRenderer(part=>app.tools.showPart(part));
@@ -29,11 +41,12 @@ export function startEditor({stock={},covers={},scenes={}} = {}) {
   app.shelf.openStock();
   // A launch link can only select bundled scenes, never external URLs or scripts.
   const demo = globalThis.location?.hash?.slice(1);
-  if ((demo === 'duo' || demo === 'neck') && Object.hasOwn(scenes,demo)) {
+  if ((demo === 'duo' || demo === 'neck' || demo === 'shots') && Object.hasOwn(scenes,demo)) {
     app.saves.openProject(scenes[demo],false);
+    if(demo==='shots')app.compose.open();
   } else {
     app.camera.rebuild();
-    app.camera.frame();
+    app.camera.frame("full");
   }
   return app;
 }

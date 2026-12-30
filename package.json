@@ -1,14 +1,15 @@
 {
   "name": "fit-studio",
-  "version": "5.0.0-alpha.2",
+  "version": "5.0.0-alpha.3",
   "private": true,
   "license": "MIT",
   "type": "module",
   "description": "Local-first 3D staging and character reference studio",
   "engines": {
-    "node": ">=20"
+    "node": ">=20.10"
   },
   "scripts": {
+    "gear": "node scripts/gear-index.mjs",
     "build": "node scripts/build.mjs",
     "refresh": "node scripts/check.mjs --refresh",
     "verify": "node scripts/check.mjs --verify",

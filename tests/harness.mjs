@@ -23,7 +23,7 @@ export function loadUI(htmlPath, context = new Proxy({}, {get:()=>()=>1}), hash=
     get childElementCount(){return this.children.length}
     get options(){return this.children.flatMap(x=>x.tagName==='optgroup'?x.children:[x])}
     scrollIntoView(){}
-    getContext(){return context}
+    getContext(kind){return typeof context==='function'?context(this,kind):context}
     click(){if(this.tagName==='a'){downloads.push(this.download);return}
       assert.equal(typeof this.onclick,'function',this.id||'Button');this.onclick({target:this})}
   }
