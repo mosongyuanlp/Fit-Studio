@@ -89,6 +89,10 @@ function createPack(ctx) {
     cyl('Metal', [-67, 20, 0], 10, 20, Y);
     cyl('Frame', [-67, 32, 0], 9, 9, Y);
     cyl('BlackRubber', [-29, 0, -33], 10, 54, Z);
+    cyl('Metal',[-29,0,-45],13.5,12,Z,.8,6);
+    ring('Edge',[-29,0,-54],12.4,3.8,5);
+    ring('Gold',[-29,0,-39],11.8,2.6,2.1);
+    for(const x of [-96,-92,-88])ring('Frame',[x,0,0],16.8,2.6,2,X,32);
     for (let a of [-1, 1]) {
       let tag = a > 0 ? 'L' : 'R',
         x = a * (115 + sx),

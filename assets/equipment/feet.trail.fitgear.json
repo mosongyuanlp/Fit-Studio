@@ -1,0 +1,28 @@
+{
+  "format": "fitgear",
+  "schema": 1,
+  "id": "feet.trail",
+  "material": "磨砂皮革",
+  "description": "低筒翻边、交叉鞋带与分段齿底。",
+  "name": "系带短靴",
+  "slot": "feet",
+  "order": 3,
+  "version": "1.0.0",
+  "source": "Fit Studio V5",
+  "license": "MIT",
+  "anchor": "Ankle_L",
+  "model": {
+    "kind": "parametric",
+    "base": "boots",
+    "detail": "trail",
+    "roughness": 0.62
+  },
+  "compatibleMasks": [],
+  "parameters": [
+    "kit.rubber"
+  ],
+  "defaults": {
+    "kit.rubber": "#78543d"
+  },
+  "thumbnail": "iso"
+}

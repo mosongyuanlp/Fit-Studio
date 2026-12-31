@@ -2,6 +2,8 @@
   "format": "fitgear",
   "schema": 1,
   "id": "air.sas",
+  "material": "金属与塑料",
+  "description": "使用内置 SAS 网格的水肺主二级头。",
   "name": "SAS 二级头",
   "slot": "air",
   "order": 4,

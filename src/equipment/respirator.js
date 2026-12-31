@@ -39,10 +39,17 @@ function createRespirator(ctx) {
     return [p, norm(cross(n, d)), n];
   }
   const dock = a => xf([a * 45.7, -93.7, 109.9], orient([a * .93, -.29, .272]));
+  const exhaust=xf([0,-129.1,116.67],orient([0,-.526,.85]));
   let fixedParts;
   function face(mask) {
     if (fixedParts) {
-      for (let f of fixedParts) group(f.name, mask, f.p, f.r).data = f.data;
+      // Recreate the parent chain, sharing only immutable buffers and rest transforms.
+      const nodes=[];
+      for(const f of fixedParts){
+        const node=group(f.name,nodes[f.parent]||mask,f.p,f.r);
+        node.data=f.data;
+        nodes.push(node);
+      }
       return;
     }
     const first = ctx.nodes.length,
@@ -63,7 +70,11 @@ function createRespirator(ctx) {
         z = dot(d, sn),
         r = hypot(...sub(d, mul(sn, z)));
       let h = (depth - z - min(4, max(0, 21 - r) * 1.1)) * ease((41 - r) / 17) * ease((z + 29) / 10) * ease((-p[1] - 55) / 9);
-      return add(p, mul([sn[0] * sign(p[0]), sn[1], sn[2]], h));
+      const q=add(p,mul([sn[0]*sign(p[0]),sn[1],sn[2]],h));
+      // Seat both walls behind the exposed valve, feathering into the skirt.
+      const delta=sub(q,exhaust.p),axis=exhaust.r[2],out=dot(delta,axis);
+      const radius=hypot(...sub(delta,mul(axis,out)));
+      return add(q,mul(axis,min(0,depth-out)*ease((34-radius)/10)));
     }
     grid('Mask_Elastomer', N, 48, (u, v, i) => seat(curve(cs[i], v), -.39));
     grid('Mask_Elastomer', N, 36, (u, v, i) => seat(curve(inside[i], 1 - v), -3.87));
@@ -127,8 +138,10 @@ function createRespirator(ctx) {
     cupPM(mask);
     voicePM(mask);
     chinPM(mask);
-    fixedParts = ctx.nodes.slice(first).map(n => ({
+    const parts=ctx.nodes.slice(first);
+    fixedParts = parts.map(n => ({
       name: n.name,
+      parent: parts.indexOf(n.up),
       p: n.t.p,
       r: n.t.r,
       data: n.data
@@ -171,7 +184,7 @@ function createRespirator(ctx) {
     pipe('SiliconeLip', path, .72, 10);
   }
   function voicePM(mask) {
-    use(group('PM_05_Speech', mask, [0, -82.9, 140.14], rot(.071, 0, 0)));
+    const speech=use(group('PM_05_Speech', mask, [0, -82.9, 140.14], rot(.071, 0, 0)));
     let bore = sample(mirror([[0, 19], [14, 19], [24, 19], [29, 18.2], [32.9, 15.6], [34.05, 11.6], [33.85, 7.4], [31, 0], [28, -9], [25.7, -14.4], [22.2, -17.6], [17.85, -18.85], [11, -19], [0, -19]]), 4, true),
       sag = (x, y) => -.00352 * x * x - .002 * y * y;
     function plate(m, rs, loop = true) {
@@ -185,8 +198,21 @@ function createRespirator(ctx) {
     }
     plate('Carbon', [[0, 0, -12], [32.5, 18.6, -12], [35, 19.9, -7.8], [35.5, 20, -2.9], [35.4, 19.8, -1], [34.9, 19.55, .8], [34.3, 19.2, 1.55], [29, 16, 1.68], [0, 0, 1.62]], false);
     plate('Dark', [[33, 17.9, 1.1], [34.7, 19.4, 1.1], [34.6, 19.3, 1.75], [33.7, 18.8, 2.6], [31, 16.5, 2.7]]);
+    // A fine recessed screen remains on the facepiece behind the curved grille.
+    plate('PortBlack', [[29,16,1.8],[29,16,2],[14,8,2],[0,0,2]],false);
+    for(let j=-6;j<=6;j++){
+      const y=j*1.9,half=23.4*sqrt(1-(y/13.6)**2);
+      pipe('LipShadow',Array.from({length:16},(_,i)=>{
+        const x=half*(2*i/15-1);
+        return [x,y,2.12+sag(x,y)];
+      }),.19,6);
+    }
+    for(const x of [-16,-8,0,8,16]){
+      const h=12*sqrt(1-(x/24)**2);
+      pipe('Frame',sample([ [x,-h,2.26+sag(x,h)],[x,0,2.26+sag(x,0)],[x,h,2.26+sag(x,h)] ]),.37,7);
+    }
+    use(group('PM_05_Grille',speech));
     plate('Cap', [[28, 13, 1.6], [34.5, 19, 1.5], [34.55, 19.1, 2.2], [34.1, 18.93, 3.55], [33.4, 18.41, 4.76], [32.43, 17.84, 5.4], [30.9, 16.9, 5.71], [29.25, 15.8, 5.75], [28.11, 14.83, 5.48], [27.26, 14, 4.33], [27.12, 13.87, 3.51], [26.95, 13.6, 2.3]]);
-    plate('PortBlack', [[27.5, 14.4, 1.14], [27.5, 14.4, 1.9], [25, 13, 2.1], [21, 11, 2.15], [15, 8, 2.15], [7, 3, 2.15], [0, 0, 2.15]], false);
     for (let row = -2; row <= 2; row++) {
       let y = 5.34 * row,
         ct = [5, 6, 8, 6, 5][row + 2];
@@ -238,13 +264,21 @@ function createRespirator(ctx) {
     });
   }
   function chinPM(mask) {
-    use(group('PM_06_Exhale', mask, [0, -129.1, 116.67], orient([0, -.526, .85])));
+    const valve=use(group('PM_06_Exhale',mask,exhaust.p,exhaust.r));
     lathe('Carbon', O, [[0, -20], [23, -20], [24, -16], [25.8, -9], [26, -4], [27, -3.2], [27.4, 0], [0, .5]], 64);
     ring('Dark', [0, 0, 1.75], 27.8, 4.8, 3.1, Z, 64);
+    ring('LipShadow',[0,0,3],23.4,2.8,1.65);
+    cyl('BlackRubber',[0,0,2.6],20.6,4);
+    lathe('Cap',O,[[0,4],[18,4],[19.8,5.1],[19,5.8],[14,6.1],[6,7.4],[0,7.4]],64);
+    ring('Edge',[0,0,6.1],14.6,1,.7);
+    ring('LipShadow',[0,0,7],8.4,1.4,.85);
+    ring('Polished',[0,0,8.1],5.3,1.4,.72);
+    cyl('Carbon',[0,0,7.7],4.4,2.2);
+    bolt([0,0,8.6],1.7);
+    use(group('PM_06_Cover',valve));
     lathe('Graphite', O, [[19, 1], [25.8, .65], [27.75, 1.92], [28.74, 3.9], [29.21, 6.5], [29.22, 8.7], [28.84, 11.35], [28.18, 14.09], [27.11, 16.85], [25.66, 19.5], [24.39, 21.1], [22.67, 22.45], [21.6, 22.93], [20.84, 22.92], [20.29, 22.59], [20.05, 21.72], [20.01, 19.3], [20.09, 11], [20.3, 5]], 96, Z, .925, true);
-    cyl('BlackRubber', [0, 0, 10], 21.5, 6);
-    cyl('PortBlack', [0, 0, 13.48], 21.65, 1.2, Z, .35, 56);
-    ring('Dark', [0, 0, 14.21], 21.69, 2, .73, Z, 60);
+    ring('PortBlack',[0,0,13.48],21.65,2.4,1.2,Z,56);
+    ring('Dark',[0,0,14.21],21.69,2,.73,Z,60);
     for (let i = -2; i <= 2; i++) {
       let y = i * 7.24,
         len = sqrt(20.35 ** 2 - y * y);
@@ -294,7 +328,15 @@ function createRespirator(ctx) {
         });
         continue;
       }
+      ring('LipShadow',[0,0,-1],18.7,1.2,2.4);
+      for(let i=0;i<6;i++)local(O,rot(0,0,i*tau/6),()=>box('Graphite',[0,10,-4],[1.7,15,2],.42));
+      cyl('Cap',[0,0,-4],4.1,3);
+      ring('Edge',[0,0,-2.5],4.4,1,.7,Z,32);
+      bolt([0,0,-2.1],1.6);
+      const insert=use(group('PM_Port_Insert',base,[0,0,s.separation?.port||0]));
       lathe('Graphite', O, [[17.6, -9], [22, -8], [22.97, 1.86], [23.07, 2.8], [23.03, 4.5], [22.74, 5.49], [21.19, 6.48], [19.32, 6.96], [18.73, 6.61], [18.27, 5.82], [18.27, -7]], 76, Z, 1, true);
+      ring('BlackRubber',[0,0,-5.5],22.85,2,2.1);
+      for(let i=0;i<20;i++)local(O,rot(0,0,i*tau/20),()=>box('Cap',[0,23.15,4.1],[2.2,1.5,3.1],.43));
       ring('Cap', [0, 0, 6.33], 22.31, 3.42, 1.13, Z, 80);
       cyl('Dark', [0, 0, -5.6], 18.31, 1.4, Z, .18, 52);
       pipe('LipShadow', Array.from({
@@ -304,7 +346,7 @@ function createRespirator(ctx) {
         return [17.84 * cos(t), 17.84 * sin(t), -5 + 10.49 * i / 258];
       }), .895, 10);
       ring('Graphite', [0, 0, -3.95], 16, 1.95, 2.22, Z, 60);
-      let socket = group('SOCKET', base, [0, 0, 6.75]);
+      const socket=group('SOCKET',insert,[0,0,6.75]);
       if (s.mode == 'filter') {
         use(pivot('FILTER', socket, O, I, '滤毒罐', 'attach'));
         filter(a);
@@ -373,7 +415,12 @@ function createRespirator(ctx) {
         tail = t => [0, t, 5.08 + tr * t * t + .18 * t],
         L = top ? 53 : low ? 41.2 : 48;
       band('BlackRubber', [[0, 3.6, 5.57], tail(10), tail(19), tail(28), tail(L - 9), tail(L - 3), tail(L - 1), tail(L)], v => w * (.974 + .157 * sin(v * PI) - .73 * v ** 9), 2.23, X, 6);
-      for (let t = 12; t < 28; t += 2.32) local(add(tail(t), [0, 0, 1.31]), rot(atan2(.18 + 2 * tr * t, 1), 0, 0), () => box('Frame', O, [w - 2.2, .865, .59], .24));
+      for (let t = 12; t < L-8; t += 2.32) local(add(tail(t), [0, 0, 1.31]), rot(atan2(.18 + 2 * tr * t, 1), 0, 0), () => box('Frame', O, [w - 2.2, .865, .59], .24));
+      for(const sign of [-1,1]){
+        const shaft=[sign*(half+.12),-1,2.04];
+        ring('Edge',shaft,1.82,.53,.48,X,20);
+        cyl('Polished',shaft,.87,.55,X,.12,16);
+      }
       use(group('Strap_' + id, mask, O, I, {
         hook: id,
         target: 'Rear'
@@ -452,13 +499,25 @@ function createRespirator(ctx) {
     ring('Dark', [0, 0, 8.1], 20.93, 2.2, 2, Z, 64);
     for (let j = 0; j < 8; j++) local(O, rot(0, 0, j * tau / 8), () => box('Frame', [0, 22.83, 3.79], [5.41, 1.23, 3.75], .41));
     let section = [[7, 0, 17.5, 19], [9, 0, 20.5, 21.4], [12, -.16, 22, 22.2], [17, -1.04, 23.45, 22.42], [21, -1.91, 24.65, 22.18], [26, -3.7, 25, 21.51], [31, -6.34, 24.71, 20.2], [35, -9, 23.5, 18.62], [38.6, -11, 21, 16.35], [42, -13, 17, 13], [44, -14.66, 11.88, 10.61], [46, -15.61, 0, 0]];
+    const axis=rot(.573,0,0),hub=[0,-16.75,32.21];
     grid('LDVBody', 64, 30, (u, v) => {
       let [z, y, r, h] = curve(section, v),
         t = tau * u;
-      return [r * sp(cos(t), .89), y + h * sp(sin(t), .89), z];
+      const p=[r*sp(cos(t),.89),y+h*sp(sin(t),.89),z];
+      return sub(p,mul(axis[2],max(0,dot(sub(p,hub),axis[2]))));
     });
-    local([0, -16.75, 32.21], rot(.573, 0, 0), () => {
+    local(hub,axis,() => {
       lathe('LDVBody', O, [[0, -17], [15, -17], [22, -14.87], [24.75, -11.7], [26.42, -8], [27.18, -5.47], [27.6, -2.51], [27.51, 0], [27.1, 1.82], [19, 1.94], [0, 1.94]], 68, Z, .86);
+      ring('Carbon',[0,0,2.18],25.8,3.8,1.54);
+      cyl('Graphite',[0,0,2.45],21.7,1.6);
+      for(const radius of [11,15,19])ring('LipShadow',[0,0,3.2],radius,1.45,.9);
+      ring('Polished',[0,0,3.6],8.3,1.9,1);
+      cyl('BlackRubber',[0,0,3.8],6.4,1.6);
+      bolt([0,0,4.5],2);
+    });
+    use(group('LDV_Cover',ctx.roots.ldv,add(hub,mul(axis[2],ctx.settings.separation?.lid||0)),axis));
+    ring('LipShadow',[0,0,-.3],25.9,2.2,.9);
+    local(O,I,()=>{
       lathe('Buckle', O, [[0, -.5], [25, -.5], [27.51, .4], [28.19, 1.52], [28.62, 3.78], [28.49, 7.26], [28.04, 9.51], [26.8, 11.9], [25.38, 12.65], [21, 12.9], [0, 12.96]], 80, Z, .86);
       lathe('Frame', O, [[0, 11], [25.61, 11.4], [26.32, 12.56], [26.04, 13.35], [24, 14.92], [20, 16.73], [16, 17.5], [12, 17.97], [5, 18.42], [0, 18.45]], 76, Z, .88);
       lathe('Carbon', O, [[26.9, 10.52], [27.59, 10.52], [27.61, 11.2], [26.71, 11.6]], 76, Z, .86, true);
@@ -471,6 +530,7 @@ function createRespirator(ctx) {
       ring('Cap', [0, 0, 18.99], 9.17, .54, .36);
       for (let i = 0; i < 3; i++) local(O, rot(0, 0, i * tau / 3), () => bolt([0, 18.78, 16.21], 1.43));
     });
+    use(ctx.roots.ldv);
     local([0, 18.64, 24.7], rot(-1.23, 0, 0), () => {
       lathe('Carbon', O, [[0, -4], [11.31, -4], [11.31, 1], [10.84, 2.49], [9.71, 2.98], [6.15, 3.1], [0, 3.12]], 52);
       lathe('Blue', O, [[0, 2.2], [9.04, 2.2], [9.1, 3.13], [8.24, 4.29], [6.73, 4.96], [4.17, 5.3], [0, 5.45]], 56);
@@ -506,6 +566,8 @@ function createRespirator(ctx) {
         r
       } = n.t;
       if (n.name === 'PM_05_Speech') n.t = xf(add(p, [0, c.gridUp, 0]), mm(r, [mul(X, gs), Y, Z]));
+      if(n.name==='PM_05_Grille')n.t=xf([0,0,s.separation?.grille||0]);
+      if(n.name==='PM_06_Cover')n.t=xf([0,0,s.separation?.valve||0]);
       if (n.name === 'PM_06_Exhale') n.t = xf(add(p, [0, c.ventUp, c.ventOut]), mm(rot(c.ventPitch * deg, 0, 0), r).map(v => mul(v, vs)));
       if (n.name === 'PM_06_Catch') {
         let stretch = clamp(1 + (c.gridUp - du) / 10, .43, 1.96),

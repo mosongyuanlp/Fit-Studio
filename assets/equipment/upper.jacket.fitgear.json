@@ -2,6 +2,8 @@
   "format": "fitgear",
   "schema": 1,
   "id": "upper.jacket",
+  "material": "斜纹布",
+  "description": "立领双胸袋，带臂章与束口袖。",
   "name": "工装夹克",
   "slot": "upper",
   "order": 2,

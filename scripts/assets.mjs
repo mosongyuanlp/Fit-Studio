@@ -6,7 +6,7 @@ import {looks} from '../src/equipment/catalog.js';
 const read = relative => readFileSync(new URL('../'+relative,import.meta.url));
 const scene = name => JSON.parse(read('examples/'+name+'.fit.json'));
 export function bundledScenes() {
-  return {duo:scene('Two_Characters'), neck:scene('Neck_Study'),shots:scene('Camera_Study'),staging:scene('Staging')};
+  return {duo:scene('Two_Characters'), neck:scene('Neck_Study'),shots:scene('Camera_Study'),staging:scene('Staging'),carry:scene('Carry')};
 }
 export function readPack(override) {
   if (override) {

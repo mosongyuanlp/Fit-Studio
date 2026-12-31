@@ -1,7 +1,9 @@
-import { $, all, on } from './dom.js';
-import { O, at, max, world } from '../core/math.js';
+import { $, all, on, uiButton } from './dom.js';
+import { O, atan2, inverse, max, min, mv, norm, world, xf } from '../core/math.js';
+import { boundsOf } from '../render/framing.js';
 import { legacyKit } from '../equipment/catalog.js';
 import { chinLimits, initialChin } from '../core/defaults.js';
+import { inspectionParts, setSeparation, spreadParts } from '../equipment/inspection.js';
 
 function createGear(app) {
   function sizeSliders() {
@@ -32,34 +34,23 @@ function createGear(app) {
     for (let i = 0; i < 3; i++) app.tools.slider('xyz', 'XYZ'[i] + ' 位移', -limit, limit, (app.state.offsets[app.selected] || O)[i], x => (app.state.offsets[app.selected] ??= [0, 0, 0])[i] = x);
     if (rotatable) for (let i = 0; i < 3; i++) app.tools.slider('angles', 'XYZ'[i] + ' 旋转 °', -180, 180, (app.state.angles[app.selected] || O)[i], x => (app.state.angles[app.selected] ??= [0, 0, 0])[i] = x);
     $('how').textContent = {
-      dive: '移动、旋转配件。主二级头与一级头的软管端点会跟随。',
+      dive: app.selected.startsWith('Cartridge_')?'左右滤罐可单独移动和旋转。点击复位可对齐该侧接口。':'移动或旋转一级头、主副二级头和仪表，软管端点会跟随。',
       fit: '按人物调位置与朝向。面罩与背架可分别跟随头部、躯干摆放。',
       strap: '固定片带动五条头带。各带中点也可以单独拖动，前扣保持连接。',
       pack: '沿局部坐标移动肩带或胸前扣。建议开启试戴人台检查贴合。',
       attach: app.tools.packOnly() ? '悬挂调节器可单独移动。供气管末端会跟随。' : app.state.grip ? '调节器以手掌为参照，点击吸附到接口可以重新安装。' : '以侧接口为原点，沿局部 Z 轴拔出。开启控制点即可拖动，单位 mm。',
-      hose: '拖动三个弯曲点改变走管，调节器端随配件位置更新。'
+      hose: '拖动软管控制点改变走向。两端随各自的连接部件更新。'
     }[type];
   }
   for (let button of all('[data-detail]')) button.onclick = () => {
-    let id = button.dataset.detail,
-      side = app.state.side;
+    const id = button.dataset.detail;
     if (id === 'web' && !app.state.showStrap) {
       app.history.record();
       app.state.showStrap = true;
       app.camera.rebuild();
     }
     if (app.state.grip && id === 'socket') app.tools.note('正在查看面罩接口，手持的调节器请切换到上身视图查看');
-    let [y, p, mm, center] = {
-      visor: [.265, .019, 199, [0, 0, 95]],
-      valve: [.52, -.106, 157, [12, -103, 123]],
-      socket: app.state.mode == 'filter' ? [1.84 * side, -.18, 181, [side * 85, -98, 117]] : app.state.mode == 'scba' ? [.4 * side, -.15, 150, [side * 64, -105, 121]] : [1.01 * side, -.19, 103, [side * 46, -94, 110]],
-      web: [2.889, .25, 270, [0, 13, -43]]
-    }[id];
-    app.camera.frame('head', 'iso');
-    app.angle = '';
-    app.renderer.setCamera(y, p, mm * max(app.state.fitX, app.state.fitY, app.state.fitZ) / 100 * max(1, app.renderer.cv.clientHeight / app.renderer.cv.clientWidth), at(world(app.engine.roots.mask), center));
-    app.layout.refresh();
-    app.camera.repaint();
+    frameStudy(id);
   };
   function choose(id) {
     app.selected = id;
@@ -145,7 +136,97 @@ function createGear(app) {
     app.camera.frame('head', 'iso');
     app.tools.note('已对齐侧接口');
   });
+  function closeUp(focus,parent,yaw,pitch,include){
+    app.camera.frame(focus,'iso');
+    app.angle='';
+    const model=app.engine,render=app.renderer,cv=render.cv;
+    // A close-up stays on the correct side even after the wearer turns their head.
+    const eye=norm(mv(world(parent).r,render.camera({yaw,pitch})[2]));
+    const y=atan2(eye[0],eye[2]),p=Math.asin(eye[1]);
+    const axes=render.camera({yaw:y,pitch:p});
+    const {center,size}=boundsOf({model,transform:inverse(xf(O,axes))},include);
+    const ratio=min(1.25,cv.clientWidth/max(1,cv.clientHeight));
+    const span=1.24*max(size[1],size[0]/max(.15,ratio))+(render.viewState.focal?6*size[2]/render.viewState.focal:0);
+    render.setCamera(y,p,span,mv(axes,center));
+    app.layout.refresh();
+    app.camera.repaint();
+  }
+  function frameStudy(id='all'){
+    const s=app.state,mask=app.engine.roots.mask;
+    const angles={all:[.65*s.side,-.075],visor:[.265,.019],valve:[.68*s.side,-.28],
+      socket:[(s.mode==='filter'?1.84:s.mode==='scba'?.48:1.01)*s.side,-.19],web:[2.889,.25]};
+    const port='Port_'+(s.side>0?'L':'R');
+    closeUp('head',mask,...angles[id],({n})=>{
+      if(id==='visor')return /^PM_0[23]_/.test(n.name);
+      if(id==='valve')return /^PM_0[56]_/.test(n.name);
+      if(id==='web')return /^(Rear$|Strap_|Anchor_)/.test(n.name);
+      for(let node=n;node;node=node.up){
+        if(node.extra || (s.mode==='loose' && node.name==='LDV'))return false;
+        if(id==='socket'?node.name===port:node===mask)return true;
+      }
+      return false;
+    });
+  }
+  function connectionViews(){
+    const box=$('connectionViews');
+    box.replaceChildren();
+    const options=[
+      ['Cartridge_L','左滤罐',.58,0],['Cartridge_R','右滤罐',-.58,0],
+      ['Dive_Twin','双窗面镜',.42,.1],['Sakura','潜水面镜',.44,.15],
+      ['Ocean_Full','全面罩',.65,-.12],['Primary','主二级头',-.52,.15],
+      ['SC_04_Valve','气瓶阀',2.62,-.26],['FirstStage','一级头',2.63,.33],
+      ['Octopus','备用二级头',-.62,.05],['Console','仪表',.63,.13]
+    ];
+    for(const [id,label,yaw,pitch] of options){
+      if(!app.engine.nodes.some(n=>n.name===id))continue;
+      uiButton(label,()=>{
+        const model=app.engine;
+        const pack=['SC_04_Valve','FirstStage','Octopus','Console'].includes(id);
+        if(model.handles[id])app.selected=id;
+        closeUp(pack?'pack':'head',pack?model.roots.pack:model.roots.mask,yaw,pitch,({n})=>{
+          for(;n;n=n.up)if(n.name===id)return true;
+          return false;
+        });
+      },box);
+    }
+    box.hidden=!box.childElementCount || app.tools.viewScope()==='body';
+  }
+  function studyStatus(){
+    const count=Object.keys(app.state.separation||{}).length;
+    $('partStatus').textContent=count?count+' 件已展开':'已合拢';
+    $('joinParts').disabled=!count;
+  }
+  function studyPanel(){
+    const panel=$('partStudy');
+    panel.hidden=!app.tools.proNow() || app.tools.viewScope()==='body';
+    $('partDistances').replaceChildren();
+    if(panel.hidden)return;
+    studyStatus();
+    for(const [key,[name,limit]] of Object.entries(inspectionParts)){
+      if(key==='lid' && !app.tools.hasAir())continue;
+      app.tools.slider('partDistances',name,0,limit,app.state.separation?.[key]||0,value=>{
+        setSeparation(app.state,{...app.state.separation,[key]:value});
+        studyStatus();
+      });
+    }
+  }
+  function openStudy(remember=true){
+    if(remember)app.history.record();
+    spreadParts(app.state);
+    $('partStudy').open=true;
+    app.camera.rebuild();
+    frameStudy();
+  }
+  on('studyFrame',()=>frameStudy());
+  on('spreadParts',()=>openStudy());
+  on('joinParts',()=>{
+    app.history.record();
+    setSeparation(app.state,null);
+    app.camera.rebuild();
+  });
   function chinPanel() {
+    connectionViews();
+    studyPanel();
     $('chinBox').hidden = !app.tools.proNow() || app.tools.viewScope() === 'body';
     $('chinKnobs').replaceChildren();
     if (!$('chinBox').hidden) for (let [k, [title, lo, hi]] of Object.entries(chinLimits)) app.tools.slider('chinKnobs', title, lo, hi, app.state.lower[k], v => app.state.lower[k] = v);
@@ -157,6 +238,7 @@ function createGear(app) {
     app.camera.rebuild();
   });
   return {
+    openStudy,
     targetControls,
     sizeSliders,
     chinPanel

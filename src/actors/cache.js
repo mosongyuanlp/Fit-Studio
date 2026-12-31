@@ -17,12 +17,14 @@ function createCache(ctx) {
     turns
   } = ctx.shapes;
   function dress(s) {
-    let signature = JSON.stringify([s.sex, s.height, s.weight, s.bust, s.waistCm, s.hips, s.shoulders, s.grip && s.side, s.hair, s.shape, s.kit, s.variants, s.suit, s.skin, fittedHair(s)]);
+    const {points,...style}=s.hair;
+    const sculptKey=JSON.stringify(points);
+    let signature = JSON.stringify([s.sex, s.height, s.weight, s.bust, s.waistCm, s.hips, s.shoulders, s.grip && s.side, s.caseHands, style, s.shape, s.kit, s.variants, s.suit, s.skin, fittedHair(s)]);
     let data = ctx.previousBody?.key === signature ? ctx.previousBody : null;
     if (!data) {
       makeBody(s);
       ctx.previousBody = {
-        key: signature,
+        key: signature, sculptKey,
         vertices: ctx.nodes.slice(),
         roots: {
           ...ctx.roots
@@ -38,7 +40,13 @@ function createCache(ctx) {
       Object.assign(ctx.mats, data.hair);
       Object.assign(ctx.roots, data.roots);
       let rest = preset(s.stance, s.side);
+      const sculpt=data.sculptKey!==sculptKey && !!ctx.roots.hairPoints;
+      let hairStart=-1;
       for (let o of data.vertices) {
+        if(sculpt && o.name.startsWith('Hair')){
+          if(hairStart<0)hairStart=ctx.nodes.length;
+          continue;
+        }
         let n = o.joint ? ctx.roots.body[o.name] : o.name === 'Head' ? ctx.roots.skull : o;
         if (o.joint) n.t = xf(o.t.p, rot(...(s.joints[o.name] || rest[o.name]).map(v => v * deg)));
         if (data.handles[o.name]) {
@@ -46,6 +54,18 @@ function createCache(ctx) {
           n.t = xf(adjust(o.name, h.base, o.up, h.label, h.category), mm(o.name === 'HairTail' ? rot(-s.hair.lift * deg, 0, s.hair.swing * deg) : I, turns(o.name)));
         }
         ctx.nodes.push(n);
+      }
+      if(sculpt){
+        // Refresh only the locks while dragging. Preserve GLB node order and body buffers.
+        const start=ctx.nodes.length;
+        ctx.hair.makeHair(ctx.roots.skull,s);
+        const fresh=ctx.nodes.splice(start);
+        for(const n of fresh)n.avatar=true;
+        ctx.nodes.splice(hairStart,0,...fresh);
+        data.sculptKey=sculptKey;
+        data.vertices=ctx.nodes.slice();
+        data.roots.hairPoints=ctx.roots.hairPoints;
+        data.handles={...ctx.handles};
       }
       // Keep all parent references from the same tree.
       let byName = Object.fromEntries(ctx.nodes.map(n => [n.name, n]));

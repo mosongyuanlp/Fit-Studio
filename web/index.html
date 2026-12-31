@@ -20,12 +20,11 @@
 </div>
 <div class=status><b id=tag></b><span class=long>拖动旋转　滚轮缩放　右键平移</span>
 </div>
-<div id=zoom class=tool><button id=minus title=缩小>−</button><button id=fit>居中</button><button id=plus title=放大>＋</button>
+<div id=zoom class=tool><button id=motionPreview class=active aria-pressed=true title="移动时降低预览分辨率，停下恢复清晰，不影响出图">拖动提速</button><button id=minus title=缩小>−</button><button id=fit>居中</button><button id=plus title=放大>＋</button>
 </div>
 <div id=tapes hidden><i></i>胸 <i></i>腰 <i></i>臀 <b id=rings></b>
 </div>
-<div id=notice>
-</div>
+<div id=notice role=status></div>
 </div>
 <aside id=sidebar>
 <div class=nav>
@@ -42,13 +41,21 @@
 </div>
 <div id=composition hidden>
  <div class="row compHeader"><strong>画面构图</strong><button id=closeComposition>返回编辑</button></div>
- <div class="tabs compTabs"><button data-pane="shots">摄影机位</button><button data-pane="floor">地面</button><button data-pane="prints">PNG 出图</button></div>
+ <div class="tabs compTabs"><button data-pane="shots">摄影机位</button><button data-pane="floor">地面</button><button data-pane="stageLook">灯光背景</button><button data-pane="prints">PNG 出图</button></div>
  <section id=shots>
   <div class=row><h2 id=shotLabel>自由视角</h2><button id=shotSpace>整场取景</button></div>
+  <button id=directorOpen class="accent gap">构图建议 · 预览四个机位</button>
   <div class="formGrid gap"><label>画幅<select id=film></select></label><label>镜头<select id=lens><option value=0>正交</option><option value=24>24 mm · 广角</option><option value=35>35 mm</option><option value=50>50 mm · 标准</option><option value=85>85 mm · 人像</option><option value=135>135 mm</option></select></label></div>
   <div class="row gap"><label><input id=thirds type=checkbox>三分线</label><button id=zeroRoll>拉平画面</button><button id=fitShot>重新取景</button></div>
   <div id=cameraFields class="formGrid gap"></div>
-  <p class=hint>拖动画面旋转，右键平移。视野高度以对焦平面为准。切换镜头保留主体在该平面的大小。</p>
+  <div id=dofCard class="dofCard gap">
+   <div class=row><h2>对焦与景深</h2><span class=pill id=focusReadout></span></div>
+   <div id=dofFields class="formGrid gap"></div>
+   <input id=dofRange type=range min=0 max=100 step=1 value=0 aria-label="景深虚化滑块">
+   <div class="row gap sceneButtons"><button id=focusActor class=accent>对焦选中人物</button><button id=focusTarget>回到目标面</button><button id=clearDof>关闭虚化</button></div>
+   <p class=hint>选中人物并对焦，再向右拖动滑块增强虚化。偏移为负时焦点拉近，为正时推远。景深只影响预览与彩图。</p>
+  </div>
+  <p class=hint>拖动画面旋转，右键平移。视野高度以目标面为准。切换镜头保留主体在该平面的大小。</p>
   <div class="row gap"><h2>项目机位</h2><span class=pill id=shotCount></span></div>
   <div class="row gap"><input id=shotName type=text placeholder="例如  走廊低机位" maxlength=60 aria-label="机位名称"><button class=accent id=storeShot>＋ 存机位</button></div>
   <div id=shotList></div>
@@ -62,18 +69,57 @@
   <div class="row gap"><button id=landActor class=accent>当前人物落地</button><button id=resetFloor>重置地面</button></div>
   <label class="row gap"><input type=checkbox id=ground_includeGLB>整场 GLB 加入地面（不含辅助网格）</label>
  </section>
+ <section id=stageLook hidden>
+  <div class=row><h2>三点布光</h2><label><input type=checkbox id=light_shadows>投影</label></div>
+  <div class="row gap sceneButtons"><button data-light="studio">标准棚光</button><button data-light="rim">侧逆轮廓</button><button data-light="noon">正午顶光</button><button data-light="cinema">冷暖戏剧</button></div>
+  <div class="formGrid gap">
+   <label>坐标系<select id=light_space><option value=camera>跟随镜头</option><option value=world>锁定世界</option></select></label>
+   <div class="lightSwatches">
+    <label>主光<input type=color id=light_keyColor></label>
+    <label>补光<input type=color id=light_fillColor></label>
+    <label>轮廓<input type=color id=light_rimColor></label>
+   </div>
+  </div>
+  <div class="formGrid gap" id=lightFields></div>
+  <div class="row gap"><button id=resetLights>重置灯光</button></div>
+  <div class=divider></div>
+  <div class=row><h2>背景与参考图</h2><span class=pill id=backdropInfo></span></div>
+  <div class="formGrid gap">
+   <label>背景模式<select id=backdrop_mode><option value=gradient>柔和渐变</option><option value=solid>纯色底</option><option value=image>本地参考图</option></select></label>
+   <label>图片缩放<select id=backdrop_fit><option value=cover>铺满画面</option><option value=contain>完整显示</option></select></label>
+  </div>
+  <div class="row gap">
+   <label id=backdropTopWrap>背景主色 <input type=color id=backdrop_top></label>
+   <label id=backdropBottomWrap>渐变底色 <input type=color id=backdrop_bottom></label>
+  </div>
+  <div class="formGrid gap" id=backdropFields></div>
+  <div class="row gap sceneButtons"><button id=importBackdrop class=accent>导入背景图</button><button id=clearBackdrop>清除图片</button><button id=resetBackdrop>重置背景</button></div>
+  <input type=file hidden id=backdropFile accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp">
+  <p class=hint>支持本地 PNG / JPG / WebP（≤ 8 MB，宽高各不超过 8192 像素）。图片随项目保存，导出透明 PNG 时自动隐藏。</p>
+ </section>
  <section id=prints hidden>
   <div class=row><h2>出图套件</h2><span class=pill id=paperSize></span></div>
   <label class=stack>输出内容<select id=printMode>
-    <option value=shot>当前机位 · PNG</option><option value=triptych>人物三视图 · PNG</option>
+    <option value=shot>当前机位 · PNG</option>
+    <option value=depth>当前机位 · 线性深度图</option>
+    <option value=idmap>当前机位 · 分区 ID 图</option>
+    <option value=passes>当前机位 · 空间参考包（ZIP + JSON）</option>
+    <option value=triptych>人物三视图 · PNG</option>
     <option value=card>人物设定卡 · PNG</option><option value=atlas>装备图鉴 · PNG + JSON</option>
     <option value=list>装备清单 · JSON</option><option value=item>单件装备 · 3D 透视图</option>
     <option value=itemViews>单件装备 · 三视图</option></select></label>
   <label class=stack id=outputRange>取景范围<select id=printRange><option value=live>跟随当前画面</option><option value=actor>选中人物</option><option value=scene>整场</option></select></label>
   <label id=gearPicker class=stack>选择穿戴中的装备<select id=printItem></select></label>
   <div class="formGrid gap" id=printSizes><label>长边像素<input type=number min=640 max=4096 step=1 id=px value=2200></label><label id=printFormat>画幅 · 同步预览<select id=printFilm></select></label></div>
-  <div id=shotOptions><div class="row gap"><label><input type=checkbox id=useFloor checked>可见地面</label><label><input type=checkbox id=useGrid checked>网格</label></div>
-  <div class="formGrid gap"><label>标题<input type=text id=caption maxlength=60></label><label>标签<input type=text id=subtitle maxlength=60></label></div><label class=stack>水印<input type=text id=stamp maxlength=48></label></div>
+  <div id=shotOptions><div class="row gap"><label><input type=checkbox id=useFloor checked>可见地面</label><label id=gridChoice><input type=checkbox id=useGrid checked>网格</label></div>
+  <div id=shotLabels><div class="formGrid gap"><label>标题<input type=text id=caption maxlength=60></label><label>标签<input type=text id=subtitle maxlength=60></label></div><label class=stack>水印<input type=text id=stamp maxlength=48></label></div></div>
+  <div id=depthOptions hidden>
+   <label class="row gap"><input type=checkbox id=depthAuto checked>自动测定远近裁剪面（毫米）</label>
+   <div class="formGrid gap" id=depthFields hidden>
+    <label>近裁剪面 mm<input type=number min=1 max=200000 step=10 id=depthNear value=800></label>
+    <label>远裁剪面 mm<input type=number min=50 max=250000 step=10 id=depthFar value=3600></label>
+   </div>
+  </div>
   <div id=multiOptions><label id=outfitChoice class=stack>人物版本<select id=costume><option value=worn>穿着当前装备</option><option value=base>仅人物 · 中性基础服</option></select></label>
    <div class="row gap"><select id=view1 aria-label="第一视图"></select><select id=view2 aria-label="第二视图"></select><select id=view3 aria-label="第三视图"></select></div>
    <label class=stack>排版<select id=paging><option value=combined>合成一张</option><option value=split>分成三张 · ZIP</option></select></label>
@@ -107,20 +153,34 @@
 </div>
  <p class=hint>拖动圆点移动人物，拖动橙色方块移动物件。小三角指向正前方。</p>
 </section>
-<section>
+<section id=objectPanel>
 <div class=row><h2>场景物件</h2><span class=pill id=objectCount></span></div>
 <div class="row gap sceneButtons"><button data-create=case>＋ 设备箱</button><button data-create=bench>＋ 长凳</button><button data-create=block>＋ 台座</button></div>
+<div class="row gap sceneButtons"><button data-create=wall>＋ 背景墙</button><button data-create=steps>＋ 台阶</button></div>
 <div id=objectEditor hidden>
 <div class="row gap"><select class=grow id=objectChoice aria-label="场景物件"></select><label><input id=objectVisible type=checkbox>显示</label></div>
 <div class="row gap"><input class=grow id=objectName maxlength=60 type=text aria-label="物件名称"><input type=color id=objectColor aria-label="物件主色"></div>
 <div class="row gap sceneButtons"><button id=objectZoom>定位</button><button id=objectLand>落地</button><button id=objectCopy>复制</button><button id=objectDelete>删除</button></div>
+<div id=carryPanel class=gap>
+<div class=row><strong id=carryState role=status></strong><button class=tiny id=objectRelease>原位放下</button></div>
+<div class="row gap">
+<select id=carryActor aria-label="接收人物"></select>
+<select id=carryAnchor aria-label="目标挂点"></select>
+</div>
+<div class="row gap sceneButtons"><button id=objectBind>原位交接</button><button id=objectSnap class=accent>吸附拿起</button></div>
+<p class=hint>原位交接保持位置与朝向。吸附会移到挂点。</p>
+</div>
 <div id=benchSeats hidden>
 <p class=hint>将选中人物对齐到长凳，覆盖当前姿势与站位。位置按面向凳子的视角排列，移动长凳后可以重新对齐。</p>
 <div class="row gap sceneButtons"><button data-seat="-1">坐左侧</button><button data-seat="0">坐中间</button><button data-seat="1">坐右侧</button></div>
 </div>
+<div id=stepLevels hidden>
+<p class=hint>将选中人物站到对应阶面，保留当前姿势。移动、转向或缩放台阶后可重新对齐。</p>
+<div class="row gap sceneButtons"><button data-step="1">站第一阶</button><button data-step="2">站第二阶</button><button data-step="3">站顶层</button></div>
+</div>
 <div class="hint gap" id=objectSize></div><div id=objectRows></div>
 </div>
-<p class=hint>物件独立于人物。移动单位为毫米，旋转单位为度。隐藏物件不参与出图和整场 GLB 导出。</p>
+<p class=hint>移动单位为毫米，旋转单位为度。隐藏物件不参与出图和整场 GLB 导出。</p>
 </section>
 <section>
  <div class="row">
@@ -137,7 +197,7 @@
 <div id=library>
 <section class=closet>
 <div class=row>
-<h2>快速穿搭</h2><button class=tiny id=clearGear>卸下呼吸装备</button>
+<h2>快速穿搭</h2><button class="tiny accent" id=outfitOpen>搭配建议</button><button class=tiny id=clearGear>卸下呼吸装备</button>
 </div>
 <div id=looks>
 </div>
@@ -153,12 +213,14 @@
 <p class=hint>上装和下装可分开换。整套切换保留身材、发型和姿势。头套会收起头发。需要接口的配件会联动面罩，背负可单独选择。</p>
 </section>
 <details id=gearRecords>
-<summary>单件装备 · 预览与导入导出</summary>
+<summary>单件装备 · 目录查询与导入导出</summary>
+<div class="row gap"><select id=gearSlot aria-label="装备类别"></select><input id=gearSearch type=search placeholder="搜名称、材质、说明或挂点" aria-label="搜索装备目录"><span class=muted id=gearCount></span></div>
 <select class=gap id=gearRecord aria-label="独立装备条目"></select>
 <div id=gearThumbnail class=gap></div><p class=hint id=gearInfo></p>
+<div id=gearMeta class="gearMeta gap"></div>
 <div class="row gap"><button id=wearRecord class=accent>穿戴</button><button id=exportPiece>单件 GLB</button><button id=exportRecord>装备文件</button></div>
 <div class="row gap"><button id=importRecord class=grow>导入 .fitgear.json</button><input hidden multiple type=file id=recordFile accept=".json,.glb"></div>
-<p class=hint>可导入标准挂件包或已登记的参数款。GLB 为独立静态模型。装备文件保留生成方式或挂点。</p>
+<p class=hint>可按类别或关键词检索装备，核对材质、说明、挂点、兼容关系、尺寸和来源，或导入标准装备包。</p>
 </details>
 <section id=shelf>
 <div class=row>
@@ -186,9 +248,23 @@
 </div>
 <div class="choices gap" id=cuts>
 </div>
+<div id=hairScan><div id=fitCheck>
+<div class="row gap"><button id=fitScan>检查穿插</button><span class=hint id=fitReport role=status>检查发束、衣物、带具与软管的交叉位置。</span></div>
+<div id=fitResult hidden>
+<div class="row gap"><select id=fitGroup aria-label="按部件筛选"></select><select id=fitPair aria-label="交叉部件"></select></div>
+<div class="row gap"><button class=tiny id=fitPrev>上一处</button><button class="tiny grow" id=fitLocate>定位交叉点</button><button class=tiny id=fitNext>下一处</button><button class=tiny id=fitClear>清除</button></div>
+<label class="row gap fitToggle"><input type=checkbox id=fitIgnoreContact>跳过带具与浅层贴合，仅看穿插</label>
+</div></div></div>
 <div id=hairMain>
 <div class="row gap"><label><input type=checkbox id=tuck>佩戴时收拢头发</label><button id=hairScope class=tiny>仅看人物</button>
 </div>
+<div id=hairEdit>
+<div class=row><label><input type=checkbox id=hairDots checked>发束微调</label><button class=tiny id=knotsReset>复位全部点</button></div>
+<div id=hairOptions>
+<div class="row gap"><select id=hairKnot aria-label="选择发束控制点"></select><button class=tiny id=knotReset>复位此点</button></div>
+<div id=knotRows></div>
+<p class=hint>拖圆点弯曲发束，按住 Shift 慢调。虚线点在后侧。转到侧面调整前后，数值单位为毫米。</p>
+</div></div>
 <div id=hairShape>
 </div>
 <p class=hint>收拢会抬起前发并将鬓发后移。可切换到侧面，调整束点与头带之间的间隙。</p>
@@ -196,7 +272,7 @@
 </section>
 <section id=zones>
 <div class=row>
-<h2>局部发束</h2><label><input id=hpin type=checkbox>拖动控制点</label>
+<h2>整区移动与旋转</h2><label><input id=hpin type=checkbox>拖动分区</label>
 </div>
 <div class="row gap"><select id=zone></select><button id=zoneZero>复位</button>
 </div>
@@ -265,6 +341,7 @@
 </div>
 <div class="tabs gap"><button data-neck="-22">短颈</button><button data-neck="-12">默认</button><button data-neck="0">V4 原长</button><button data-neck="12">长颈</button>
 </div>
+<button type=button id=adviceOpen class="gap sideAction">预览本地调整建议</button>
 <p class=hint>以旧版为零点。头部和装备跟随移动，腿长同步补偿以保持站立身高。</p>
 </div>
 <div id=lookTools class=gap><button id=faceCheck class=sideAction>侧面核对胸围</button><button id=bodyAll>恢复全身</button>
@@ -326,6 +403,7 @@
 <div class=row>
 <h2>穿戴调校</h2><button class=tiny id=goLibrary>返回装备库</button><input hidden type=checkbox id=guide>
 </div>
+<div id=gearScan></div>
 <div id=slotNotes class=optNote>
 </div><span class=muted>Promask / SCBA 快速组合</span>
 <div class="tabs gap" id=modes><button data-mode=scba>SCBA</button><button data-mode=filter>滤毒罐</button><button data-mode=bare>空接口</button><button data-mode=pack>背架</button><button data-mode=none>卸下</button>
@@ -336,12 +414,18 @@
 <div class="tabs grow"><button data-detail=visor>镜窗</button><button data-detail=valve>格栅与阀</button><button data-detail=socket>接口</button><button data-detail=web>头带</button>
 </div>
 </div>
+<details class=chin id=partStudy><summary>Promask 部件分解 <span id=partStatus></span></summary>
+<div class="row gap"><button id=spreadParts class="grow accent">展开</button><button id=joinParts class=grow>合拢</button><button id=studyFrame>整体特写</button></div>
+<div id=partDistances></div>
+<p class=hint>沿各部件轴线移动，单位 mm。分解状态会保存到项目并用于出图和 GLB。仅供造型参考。</p>
+</details>
 <details class=chin id=chinBox><summary>微调格栅与排气阀</summary>
 <div id=chinKnobs>
 </div>
  <div class="row gap"><button class=tiny id=zoomChin>局部特写</button><button class=tiny id=chinReset>恢复参考比例</button>
 </div>
  <p class=hint>升降与前伸使用毫米。卡舌随上下两件伸缩。改动幅度较大时，请从侧面检查连接。</p></details>
+<div id=connectionViews class="row gap" aria-label="装备接口特写"></div>
 <div id=glassBox>
 </div>
 <div id=side class="row gap"><span class=muted>佩戴者接口</span>
@@ -388,6 +472,84 @@
 </aside>
 </main>
 
+<dialog id=adviceDialog aria-labelledby=adviceTitle>
+<div class="row adviceHeading"><div><h2 id=adviceTitle tabindex="-1" autofocus>调整建议</h2><span id=adviceActor></span></div><span class=localBadge>本地模拟 · 不联网</span></div>
+<div class=adviceGrid>
+<div class=comparePanels>
+<figure><figcaption>当前造型</figcaption><canvas id=adviceBefore aria-label="当前造型预览"></canvas></figure>
+<figure><figcaption>采纳后</figcaption><canvas id=adviceAfter aria-label="采纳后预览"></canvas><span id=adviceEmpty>等待预览</span></figure>
+</div>
+<div class=adviceControls>
+<h3>选择要调整的参数</h3>
+<div id=adviceItems></div>
+<p class=hint>两张图使用同一机位和棚光。采纳只修改当前人物，不会更改机位或个人库。</p>
+<details id=adviceSource><summary>查看或修改建议 JSON</summary>
+<p class=hint>可复制本次模板，只改 after 和 reason。保留请求编号、人物、单位和原值。</p>
+<textarea id=adviceJSON rows=8 spellcheck=false aria-label="本次调整建议 JSON"></textarea>
+<button id=adviceParse type=button>校验并预览</button>
+</details>
+</div>
+</div>
+<div class=adviceActions><span id=adviceStatus role=status></span><button id=adviceClose type=button>取消</button><button id=adviceApply type=button class=accent disabled>采纳建议</button></div>
+</dialog>
+<dialog id=outfitDialog aria-labelledby=outfitTitle>
+<div class="row adviceHeading"><div><h2 id=outfitTitle tabindex="-1" autofocus>装备搭配建议</h2><span id=outfitActor></span></div><span class=localBadge>本地装备库 · 离线</span></div>
+<div class=outfitSearch>
+<select id=outfitPlan aria-label="选择场景或个人套装"></select>
+<input id=outfitQuery maxlength=200 placeholder="输入场景、单品或个人库名称，用顿号分隔" aria-label="搭配关键词">
+<button id=outfitGenerate class=active>生成建议</button>
+</div>
+<div class=outfitExamples><button id=outfitMatch>按当前穿戴推荐</button>试试 <button id=outfitRain>雨天巡检、头灯</button><button id=outfitDive>水肺潜水、双窗面镜</button><button id=outfitWork>车间检修、设备箱</button></div>
+<div class=outfitGrid>
+<div class=outfitPreview>
+<div class=comparePanels>
+<figure><figcaption>当前造型</figcaption><canvas id=outfitBefore aria-label="当前装备"></canvas></figure>
+<figure><figcaption>搭配预览</figcaption><canvas id=outfitAfter aria-label="搭配效果"></canvas><span id=outfitEmpty>等待预览</span></figure>
+</div>
+<div id=outfitViews class=row aria-label="同步预览视角"></div>
+<div id=outfitReason></div>
+<div id=outfitMissing></div>
+<div id=outfitNotes></div>
+</div>
+<div class=outfitList>
+<div class=outfitColumns><b>采纳</b><b>当前穿戴</b><b>建议款式 · 可替换</b></div>
+<div id=outfitSlots></div>
+<div class="row outfitExtraTitle"><b>加装挂件</b><small>保留已穿戴的挂件</small></div>
+<div id=outfitExtras></div>
+</div>
+</div>
+<div class=adviceActions><span id=outfitStatus role=status></span><button id=outfitFix hidden>补齐配套</button><button id=outfitClose>取消</button><button id=outfitApply class=accent disabled>采纳搭配</button></div>
+<div class=outfitDisclaimer>仅供三维造型参考。请在场景中复核姿势与穿插。实际防护和潜水作业请遵循专业指导。</div>
+</dialog>
+<dialog id=directorDialog aria-labelledby=directorTitle>
+<div class="row adviceHeading"><div><h2 id=directorTitle tabindex="-1" autofocus>摄影机位与构图建议</h2><span id=directorSubject></span></div><span class=localBadge>离线预览</span></div>
+<div class=directorGrid>
+ <div class=directorMain>
+  <div id=directorStage>
+   <div id=directorGate><canvas id=directorImage aria-label="摄影构图预览"></canvas><div id=directorLines hidden></div></div>
+   <span id=directorBadge></span>
+  </div>
+  <div class="row directorTools">
+   <button id=directorOriginal>当前机位</button><button id=directorProposed>建议机位</button>
+   <label><input type=checkbox id=directorThirds> 三分线</label><button id=directorReset>还原建议</button>
+  </div>
+  <div id=directorReason></div>
+  <div id=directorCaution></div>
+ </div>
+ <div class=directorSide>
+  <div id=directorChoices aria-label="候选机位"></div>
+  <div class=directorControls>
+   <label>画幅<select id=directorAspect></select></label>
+   <label>焦距<select id=directorLens></select></label>
+   <label>水平角 <b id=directorYawText></b><input type=range id=directorYaw min=-180 max=180 step=1></label>
+   <label>俯仰角 <b id=directorPitchText></b><input type=range id=directorPitch min=-90 max=90 step=1></label>
+   <label>构图重心<select id=directorPosition><option value=center>居中</option><option value=left>主体靠左</option><option value=right>主体靠右</option></select></label>
+   <label>主体占比上限 <b id=directorFillText></b><input type=range id=directorFill min=42 max=96 step=1></label>
+  </div>
+ </div>
+</div>
+<div class=adviceActions><span id=directorStatus role=status></span><button id=directorSheet>导出分镜 PNG</button><button id=directorClose>取消</button><button id=directorBatch>保存整组</button><button id=directorApply class=accent>采纳为新机位</button></div>
+</dialog>
 <script type="application/json" id="localPack"></script>
 <script type="module" src="../src/main.js"></script>
 </body></html>

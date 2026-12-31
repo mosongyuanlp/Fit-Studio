@@ -2,6 +2,8 @@
   "format": "fitgear",
   "schema": 1,
   "id": "lower.dry",
+  "material": "涂层织物",
+  "description": "加厚裤身，带腰封和侧袋。",
   "name": "干式潜水裤",
   "slot": "lower",
   "order": 3,

@@ -1,4 +1,4 @@
-import { matrix4 } from '../core/math.js';
+import { compose, inverse, matrix4, world } from '../core/math.js';
 
 // Combine only the GLBs written by our actor exporter. Each actor keeps its own
 // skeleton, inverse bind matrices, materials, accessory hierarchy and mesh space.
@@ -18,11 +18,22 @@ export function sceneGLB(layers, rigged) {
       m = out.materials.length, g = out.meshes.length, s = out.skins.length;
     const base = out.nodes.length + 1;
     const toNode = n => n + base;
-    out.scenes[0].nodes.push(out.nodes.length);
+    let pose=transform;
+    // Actors precede props. A carried prop is one rigid child, never a skin or a
+    // second scene root. Its static export still uses the resolved world matrix.
+    if(rigged && object?.parent){
+      const {actor:id,anchor}=object.parent;
+      const owner=layers.find(l=>l.actor?.id===id);
+      const [bone]=owner.model.anchors.mount(anchor);
+      const joint=out.nodes.find(n=>n.name===id+'_'+bone.name && n.extras?.pm_part===bone.name);
+      if(!joint)throw Error('找不到物件的导出骨骼');
+      pose=compose(inverse(compose(owner.transform,world(bone))),transform);
+      (joint.children??=[]).push(out.nodes.length);
+    }else out.scenes[0].nodes.push(out.nodes.length);
     out.nodes.push({
       name: actor ? actor.id + ' · ' + actor.name : object ? object.id+' · '+object.name : 'Ground',
       extras: actor ? {actor:actor.id} : object ? {world:kind,object:object.id,kind:object.kind} : {world:kind},
-      matrix: matrix4(transform),
+      matrix: matrix4(pose),
       children:src.scenes[src.scene].nodes.map(toNode)
     });
     for (const n of src.nodes) {

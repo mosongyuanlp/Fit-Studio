@@ -34,7 +34,9 @@
 
 **临时状态**　当前选项卡、编辑手柄、鼠标拖动、缓存与渲染缓冲可重建。撤销记录文档快照，上限 50 条，不回滚摄像机、个人库或已经下载的文件。为允许撤销，资源表会保留旧记录，长时间反复导入可能占内存。保存后重新打开页面可释放。
 
-**共享资源**　一个会话下 `store.bank` 保存解码后的网格，复制角色共享资源编号，每个角色各自保存位置、缩放和着色。`ctx.previousBody`、`ctx.nodes`、`ctx.roots`、`ctx.settings` 属于单一角色。不要把这些变量提升为全局单例。
+**共享资源**　一个会话下 `store.bank` 保存挂件网格与背景图，按类型、名称和字节去重。每个角色各自保存挂件位置、缩放和着色。`session.prune(doc, snapshots)` 联合保留当前文档、撤销栈与重做栈引用的资产，分支清空、历史淘汰或切换项目时释放无引用资源。`ctx.previousBody`、`ctx.nodes`、`ctx.roots`、`ctx.settings` 属于单一角色。不要把这些变量提升为全局单例。
+
+**异步图片**　`session.prepareBackdrop` 和 `session.prepareLoad` 返回候选背景 `backdrop` 与 `commit()`。浏览器在候选数据上解码，确认请求仍对应当前文档后才提交。若项目解码期间会话另分配了资源编号，提交会拒绝覆盖。调用 `app.saves.openProject` 打开可能含图的文件时应等待其结果。Node 的 `session.load` 仍是同步接口。
 
 ## 新功能优先放在哪里
 
@@ -50,14 +52,24 @@
 
 ## 构图、世界物件与装备文件
 
-`app.layers` 保持为角色图层，站位面板和角色引擎按此工作。`app.stageLayers` 供实时视窗使用，可额外包含 `kind=ground` 的世界图层。未来加入桌椅时沿用 kind、transform、model 合约，避免依赖 actor。世界对象不进入骨骼。单人编辑的地面使用角色放置矩阵的逆变换。整场 GLB 使用世界变换。
+`app.layers` 保持为角色图层，站位面板和角色引擎按此工作。`app.stageLayers` 供实时视窗使用，可额外包含 `kind=ground` 和 `kind=object` 图层。地面使用独立的世界变换，单人编辑时再乘角色放置矩阵的逆变换。
 
-`editor/composition.js` 只管理面板、取景和书签。`editor/print-panel.js` 管理用户选项、命名与文件下载。`render/prints.js` 使用专门的离屏画布，复用同一个渲染器，不调用实时视窗的 setCamera。生成角色设定图时用独立引擎，借用只读的挂件字节。输出结束释放上传的顶点缓冲。
+`editor/composition.js` 只管理面板、取景、灯光背景与书签。`editor/print-panel.js` 管理用户选项、命名与文件下载。`render/passes.js` 负责深度边界、语义分区色表与 `fit-camera` v1 清单生成；`render/webgl.js` 通过 `setEnvironment` 管理每渲染器独立的三点布光与背景图纹理（背景图字节同样归会话 `store.bank` 管理并参与 `session.prune` 回收），通过 `auxProg` 与 `rawPass` 输出单采样像素对齐的深度、ID 与轮廓通道，并在 `screen` 合成阶段按需执行深度感知景深模糊。`render/prints.js` 使用专门的离屏画布，复用同一个渲染器，不调用实时视窗的 setCamera；技术图鉴与缩略图在输出前重置环境为中性棚光，保证标准对比度。
 
-装备来源为 `assets/equipment`，索引为 `equipment/records.js`，校验器为 `equipment/standard.js`。registry 派生槽位、名称、兼容表和基础生成器映射。inventory 只负责在用清单和网格归属。preview 生成独立缩略图与静态 GLB。新装备包只能引用有限的参数和几何数据，离线版不会执行外来生成器。
+装备来源为 `assets/equipment`，索引为 `equipment/records.js`，校验器为 `equipment/standard.js`。registry 派生槽位、名称、兼容表和基础生成器映射。`equipment/workwear.js` 维护工装、手套与鞋靴的细分版型（`model.detail`），靴筒随小腿骨骼刚性运动并在踝部覆叠鞋面，避免转脚拉脱。`editor/gear-files.js` 提供按类别和关键词检索的目录面板，并通过 `parameterValue` 读写独立配色。inventory 只负责在用清单和网格归属。preview 生成独立缩略图与静态 GLB。新装备包只能引用有限的参数和几何数据，离线版不会执行外来生成器。
 
 ## 关节与物件的边界
 
-人物由 session.layers 产生，只有人物拥有骨骼与挂点。进入场景页后 app.stageLayers 增加 session.objects 产生的可见物件和可选地面。世界物件按 ID 在当前会话复用几何，离开可见集合后释放缓存。单人导出和装备清单只读取人物。PNG 取整场时读取当前图层，取单人时按 actor.id 过滤，地面另有开关。GLB 合并阶段为每个物件添加一个有标识的独立根节点。
+人物由 session.layers 产生，只有人物拥有骨骼与挂点。进入场景页后 app.stageLayers 增加 session.objects 产生的可见物件和可选地面。世界物件按 ID 在当前会话复用几何，离开可见集合后释放缓存。单人导出和装备清单只读取人物。PNG 取整场时读取当前图层，取单人时按 actor.id 过滤，地面另有开关。
 
-关节手柄与可见网格共用骨骼世界矩阵和镜头参数。控制点属于 DOM，画面、模型和存档中不存入 UI 元素。显卡资源属于具体渲染器，交互画布和离屏导出不能互用 WebGL 句柄。复用以已完成法线计算的不可变网格为单位，变换和材质每帧更新。若未来加入逐顶点编辑，请在几何变化时更换网格对象或添加版本检查。
+场景物件的身份始终保存在 world.objects。把引用写在物件上，复制角色就不会额外复制一只箱子。父级只允许指向角色的三个固定挂点，复用 equipment/anchors 的 mount。先构建角色，再给 objectPose 传同一帧的角色图层。编辑器在只移动人物时直接更新跟随物件的 transform，俯视图和取景都读解析后的图层。移除角色前先换算其所有物件，包括未上传的隐藏物件。
+
+简化握姿由 caseHands 在场景中按人物和提手偏移计算，计入人体网格缓存键。隐藏只影响物件可见性，保持握姿。离开场景页恢复人物自身设置，手持调节器的 grip 字段独立。整场静态 GLB 将所有物件置于世界根级，骨骼版将跟随中的物件作为手或上身骨骼的刚性子节点。两种导出都只写一份物件网格。
+
+关节手柄与可见网格共用骨骼世界矩阵和镜头参数。控制点属于 DOM，画面、模型和存档中不存入 UI 元素。显卡资源属于具体渲染器，交互画布和离屏导出不能互用 WebGL 句柄。复用以已完成法线计算的不可变网格为单位。若未来加入逐顶点编辑，请在几何变化时更换网格对象或添加版本检查。
+
+## 交互预览与自检
+
+`editor/preview.js` 管理每个相机自己的待绘制帧。参数立即生效，连续事件合并绘制。`render/webgl.js` 在每个渲染器内保存着色器参数位置和节点绘制矩阵。刚体移动须替换图层的 `transform`，不能只改其中的数字；节点变化须重新 `upload`。合成和导出共用视角参数，只有实时交互走 `drawMoving()`。
+
+`Browser_Check.html` 来自轻量版、`web/browser-check.html`、`tests/browser-smoke.js` 和 `scripts/four-person.mjs`。自检通过 `startEditor({useShelf:false})` 禁用个人库读写。`scripts/desktop-check.mjs` 另用临时浏览器配置测试完整版的持久化和下载，不接管日常浏览器。

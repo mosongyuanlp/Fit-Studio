@@ -2,6 +2,8 @@
   "format": "fitgear",
   "schema": 1,
   "id": "upper.tee",
+  "material": "棉织物",
+  "description": "短袖圆领，露出前臂。胸前有三道短标。",
   "name": "短袖 T 恤",
   "slot": "upper",
   "order": 1,

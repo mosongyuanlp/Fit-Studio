@@ -2,6 +2,8 @@
   "format": "fitgear",
   "schema": 1,
   "id": "lower.haz",
+  "material": "涂层织物",
+  "description": "宽松裤腿，膝盖上方带识别色带。",
   "name": "防化裤",
   "slot": "lower",
   "order": 4,

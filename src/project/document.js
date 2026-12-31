@@ -3,7 +3,8 @@ import { MAX_ASSET_BYTES } from './limits.js';
 import { startStudio, wearLook } from '../equipment/catalog.js';
 import { measurements } from '../actors/measurements.js';
 import { hairBase } from '../core/defaults.js';
-import { need } from '../io/mesh-reader.js';
+import { imageAssetOf, MAX_BACKDROP_BYTES, need } from '../io/mesh-reader.js';
+import { reparentObject } from './objects.js';
 
 export const ACTOR_LIMIT = 4;
 export const FORMAT = 'fit5';
@@ -46,8 +47,10 @@ export function addActor(doc, kind) {
   return actor;
 }
 
-export function removeActive(doc) {
+export function removeActive(doc,layers) {
   need(doc.actors.length > 1, '至少保留一个角色');
+  // Resolve hidden props too, before the actor ID can be reused.
+  doc.world.objects=doc.world.objects.map(o=>o.parent?.actor===doc.active?reparentObject(o,null,layers):o);
   doc.actors = doc.actors.filter(a => a.id !== doc.active);
   doc.active = doc.actors.at(-1).id;
 }
@@ -60,7 +63,7 @@ export function arrangeLine(doc) {
 }
 
 // Migrate at the document boundary. Actor payloads reuse the validated fit4 decoder.
-export function decodeDocument(d, codec) {
+export function decodeDocument(d, codec, store = null) {
   need(d && typeof d === 'object', '请载入项目 JSON');
   let doc, group = false, camera = null;
   const scope = ['gear','body','both'].includes(d.scope) ? d.scope : 'both';
@@ -80,7 +83,19 @@ export function decodeDocument(d, codec) {
       };
     });
     group = d.group === true;
-    doc = { title: safeName(d.title, '新项目'), actors, active:d.active, ...readComposition(d,group,scope) };
+    doc = { title: safeName(d.title, '新项目'), actors, active:d.active, ...readComposition(d,group,scope,actors) };
+    if (doc.world.backdrop?.asset) {
+      const bgAsset = doc.world.backdrop.asset;
+      const blob = d.assets?.[bgAsset];
+      need(store && typeof blob?.data === 'string' && blob.data.length <= 4 * Math.ceil(MAX_BACKDROP_BYTES / 3) && typeof blob.name === 'string', '背景图数据缺失或过大');
+      need(!store.decoded?.has(bgAsset), '背景图不能引用挂件网格');
+      const bytes = Uint8Array.from(atob(blob.data), c => c.charCodeAt(0));
+      const img = imageAssetOf(bytes.buffer, blob.name);
+      const key = 'asset' + ++store.uid;
+      store.bank.set(key, img);
+      doc.world.backdrop.asset = key;
+      doc.world.backdrop.label = img.label;
+    }
     activeActor(doc);
     camera = cameraOf(d.camera);
   } else {
@@ -99,12 +114,20 @@ export function encodeDocument(doc, options, store, encode) {
     for (const item of actor.state.extras) {
       if (Object.hasOwn(assets, item.asset)) continue;
       const entry = store.bank.get(item.asset);
-      need(entry, '找不到附件网格');
+      need(entry && (entry.kind || 'mesh') === 'mesh', '找不到附件网格');
       size += entry.bytes.length;
       need(size <= MAX_ASSET_BYTES, '此项目的独立配件已超过 96 MB，请先减少配件');
       assets[item.asset] = { name: entry.label, data: encode(entry.bytes) };
     }
   }
-  return { format: FORMAT, version: 1, units: 'mm', ...structuredClone(doc), world:readWorld(doc.world), shots:readShots(doc.shots), assets,
+  const bgKey = doc.world?.backdrop?.asset;
+  if (bgKey) {
+    const entry = store.bank.get(bgKey);
+    need(entry?.kind === 'image' && !Object.hasOwn(assets, bgKey), '找不到背景图资源');
+    size += entry.bytes.length;
+    need(size <= MAX_ASSET_BYTES, '此项目的独立配件与背景图已超过 96 MB，请先精简资源');
+    assets[bgKey] = { name: entry.label, mime: entry.mime, data: encode(entry.bytes) };
+  }
+  return { format: FORMAT, version: 1, units: 'mm', ...structuredClone(doc), world:readWorld(doc.world,doc.actors), shots:readShots(doc.shots), assets,
     focus:options.group?'scene':options.focus||'full',camera: cameraOf(options.camera), group: !!options.group, scope: options.scope || 'both' };
 }

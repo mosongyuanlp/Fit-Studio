@@ -30,7 +30,7 @@ function createLayout(app) {
     $('target').replaceChildren();
     for (let [category, label] of Object.entries({
       attach: '接口配件',
-      dive: '潜水装备',
+      dive: '面罩与潜水配件',
       fit: '整体穿戴',
       strap: '头带',
       hose: '供气软管',
@@ -51,7 +51,7 @@ function createLayout(app) {
     app.gear.targetControls();
     app.camera.pins();
   }
-  function switchTab(k) {
+  function switchTab(k, angle = k === 'figure' ? 'front' : 'iso') {
     app.tab = k;
     app.editing = app.hDrag = app.eDrag = false;
     if (k === 'scene') {
@@ -64,7 +64,7 @@ function createLayout(app) {
     }
     if ((k === 'addons' || k === 'gear' || k === 'library') && app.scope === 'body') app.scope = 'both';
     app.camera.rebuild();
-    app.camera.frame(k === 'scene' ? 'scene' : k === 'hair' ? 'head' : k === 'gear' ? !app.tools.hasGear() ? 'full' : app.tools.packOnly() ? 'pack' : app.tools.hasPack() ? 'all' : 'head' : k === 'figure' || k === 'pose' || k === 'addons' ? 'full' : 'all', k === 'figure' ? 'front' : 'iso');
+    app.camera.frame(k === 'scene' ? 'scene' : k === 'hair' ? 'head' : k === 'gear' ? !app.tools.hasGear() ? 'full' : app.tools.packOnly() ? 'pack' : app.tools.hasPack() ? 'all' : 'head' : k === 'figure' || k === 'pose' || k === 'addons' ? 'full' : 'all', angle);
   }
   for (let el of all('[data-tab]')) el.onclick = () => { app.compose.close(); switchTab(el.dataset.tab); };
   function avatarPanel() {

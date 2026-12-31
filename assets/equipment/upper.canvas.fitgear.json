@@ -1,0 +1,29 @@
+{
+  "format": "fitgear",
+  "schema": 1,
+  "id": "upper.canvas",
+  "material": "磨毛帆布",
+  "description": "双胸袋、金属按扣门襟和加厚肘部。",
+  "name": "帆布夹克",
+  "slot": "upper",
+  "order": 7,
+  "version": "1.0.0",
+  "source": "Fit Studio V5",
+  "license": "MIT",
+  "anchor": "Chest",
+  "model": {
+    "kind": "parametric",
+    "base": "jacket",
+    "detail": "canvas",
+    "padding": 12,
+    "roughness": 0.83
+  },
+  "compatibleMasks": [],
+  "parameters": [
+    "suit"
+  ],
+  "defaults": {
+    "suit": "#a16d43"
+  },
+  "thumbnail": "iso"
+}

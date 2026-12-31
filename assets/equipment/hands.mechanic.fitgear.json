@@ -1,0 +1,28 @@
+{
+  "format": "fitgear",
+  "schema": 1,
+  "id": "hands.mechanic",
+  "material": "合成革",
+  "description": "短腕魔术贴搭带，手背带分块护垫。",
+  "name": "短工装手套",
+  "slot": "hands",
+  "order": 3,
+  "version": "1.0.0",
+  "source": "Fit Studio V5",
+  "license": "MIT",
+  "anchor": "Wrist_L",
+  "model": {
+    "kind": "parametric",
+    "base": "neoprene",
+    "detail": "mechanic",
+    "roughness": 0.61
+  },
+  "compatibleMasks": [],
+  "parameters": [
+    "kit.rubber"
+  ],
+  "defaults": {
+    "kit.rubber": "#91603b"
+  },
+  "thumbnail": "iso"
+}

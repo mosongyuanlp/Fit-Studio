@@ -78,11 +78,12 @@ node scripts/gear.mjs check examples/gear/extra.beltPouch.fitgear.json
 | id | 槽位加点加局部键。局部键以英文字母开头，后续可用英文、数字、下划线和连字符，最多 48 字符，大小写敏感。命名应包含明确产品或作者信息，避免同名覆盖 |
 | version | 装备版本 x.y.z。修正外观可升补丁号。改变原点、缩放或槽位时用新 ID，保留旧条目以兼容旧项目 |
 | name、source、license | 均为 1–96 字符文本。授权未知时不要写 MIT |
+| material、description | 可选，1–160 字符文本，用于在装备目录和清单 JSON 中说明材质与造型特点 |
 | order、thumbnail | 顺序为 0–9999 的整数。iso 表示用模型即时渲染斜向缩略图 |
 | anchor | 从以下 22 个键中选一个。参数款记录主挂点，配对穿戴或各接头的位置由生成器处理 |
 | parameters、defaults | 参数名唯一且逐项对应。offset 三轴各 ±1200 mm，rotation 三轴各 ±180°，按 Rx × Ry × Rz 组成局部矩阵。scale 取 0.001–100000%，stretch 三轴各 10–400%，center 是布尔值 |
 | compatibleMasks | air 配件写兼容面罩的局部键，第一项用于不匹配时自动切换。无面罩可用时填 none。其他槽位使用空数组 |
-| model | 静态包为 glb 加 data。程序款为 parametric 加 base。上、下装还需 padding 和 roughness。原始模型的 stock 与 file 在本地素材包中解析 |
+| model | 静态包为 glb 加 data。程序款为 parametric 加 base，可选 detail 指向已登记的细分版型并声明 roughness。上、下装还需 padding 和 roughness。原始模型的 stock 与 file 在本地素材包中解析 |
 
 | 部位 | 键 |
 | --- | --- |

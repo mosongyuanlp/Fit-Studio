@@ -2,6 +2,8 @@
   "format": "fitgear",
   "schema": 1,
   "id": "pack.bcd",
+  "material": "尼龙与金属",
+  "description": "浮力背心、气瓶与水肺管路组合。",
   "name": "BCD 与气瓶",
   "slot": "pack",
   "order": 2,

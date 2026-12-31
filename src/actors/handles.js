@@ -47,25 +47,42 @@ function covered(p,[a,b,r]){
     Math.hypot(p.x-a.x-dx*t,p.y-a.y-dy*t)<r*(a.scale+(b.scale-a.scale)*t);
 }
 
+export function pointOccluded(renderer,layer,point,pos=screenPoint(renderer,point)){
+  if(!pos||!layer)return false;
+  const skullNode=layer.model.roots.skull;
+  if(skullNode){
+    const skull=screenPoint(renderer,compose(layer.transform,world(skullNode)).p);
+    if(skull && skull.z-pos.z>18 && Math.hypot(pos.x-skull.x,pos.y-skull.y)<70*skull.scale)return true;
+  }
+  return segments(jointsOnScreen(renderer,layer)).some(seg=>covered(pos,seg));
+}
+
 export function jointHandles(renderer,layers,active){
   const sets=layers.map(l=>({id:l.actor.id,points:jointsOnScreen(renderer,l)}));
   const foreground=sets.flatMap(set=>segments(set.points));
   const points=sets.find(s=>s.id===active)?.points||[];
+  for(const p of points)p.behind=foreground.some(seg=>covered(p,seg));
+  return placePins(renderer,points);
+}
+
+export function placePins(renderer,points){
   const {clientWidth:w,clientHeight:h}=renderer.cv;
+  const touch=globalThis.matchMedia?.('(any-pointer: coarse)')?.matches;
+  const radius=touch?19:14, gap=2*radius+1;
   const placed=[];
   // Always offer the far side as a separate target, with a leader back to
-  // the true pivot. A 30px gap keeps targets usable on touch screens.
+  // the true pivot. Match the CSS hit area, including hybrid touch laptops.
   for(const p of points.sort((a,b)=>b.z-a.z)){
     if(p.x<0||p.x>w||p.y<0||p.y>h)continue;
-    p.behind=foreground.some(seg=>covered(p,seg)) ||
+    p.behind=p.behind ||
       placed.some(q=>q.z-p.z>40&&Math.hypot(q.x-p.x,q.y-p.y)<20);
     const side=p.id.endsWith('_R')?-1:1;
     for(let i=0;i<=80;i++){
-      const dist=i?31*Math.ceil(i/12):0;
+      const dist=i?(gap+2)*Math.ceil(i/12):0;
       const angle=(i-1)*Math.PI/6;
-      p.left=clamp(p.x+side*dist*Math.cos(angle),13,w-13);
-      p.top=clamp(p.y+dist*Math.sin(angle),13,h-13);
-      if(placed.every(q=>Math.hypot(q.left-p.left,q.top-p.top)>=29))break;
+      p.left=clamp(p.x+side*dist*Math.cos(angle),radius,w-radius);
+      p.top=clamp(p.y+dist*Math.sin(angle),radius,h-radius);
+      if(placed.every(q=>Math.hypot(q.left-p.left,q.top-p.top)>=gap))break;
     }
     placed.push(p);
   }

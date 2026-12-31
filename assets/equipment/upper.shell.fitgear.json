@@ -1,0 +1,29 @@
+{
+  "format": "fitgear",
+  "schema": 1,
+  "id": "upper.shell",
+  "material": "防雨涂层",
+  "description": "立领、前中拉链、斜插袋和拼色肩线。",
+  "name": "冲锋夹克",
+  "slot": "upper",
+  "order": 8,
+  "version": "1.0.0",
+  "source": "Fit Studio V5",
+  "license": "MIT",
+  "anchor": "Chest",
+  "model": {
+    "kind": "parametric",
+    "base": "jacket",
+    "detail": "shell",
+    "padding": 9,
+    "roughness": 0.32
+  },
+  "compatibleMasks": [],
+  "parameters": [
+    "suit"
+  ],
+  "defaults": {
+    "suit": "#c75329"
+  },
+  "thumbnail": "iso"
+}

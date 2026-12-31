@@ -2,6 +2,8 @@
   "format": "fitgear",
   "schema": 1,
   "id": "extra.radio",
+  "material": "塑料",
+  "description": "胸前对讲机，带天线、扬声器和按键。",
   "name": "对讲机",
   "slot": "extra",
   "order": 2,

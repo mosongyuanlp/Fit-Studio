@@ -1,11 +1,19 @@
 import { createShapes } from './mesh.js';
 import { normals } from './normals.js';
 import { createWriter } from '../io/export.js';
-import { objectPose } from '../project/objects.js';
+import { objectPose, objectTypes } from '../project/objects.js';
 import { X, Z } from '../core/math.js';
 
 // All authored vertices are relative to the object's bottom centre.
 function equipmentCase({box,cyl}){
+  const [,gripY]=objectTypes.case.grip;
+  for(const x of [-107,107]){
+    box('Seal',[x,356,0],[56,18,68],5);
+    box('Alloy',[x,398,0],[20,86,24],5);
+    cyl('Dark',[x,371,0],7,28,Z,1,16);
+  }
+  cyl('Alloy',[0,gripY,0],10,234,X,2,24);
+  cyl('Dark',[0,gripY,0],14,184,X,3,24);
   box('Shell',[0,173,0],[560,332,360],18,.2);
   box('Seal',[0,272,0],[583,16,380],6,.16);
   box('Shell',[0,312,0],[576,68,376],11,.16);
@@ -58,7 +66,26 @@ function plinth({box}){
   box('Frame',[0,220,0],[897,9,647],2,.1);
   box('Shell',[0,232,0],[900,16,650],4,.1);
 }
-const models={case:equipmentCase,bench,block:plinth};
+function wallPanel({box}){
+  box('Seal',[0,45,0],[2396,90,140],4);
+  box('Shell',[0,1135,-4],[2388,2090,124],6);
+  box('Frame',[0,2188,0],[2400,24,140],4);
+  for(const x of [-1186,1186])box('Frame',[x,1135,0],[24,2090,136],3);
+  box('Frame',[0,920,62],[2360,22,16],2);
+}
+function stairBlock({box}){
+  box('Seal',[0,10,0],[1192,20,952],3);
+  box('Shell',[0,98,0],[1188,164,956],5);
+  box('Shell',[0,270,-160],[1188,180,636],5);
+  box('Shell',[0,450,-320],[1188,180,316],5);
+  for(const [y,z] of [[176,466],[356,146],[536,-174]])box('Frame',[0,y,z],[1180,8,26],2);
+  for(const x of [-596,596]){
+    box('Frame',[x,90,0],[8,176,960],2);
+    box('Frame',[x,270,-160],[8,176,640],2);
+    box('Frame',[x,450,-320],[8,176,320],2);
+  }
+}
+const models={case:equipmentCase,bench,block:plinth,wall:wallPanel,steps:stairBlock};
 function buildObject(o){
   const ctx={nodes:[],mats:{},model:{},rig:{}};
   const shapes=createShapes(ctx);
@@ -78,7 +105,7 @@ function buildObject(o){
 // Session-scoped cache. Editing transforms never rebuilds the model.
 export function objectLayers(){
   const cache=new Map();
-  return doc=>{
+  return (doc,layers)=>{
     const live=new Set(doc.world.objects.filter(o=>o.visible).map(o=>o.id));
     for(const id of cache.keys())if(!live.has(id))cache.delete(id);
     return doc.world.objects.filter(o=>o.visible).map(o=>{
@@ -88,7 +115,7 @@ export function objectLayers(){
         cache.set(o.id,rec);
       }
       rec.model.mats.Shell.c=o.color;
-      return {kind:'object',object:o,model:rec.model,transform:objectPose(o)};
+      return {kind:'object',object:o,model:rec.model,transform:objectPose(o,layers)};
     });
   };
 }

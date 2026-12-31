@@ -1,5 +1,6 @@
 /dist/
 /private/
+.workbuddy/
 node_modules/
 local.json
 .env*
@@ -27,3 +28,9 @@ Thumbs.db
 !examples/gear/beltPouch.glb
 !assets/previews/camera_[1-4].png
 !assets/previews/staging.png
+!assets/previews/carry.png
+!assets/previews/promask.png
+!assets/previews/hair.png
+!assets/previews/advice.png
+!assets/previews/outfit.png
+!assets/previews/director.png

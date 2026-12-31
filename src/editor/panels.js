@@ -5,6 +5,8 @@ import { createCamera } from './camera.js';
 import { createGear } from './equipment.js';
 import { createLayout } from './layout.js';
 import { createFigurePanel } from './measurements.js';
+import { createFitCheck } from './fit-check.js';
+import { createHairEdit } from './hair-edit.js';
 import { createHairPanel } from './hair.js';
 import { createPosePanel } from './poses.js';
 import { createExtras } from './attachments.js';
@@ -13,6 +15,9 @@ import { createShelf } from './shelf.js';
 import { installGearFiles } from './gear-files.js';
 import { createComposition } from './composition.js';
 import { createSaves } from './files.js';
+import { createAdvisor } from './advisor.js';
+import { createOutfitPanel } from './outfit-panel.js';
+import { createDirector } from './director.js';
 
 export function installPanels(app) {
   app.tools = createTools(app);
@@ -21,6 +26,8 @@ export function installPanels(app) {
   app.gear = createGear(app);
   app.layout = createLayout(app);
   app.figurePanel = createFigurePanel(app);
+  app.fitCheck = createFitCheck(app);
+  app.hairEdit = createHairEdit(app);
   app.hairPanel = createHairPanel(app);
   app.joints=createJointControls(app);
   app.posePanel = createPosePanel(app);
@@ -30,4 +37,7 @@ export function installPanels(app) {
   app.saves = createSaves(app);
   app.compose = createComposition(app);
   app.gearFiles = installGearFiles(app);
+  app.advisor = createAdvisor(app);
+  app.outfit = createOutfitPanel(app);
+  app.director = createDirector(app);
 }

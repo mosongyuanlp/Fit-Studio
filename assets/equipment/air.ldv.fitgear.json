@@ -2,6 +2,8 @@
   "format": "fitgear",
   "schema": 1,
   "id": "air.ldv",
+  "material": "复合材料",
+  "description": "侧置供气调节器，可调位置或取下手持。",
   "name": "SCBA 调节器",
   "slot": "air",
   "order": 2,

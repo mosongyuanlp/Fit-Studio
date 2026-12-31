@@ -2,6 +2,8 @@
   "format": "fitgear",
   "schema": 1,
   "id": "extra.fieldCase",
+  "material": "塑料与金属",
+  "description": "右手挂件。多人交接请使用场景里的设备箱。",
   "name": "手提设备箱",
   "slot": "extra",
   "order": 3,

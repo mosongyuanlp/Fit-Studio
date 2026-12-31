@@ -1,0 +1,28 @@
+{
+  "format": "fitgear",
+  "schema": 1,
+  "id": "hands.gauntlet",
+  "material": "丁腈橡胶",
+  "description": "加长扩口袖筒，腕部带环形褶皱与双色包边。",
+  "name": "长筒防化手套",
+  "slot": "hands",
+  "order": 4,
+  "version": "1.0.0",
+  "source": "Fit Studio V5",
+  "license": "MIT",
+  "anchor": "Wrist_L",
+  "model": {
+    "kind": "parametric",
+    "base": "rubber",
+    "detail": "gauntlet",
+    "roughness": 0.24
+  },
+  "compatibleMasks": [],
+  "parameters": [
+    "kit.rubber"
+  ],
+  "defaults": {
+    "kit.rubber": "#267275"
+  },
+  "thumbnail": "iso"
+}

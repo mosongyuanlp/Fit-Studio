@@ -2,6 +2,8 @@
   "format": "fitgear",
   "schema": 1,
   "id": "mask.ocean",
+  "material": "硅胶与透明镜片",
+  "description": "覆盖眼鼻与口部的潜水全面罩。",
   "name": "潜水全面罩",
   "slot": "mask",
   "order": 5,

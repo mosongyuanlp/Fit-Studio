@@ -2,6 +2,8 @@
   "format": "fitgear",
   "schema": 1,
   "id": "pack.scba",
+  "material": "织带与金属",
+  "description": "含气瓶、肩带、背架和供气管路。",
   "name": "SCBA 背架",
   "slot": "pack",
   "order": 1,

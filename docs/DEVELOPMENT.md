@@ -27,10 +27,13 @@ node scripts/check.mjs
 | 构建、测试和迁移检查 | `node scripts/check.mjs` | dist 文件和测试结果 |
 | 同步发行成品 | `node scripts/check.mjs --refresh` | 更新根目录内的编辑器、手册和自检页 |
 | 验证源码与发行版 | `node scripts/check.mjs --verify` | 比较三个成品与重新构建的字节 |
+| 软件渲染像素回归 | `node scripts/browser-ci.mjs` | 双人穿戴、灯光、景深与参考通道 |
+| 桌面浏览器验收 | `node scripts/desktop-check.mjs` | 实际渲染后端、四人预览、触控模拟、下载与重开 |
 | 单测载入与保存 | `node --test tests/document.test.mjs` | 仅运行指定测试 |
 | 重建两份演示存档 | `node scripts/examples.mjs` | 覆盖 examples 下两份示例，先备份改动 |
+| 重建双人交接 | `node scripts/carry-example.mjs` | 用手掌挂点计算站位，写入 examples/Carry.fit.json |
 
-也可用 `npm run check`、`npm run refresh` 和 `npm run verify`。用 Git 比较变动范围，保留三个已同步的根目录 HTML 并忽略 `dist`。`Start_Here.html` 直接引用示例、预览和成品，路径变动后需同步维护。
+也可用 `npm run check`、`npm run refresh`、`npm run verify` 和 `npm run desktop`。桌面验收使用已安装的浏览器，`CHROME_BIN` 和 `STUDIO_HTML` 选项见 [测试与排错](TESTING.md)。用 Git 比较变动范围，保留三个已同步的根目录 HTML 并忽略 `dist`。`Start_Here.html` 直接引用示例、预览和成品，路径变动后需同步维护。
 
 ## 不用界面直接导出模型
 
@@ -57,6 +60,8 @@ node scripts/export.mjs examples/Two_Characters.fit.json dist/active.glb --activ
 | 衣服和鞋靴 | `src/equipment/catalog.js` | clothes、actors/body、actor-codec |
 | 新挂件与参数款 | [装备模型标准](EQUIPMENT_STANDARD.md) | gear-index、registry、inventory、editor/gear-files |
 | 构图、机位 | `src/editor/composition.js` | project/world、render/webgl、camera |
+| 实时预览与触控 | `src/editor/camera.js` | editor/preview、actors/handles、render/webgl、tests/interaction.test.mjs |
+| 自检页 | `web/browser-check.html` | scripts/browser-check.mjs、tests/browser-smoke.js、scripts/four-person.mjs |
 | 图鉴与 PNG | `src/render/prints.js` | framing、print-panel、io/zip |
 | 场景站位 | `src/project/document.js` | session、editor/cast、io/scene-glb |
 | 保存项目 | `src/project/actor-codec.js` | document、session、editor/files |
@@ -95,6 +100,6 @@ git diff --stat
 ## 新增一件独立场景物件
 
 1. 先在 tests/staging.test.mjs 补场景往返、未知类型拒绝、隐藏与导出测试。检查旧项目无 objects 时能正常打开。
-2. 在 src/project/objects.js 的 objectTypes 登记稳定 kind、名称、主色和宽高深。用 src/geometry/scenery.js 的形状函数创建物件，支点置于底面中央，主色使用 Shell。在 web/index.html 的场景物件区加同名 data-create 按钮。
+2. 在 src/project/objects.js 的 objectTypes 登记稳定 kind、名称、主色和宽高深。可用 grip 声明手持接触点的模型坐标，默认使用顶面中心。用 src/geometry/scenery.js 的形状函数创建物件，支点置于底面中央，主色使用 Shell。在 web/index.html 的场景物件区加同名 data-create 按钮。
 3. 俯视图、选中、位置、旋转、比例、颜色、落地、复制、显隐与删除复用现有面板。新增交互在 src/editor/objects.js 中绑定。不要为世界物件创建人物资源或蒙皮。
 4. 用示例试摆，旋转物件后验证落地，复核整场 PNG、仅人物 PNG 和 Blender 导入。修改内置示例后同步 README、预览图、离线版与手册。

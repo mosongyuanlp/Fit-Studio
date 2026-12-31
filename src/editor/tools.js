@@ -5,6 +5,16 @@ import { equipmentPresent, wardrobe } from '../equipment/catalog.js';
 
 function createTools(app) {
   let noticeTimer;
+  // A file picker can complete after a cast change, undo or project reload.
+  // A new document may reuse the same actor ID.
+  function importTarget(){
+    const doc=app.doc,id=doc.active,state=app.state;
+    return ()=>{
+      if(doc===app.doc && id===doc.active && state===app.state)return true;
+      note('人物或项目已切换，本次导入已取消');
+      return false;
+    };
+  }
   const headOnly = () => app.state.kit.pack === 'none',
     packOnly = () => !hasFace() && hasPack(),
     hasAir = () => app.state.mode === 'scba' || app.state.mode === 'loose',
@@ -49,7 +59,7 @@ function createTools(app) {
       d.type = i ? 'number' : 'range';
       d.min = low;
       d.max = high;
-      d.step = ['dims','jrot'].includes(parent) ? .1 : 1;
+      d.step = parent==='objectRows' ? .01 : ['dims','jrot','knotRows'].includes(parent) ? .1 : 1;
       d.value = value;
       d.setAttribute('aria-label', title);
       el.append(d);
@@ -76,14 +86,8 @@ function createTools(app) {
       el
     };
   }
-  let pending = false;
   function requestBuild() {
-    if (pending) return;
-    pending = true;
-    requestAnimationFrame(() => {
-      pending = false;
-      app.camera.rebuild(false);
-    });
+    app.camera.request(true);
   }
   function resetPart(id) {
     delete app.state.offsets[id];
@@ -111,6 +115,7 @@ function createTools(app) {
     return [c.upper, c.mask !== 'none' ? c.mask : null, c.pack !== 'none' ? c.pack : null].map((v, i) => v && wardrobe[['upper', 'mask', 'pack'][i]][1][v]).filter(Boolean).join(' · ');
   }
   return {
+    importTarget,
     toggles,
     viewScope,
     offset,

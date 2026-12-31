@@ -15,6 +15,7 @@ function createHairPanel(app) {
       el.classList.toggle('active', h.style === key);
       el.onclick = () => {
         app.history.record();
+        if(h.style!==key)delete h.points;
         h.style = key;
         resetHairMovement();
         app.hDrag = false;
@@ -28,6 +29,9 @@ function createHairPanel(app) {
     $('hairColor').value = h.color;
     $('tuck').checked = h.tuck;
     $('hairScope').textContent = app.scope === 'body' ? '恢复穿戴' : '仅看人物';
+    app.hairEdit.sync();
+    $('zones').hidden=!app.engine.roots.hairPoints;
+    if (!$('zones').hidden) $('hpin').checked=app.hDrag;
     if (h.style === 'none') return;
     let keys = {
       volume: '蓬松度',
@@ -79,6 +83,7 @@ function createHairPanel(app) {
   };
   $('hpin').onchange = () => {
     app.hDrag = $('hpin').checked;
+    if(app.hDrag)app.hairEdit.show(false);
     app.camera.pins();
   };
   $('tuck').onchange = () => {

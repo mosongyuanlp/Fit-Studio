@@ -1,8 +1,12 @@
-import { compose, world, mix, sub } from '../core/math.js';
+import { compose, world, mix, sub, add, mul, cross, cos, sin } from '../core/math.js';
 import { need } from '../io/mesh-reader.js';
 
 export const directions={front:'正面',right:'右视',back:'背面',left:'左视',top:'俯视'};
 export const standardViews=['front','right','back'];
+export function cameraAxes({yaw:y,pitch:p,roll:a=0}){
+  const z=[cos(p)*sin(y),sin(p),cos(y)*cos(p)],x=[cos(y),0,-sin(y)],r=cross(z,x);
+  return [add(mul(x,cos(a)),mul(r,sin(a))),sub(mul(r,cos(a)),mul(x,sin(a))),z];
+}
 const angles={front:[0,0],right:[Math.PI/2,0],back:[Math.PI,0],left:[-Math.PI/2,0],
   top:[0,Math.PI/2],iso:[.59,.26]};
 

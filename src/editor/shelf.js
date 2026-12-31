@@ -41,8 +41,9 @@ function createShelf(app) {
     }
     $('shelfStatus').textContent = catalogue.size + ' 件 · ' + (dbLib ? '本机库' : '当前会话');
   }
-  function openStock() {
+  function openStock(persist=true) {
     refreshOwned();
+    if(!persist)return;
     try {
       let req = indexedDB.open('fitStudioWardrobe4', 1);
       req.onupgradeneeded = () => req.result.createObjectStore('items');
@@ -95,6 +96,7 @@ function createShelf(app) {
       suit: q.suit,
       color: q.color,
       lower: q.lower,
+      separation: q.separation,
       fitX: q.fitX,
       fitY: q.fitY,
       fitZ: q.fitZ,
@@ -140,10 +142,7 @@ function createShelf(app) {
         app.extras.capacity(mesh);
         app.history.record();
         let it = app.extras.installMesh(mesh, o.anchor);
-        for (let k of ['color', 'center', 'scale', 'stretch', 'tint']) it[k] = Array.isArray(o[k]) ? [...o[k]] : o[k];
-        Object.assign(it,gearIdentity(o));
-        app.state.offsets[it.id] = [...o.p];
-        app.state.angles[it.id] = [...o.r];
+        fitOwned(app.state,it,o);
         app.camera.rebuild();
         app.extras.locate();
         app.tools.note('已加装，可到「挂件」继续微调');
@@ -179,6 +178,12 @@ function createShelf(app) {
     newStock(m);
     app.closet.goShelf();
   });
+  function fitOwned(state,it,o) {
+    for (let k of ['color', 'center', 'scale', 'stretch', 'tint']) it[k] = Array.isArray(o[k]) ? [...o[k]] : o[k];
+    Object.assign(it,gearIdentity(o));
+    state.offsets[it.id] = [...o.p];
+    state.angles[it.id] = [...o.r];
+  }
   function checkEntry(q) {
     gearIdentity(q);
     need(typeof q.name === 'string' && q.name.length <= 96);
@@ -196,7 +201,7 @@ function createShelf(app) {
     }
     let vec = (v, a, b) => Array.isArray(v) && v.length === 3 && v.every(x => Number.isFinite(x) && x >= a && x <= b);
     need(q.type === 'item' && Object.hasOwn(app.engine.anchors.anchors, q.anchor) && vec(q.p, -2000, 2000) && vec(q.r, -180, 180) && vec(q.stretch, 10, 400) && Number.isFinite(q.scale) && q.scale >= .001 && q.scale <= 100000 && /^#[0-9a-f]{6}$/i.test(q.color) && q.bytes.length < 33000000);
-    assetOf(Uint8Array.from(atob(q.bytes), a => a.charCodeAt(0)).buffer, q.name);
+    return assetOf(Uint8Array.from(atob(q.bytes), a => a.charCodeAt(0)).buffer, q.name);
   }
   $('qStock').oninput = () => refreshOwned();
   on('saveLibrary', () => {
@@ -231,6 +236,7 @@ function createShelf(app) {
   return {
     openStock,
     applyOwned,
+    checkEntry, fitOwned,
     catalogue
   };
 }

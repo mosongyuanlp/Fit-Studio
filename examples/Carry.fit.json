@@ -1,0 +1,367 @@
+{
+  "format": "fit5",
+  "version": 1,
+  "units": "mm",
+  "title": "双人交接 · 器材箱",
+  "actors": [
+    {
+      "id": "p1",
+      "name": "救援员",
+      "position": [
+        -388,
+        0,
+        80
+      ],
+      "rotation": [
+        0,
+        38,
+        0
+      ],
+      "state": {
+        "sex": "F",
+        "height": 168,
+        "weight": 57,
+        "bust": 88,
+        "waistCm": 68,
+        "hips": 94,
+        "shoulders": 39,
+        "kit": {
+          "upper": "jacket",
+          "lower": "cargo",
+          "head": "none",
+          "mask": "pro",
+          "air": "ldv",
+          "pack": "scba",
+          "hands": "neoprene",
+          "feet": "high",
+          "color": "#137b84",
+          "pants": "#373f48",
+          "trim": "#ffb12e",
+          "equip": "#f5b137",
+          "rubber": "#252c39",
+          "tank": "#ced6dc",
+          "stash": true
+        },
+        "shape": {
+          "neckDelta": -12,
+          "rib": 0,
+          "seat": 0,
+          "level": 0,
+          "gap": 0,
+          "round": 100
+        },
+        "locks": {},
+        "lower": {
+          "gridWidth": 100,
+          "gridUp": 0,
+          "ventSize": 100,
+          "ventUp": 0,
+          "ventOut": 0,
+          "ventPitch": 0
+        },
+        "hair": {
+          "style": "bun",
+          "color": "#392a29",
+          "volume": 54,
+          "length": 100,
+          "fringe": 0,
+          "part": 0,
+          "templeL": 0,
+          "templeR": 0,
+          "tie": 0,
+          "swing": 0,
+          "lift": 0,
+          "curl": 10,
+          "tuck": true,
+          "strap": 0
+        },
+        "skin": "#e3b097",
+        "suit": "#3b5156",
+        "stance": "stand",
+        "joints": {
+          "Neck": [
+            16,
+            26,
+            0
+          ],
+          "Arm_L": [
+            -17,
+            0,
+            19
+          ],
+          "Elbow_L": [
+            -39,
+            0,
+            -9
+          ],
+          "Hand_L": [
+            55,
+            0,
+            -8
+          ]
+        },
+        "grip": false,
+        "tape": false,
+        "extras": [],
+        "color": "#ffb125",
+        "mode": "scba",
+        "side": 1,
+        "glass": 21,
+        "tank": "silver",
+        "fitX": 100,
+        "fitY": 100,
+        "fitZ": 100,
+        "packSize": 100,
+        "shoulder": 0,
+        "waist": 0,
+        "hoseDrop": 0,
+        "offsets": {},
+        "angles": {},
+        "guide": true,
+        "showStrap": true,
+        "showHose": true
+      }
+    },
+    {
+      "id": "p2",
+      "name": "搭档",
+      "position": [
+        535,
+        0,
+        36
+      ],
+      "rotation": [
+        0,
+        -48,
+        0
+      ],
+      "state": {
+        "sex": "M",
+        "height": 180,
+        "weight": 76,
+        "bust": 101,
+        "waistCm": 82,
+        "hips": 99,
+        "shoulders": 45,
+        "kit": {
+          "upper": "tee",
+          "lower": "cargo",
+          "head": "none",
+          "mask": "none",
+          "air": "none",
+          "pack": "none",
+          "hands": "none",
+          "feet": "boots",
+          "color": "#137b84",
+          "pants": "#303e52",
+          "trim": "#ffbf6a",
+          "equip": "#e8b1b6",
+          "rubber": "#252c39",
+          "tank": "#ced6dc",
+          "stash": true
+        },
+        "shape": {
+          "neckDelta": -12,
+          "rib": 0,
+          "seat": 0,
+          "level": 0,
+          "gap": 0,
+          "round": 100
+        },
+        "locks": {},
+        "lower": {
+          "gridWidth": 100,
+          "gridUp": 0,
+          "ventSize": 100,
+          "ventUp": 0,
+          "ventOut": 0,
+          "ventPitch": 0
+        },
+        "hair": {
+          "style": "crop",
+          "color": "#392a29",
+          "volume": 54,
+          "length": 100,
+          "fringe": 0,
+          "part": 0,
+          "templeL": 0,
+          "templeR": 0,
+          "tie": 0,
+          "swing": 0,
+          "lift": 0,
+          "curl": 10,
+          "tuck": true,
+          "strap": 0
+        },
+        "skin": "#e3b097",
+        "suit": "#407683",
+        "stance": "stand",
+        "joints": {
+          "Neck": [
+            21,
+            -16,
+            0
+          ],
+          "Arm_R": [
+            -21,
+            0,
+            -13
+          ],
+          "Elbow_R": [
+            -37,
+            0,
+            7
+          ],
+          "Hand_R": [
+            38,
+            6,
+            8
+          ]
+        },
+        "grip": false,
+        "tape": false,
+        "extras": [],
+        "color": "#ffb125",
+        "mode": "none",
+        "side": 1,
+        "glass": 21,
+        "tank": "silver",
+        "fitX": 100,
+        "fitY": 100,
+        "fitZ": 100,
+        "packSize": 100,
+        "shoulder": 0,
+        "waist": 0,
+        "hoseDrop": 0,
+        "offsets": {},
+        "angles": {},
+        "guide": true,
+        "showStrap": true,
+        "showHose": true
+      }
+    }
+  ],
+  "active": "p1",
+  "world": {
+    "objects": [
+      {
+        "id": "o1",
+        "kind": "case",
+        "name": "转运箱",
+        "visible": true,
+        "color": "#e7792f",
+        "scale": 72,
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          90,
+          0
+        ],
+        "parent": {
+          "actor": "p1",
+          "anchor": "Hand_L"
+        }
+      }
+    ],
+    "ground": {
+      "visible": true,
+      "width": 6000,
+      "depth": 6000,
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "yaw": 0,
+      "color": "#d6e0e0",
+      "rough": 0.84,
+      "metal": 0,
+      "grid": false,
+      "step": 250,
+      "minor": "#a9babe",
+      "major": "#809ca2",
+      "includeGLB": true
+    }
+  },
+  "shots": [
+    {
+      "id": "c1",
+      "name": "01　交接全景",
+      "group": true,
+      "focus": "scene",
+      "scope": "both",
+      "camera": {
+        "yaw": 0.08,
+        "pitch": 0.12,
+        "span": 2160,
+        "target": [
+          25,
+          880,
+          0
+        ],
+        "roll": 0,
+        "aspect": "4:3",
+        "focal": 55
+      }
+    },
+    {
+      "id": "c2",
+      "name": "02　提手特写",
+      "group": true,
+      "focus": "scene",
+      "scope": "both",
+      "camera": {
+        "yaw": 0.45,
+        "pitch": 0.2,
+        "span": 750,
+        "target": [
+          0,
+          776,
+          155
+        ],
+        "roll": 0,
+        "aspect": "4:3",
+        "focal": 85
+      }
+    },
+    {
+      "id": "c3",
+      "name": "03　双人半身",
+      "group": true,
+      "focus": "scene",
+      "scope": "both",
+      "camera": {
+        "yaw": -0.28,
+        "pitch": 0.14,
+        "span": 1540,
+        "target": [
+          0,
+          1171,
+          155
+        ],
+        "roll": 0,
+        "aspect": "3:2",
+        "focal": 65
+      }
+    }
+  ],
+  "assets": {},
+  "focus": "scene",
+  "camera": {
+    "yaw": 0.08,
+    "pitch": 0.12,
+    "span": 2160,
+    "target": [
+      25,
+      880,
+      0
+    ],
+    "roll": 0,
+    "aspect": "4:3",
+    "focal": 55
+  },
+  "group": true,
+  "scope": "both"
+}

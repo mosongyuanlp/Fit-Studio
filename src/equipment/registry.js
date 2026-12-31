@@ -37,9 +37,28 @@ export function rigSettings(s){
   }
   return changed?{...s,kit,variants:s.kit}:s;
 }
+const colorKeys={hands:'gloveColor',feet:'bootColor'};
+export function hoodColor(s){
+  return modelKey('upper',s.kit.upper)==='haz' && !s.kit.hoodOverride ? s.suit : s.kit.rubber;
+}
+export function setHoodColor(s,value){
+  const c=s.kit;
+  // Old saves shared this swatch. Resolve inherited colors before overwriting it.
+  c.gloveColor??=c.rubber;
+  c.bootColor??=c.rubber;
+  c.rubber=value;
+  c.hoodOverride=true;
+}
+export function parameterValue(s,rec,key){
+  if(key==='kit.rubber' && rec.slot==='head')return hoodColor(s);
+  if(key==='kit.rubber' && colorKeys[rec.slot])return s.kit[colorKeys[rec.slot]]??s.kit.rubber;
+  return key.startsWith('kit.')?s.kit[key.slice(4)]:s[key];
+}
 export function applyDefaults(s,rec){
   for(const [key,value] of Object.entries(rec.defaults)){
-    if(key.startsWith('kit.'))s.kit[key.slice(4)]=value;
+    if(key==='kit.rubber' && rec.slot==='head')setHoodColor(s,value);
+    else if(key==='kit.rubber' && colorKeys[rec.slot])s.kit[colorKeys[rec.slot]]=value;
+    else if(key.startsWith('kit.'))s.kit[key.slice(4)]=value;
     else s[key]=value;
   }
 }

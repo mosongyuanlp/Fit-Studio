@@ -2,6 +2,8 @@
   "format": "fitgear",
   "schema": 1,
   "id": "lower.active",
+  "material": "弹力针织",
+  "description": "合身长裤，裤腿两侧有弧线饰条。",
   "name": "运动裤",
   "slot": "lower",
   "order": 0,

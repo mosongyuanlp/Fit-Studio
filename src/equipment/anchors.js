@@ -39,8 +39,9 @@ function createAnchors(ctx) {
       Ankle: [b['Foot_' + d], O]
     };
     if (id == 'Socket') {
-      let p = dock(ctx.settings.side);
-      return [ctx.roots.mask, at(p, [0, 0, 6.75]), p.r];
+      // Keep the offset axes of existing fit4/fit5 attachments in mask space.
+      const p=dock(ctx.settings.side);
+      return [ctx.roots.mask, at(p, [0,0,6.75+(ctx.settings.separation?.port||0)]), p.r];
     }
     return dict[id.split('_')[0]];
   }
@@ -83,6 +84,7 @@ function createAnchors(ctx) {
   }
   return {
     anchors,
+    mount,
     makeTapes,
     mountAll
   };

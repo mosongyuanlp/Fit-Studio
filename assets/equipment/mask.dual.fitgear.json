@@ -2,6 +2,8 @@
   "format": "fitgear",
   "schema": 1,
   "id": "mask.dual",
+  "material": "橡胶与塑料",
+  "description": "遮住口鼻的半面罩，左右各有一个罐体。",
   "name": "双罐半面罩",
   "slot": "mask",
   "order": 2,

@@ -1,5 +1,6 @@
 import { verifyProps, MAX_ACTOR_PROPS } from './limits.js';
 import { assetOf, b64, need } from '../io/mesh-reader.js';
+import { hairPointSpecs, setHairPoint } from '../actors/hair-points.js';
 import { chinLimits, cuts, defaults, hairBase, hairLimits } from '../core/defaults.js';
 import { jointNames, poses } from '../actors/poses.js';
 import { clamp, max, tint } from '../core/math.js';
@@ -7,13 +8,31 @@ import { fineShape, linkFigure, linkedKeys, measureList, measurements, syncAnato
 import { equipmentPresent, legacyKit, syncMode, wardrobe } from '../equipment/catalog.js';
 import { neckDelta } from '../actors/neck.js';
 import { draftIdentity } from '../equipment/import.js';
+import { setSeparation } from '../equipment/inspection.js';
 
 export function gearIdentity(o){
   if(o.gearId===undefined)return {};
   if(o.gearRevision!==undefined)return draftIdentity(o.gearId,o.gearRevision);
   need(typeof o.gearId==='string' && /^extra\.[A-Za-z][A-Za-z0-9_-]{0,47}$/.test(o.gearId) &&
     [o.gearVersion,o.source,o.license].every(v=>typeof v==='string' && v.length<=96),'请检查挂件来源信息');
-  return {gearId:o.gearId,gearVersion:o.gearVersion,source:o.source,license:o.license};
+  const meta={gearId:o.gearId,gearVersion:o.gearVersion,source:o.source,license:o.license};
+  for(const k of ['material','description']){
+    if(typeof o[k]==='string' && o[k].trim() && o[k].length<=160)meta[k]=o[k];
+  }
+  return meta;
+}
+
+export function findBankEntry(bank, label, bytes, kind = 'mesh') {
+  for (const entry of bank.entries()) {
+    const m = entry[1];
+    if ((m.kind || 'mesh') !== kind || m.label !== label || m.bytes.byteLength !== bytes.byteLength) continue;
+    let same = true;
+    for (let i = 0; i < bytes.byteLength; i++) {
+      if (m.bytes[i] !== bytes[i]) { same = false; break; }
+    }
+    if (same) return entry;
+  }
+  return null;
 }
 
 function createAssets(ctx) {
@@ -21,8 +40,9 @@ function createAssets(ctx) {
     anchors
   } = ctx.anchors;
   function addMesh(s, mesh, anchor = 'Chest') {
-    let key = 'asset' + ++ctx.store.uid;
-    ctx.store.bank.set(key, mesh);
+    const existing = findBankEntry(ctx.store.bank, mesh.label, mesh.bytes);
+    const key = existing ? existing[0] : 'asset' + ++ctx.store.uid;
+    if (!existing) ctx.store.bank.set(key, mesh);
     let item = {
       asset: key,
       id: 'Extra' + ++ctx.store.uid,
@@ -77,9 +97,11 @@ function createAssets(ctx) {
       for (let [k, spec] of Object.entries(wardrobe)) {
         if (a.kit && Object.hasOwn(spec[1], a.kit[k])) s.kit[k] = a.kit[k];
       }
-      for (let k of ['pants', 'trim', 'equip', 'rubber', 'tank', 'color']) if (ok(a.kit?.[k])) s.kit[k] = a.kit[k];
+      for (let k of ['pants', 'trim', 'equip', 'rubber', 'gloveColor', 'bootColor', 'tank', 'color']) if (ok(a.kit?.[k])) s.kit[k] = a.kit[k];
+      if(a.kit?.hoodOverride===true && ok(a.kit.rubber))s.kit.hoodOverride=true;
       for (let [k, [, l, h]] of Object.entries(fineShape)) if (Number.isFinite(a.shape?.[k])) s.shape[k] = clamp(a.shape[k], l, h);
       syncMode(s);
+      setSeparation(s,a.separation);
     } else {
       legacyKit(s, s.mode);
       s.kit.pants = tint(s.suit, .72);
@@ -102,6 +124,7 @@ function createAssets(ctx) {
       if (ok(q.color)) h.color = q.color;
       h.tuck = !!q.tuck;
       for (let [k, [lo, hi]] of Object.entries(hairLimits)) if (Number.isFinite(q[k])) h[k] = clamp(q[k], lo, hi);
+      if(q.points)for(const id of Object.keys(hairPointSpecs(h.style)))setHairPoint(h,id,q.points[id]);
       let ids = new Set(),
         assets = ctx.store.decoded || new Map();
       need(Array.isArray(a.extras) && a.extras.length <= MAX_ACTOR_PROPS);
@@ -133,7 +156,10 @@ function createAssets(ctx) {
         });
       }
     }
-    verifyProps(s.extras.map(o => ctx.store.bank.get(o.asset)));
+    verifyProps(s.extras.map(o => {
+      const m = ctx.store.bank.get(o.asset);
+      return m && (m.kind || 'mesh') === 'mesh' ? m : null;
+    }));
     if (!equipmentPresent(s)) s.guide = true;
     return s;
   }

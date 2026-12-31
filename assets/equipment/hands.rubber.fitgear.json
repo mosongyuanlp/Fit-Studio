@@ -2,6 +2,8 @@
   "format": "fitgear",
   "schema": 1,
   "id": "hands.rubber",
+  "material": "橡胶",
+  "description": "光滑长筒，开口延伸到前臂上部。",
   "name": "长橡胶手套",
   "slot": "hands",
   "order": 2,

@@ -2,6 +2,8 @@
   "format": "fitgear",
   "schema": 1,
   "id": "feet.high",
+  "material": "橡胶",
+  "description": "高筒胶靴，深色包边与窄饰条。",
   "name": "高筒胶靴",
   "slot": "feet",
   "order": 1,

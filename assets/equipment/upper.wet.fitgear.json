@@ -2,6 +2,8 @@
   "format": "fitgear",
   "schema": 1,
   "id": "upper.wet",
+  "material": "氯丁橡胶",
+  "description": "贴身湿式上衣，肩部有拼色和饰条。",
   "name": "湿式潜水服",
   "slot": "upper",
   "order": 3,

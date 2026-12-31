@@ -6,6 +6,11 @@ const validKey=v=>typeof v==='string' && /^[A-Za-z][A-Za-z0-9_-]{0,47}$/.test(v)
 const range=(v,a,b)=>Number.isFinite(v)&&v>=a&&v<=b;
 const triple=(v,a,b)=>Array.isArray(v)&&v.length===3&&v.every(x=>range(x,a,b));
 const color=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
+// Additional cuts are implemented locally on a specific base garment.
+const details={
+  upper:{canvas:'jacket',shell:'jacket'},lower:{canvas:'cargo',storm:'cargo'},
+  hands:{mechanic:'neoprene',gauntlet:'rubber'},feet:{trail:'boots',rain:'high',chemical:'high'}
+};
 const allowed={
   upper:['suit','kit.trim'],lower:['kit.pants','kit.trim'],head:['kit.rubber'],hands:['kit.rubber'],feet:['kit.rubber','kit.trim'],
   mask:['kit.equip','fitX','fitY','fitZ','showStrap','glass','color','side'],air:['side','kit.equip'],
@@ -25,6 +30,8 @@ export function validateItem(obj){
   const {id,name,slot,model,parameters,defaults,compatibleMasks:masks}=obj;
   need(typeof slot==='string' && Object.hasOwn(slots,slot) && typeof id==='string' && id.startsWith(slot+'.') && validKey(id.slice(slot.length+1)),'装备 ID 与槽位不匹配');
   for(const label of [name,obj.source,obj.license])need(typeof label==='string'&&label.trim() && label.length<=96,'请填写名称、来源及授权信息');
+  for(const label of [obj.material,obj.description])if(label!==undefined)
+    need(typeof label==='string' && label.trim() && label.length<=160,'材质或说明无效');
   need(typeof obj.version==='string' && /^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(obj.version),'装备版本须为 x.y.z');
   need(Number.isInteger(obj.order) && range(obj.order,0,9999) && obj.thumbnail==='iso','请检查顺序或缩略图模式');
   need(typeof obj.anchor==='string' && Object.hasOwn(anchors,obj.anchor),'未知挂点');
@@ -33,6 +40,10 @@ export function validateItem(obj){
     defaults && typeof defaults==='object' && !Array.isArray(defaults)&&Object.keys(defaults).length===parameters.length,'参数与默认值不一致');
   for(const k of parameters)need(allowed[slot].includes(k)&&Object.hasOwn(defaults,k)&&(tests[k]||color)(defaults[k]),'参数范围或类型错误 · '+String(k).slice(0,32));
   need(model && typeof model==='object','缺少模型定义');
+  if(model.detail!==undefined){
+    need(model.kind==='parametric' && validKey(model.detail) && details[slot]?.[model.detail]===model.base,'版型与基础款不匹配');
+    need(range(model.roughness,.05,.95),'请检查表面粗糙度');
+  }
   if(slot==='extra'){
     if(obj.dimensionsMm!==undefined)need(triple(obj.dimensionsMm,0,20000) && Math.max(...obj.dimensionsMm)>0,'装备标注尺寸无效');
     need(allowed.extra.every(k=>parameters.includes(k)) && !masks.length,'挂件缺少变换参数');

@@ -2,6 +2,8 @@
   "format": "fitgear",
   "schema": 1,
   "id": "mask.pro",
+  "material": "橡胶与透明镜片",
+  "description": "全脸式面罩，带头带、侧接口和下部格栅。",
   "name": "Scott Promask",
   "slot": "mask",
   "order": 1,

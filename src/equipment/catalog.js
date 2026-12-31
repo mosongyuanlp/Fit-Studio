@@ -1,4 +1,5 @@
 import { defaults, defaultsKit } from '../core/defaults.js';
+import { setSeparation } from './inspection.js';
 
 import { wardrobe, routes, modelKey, rigSettings, itemsById, applyDefaults } from './registry.js';
 const looks = {
@@ -14,6 +15,7 @@ const looks = {
 function syncMode(s) {
   let c = rigSettings(s).kit;
   s.mode = c.mask === 'pro' ? c.air === 'ldv' ? s.mode === 'loose' ? 'loose' : 'scba' : c.air === 'filter' ? 'filter' : 'bare' : c.pack === 'scba' ? 'pack' : 'none';
+  if(s.separation)setSeparation(s,s.separation);
 }
 function legacyKit(s, mode) {
   let c = s.kit;
@@ -21,8 +23,10 @@ function legacyKit(s, mode) {
   c.pack = ['pack', 'scba', 'loose'].includes(mode) ? 'scba' : 'none';
   c.air = mode === 'filter' ? 'filter' : ['scba', 'loose', 'pack'].includes(mode) ? 'ldv' : 'none';
   s.mode = mode;
+  if(s.separation)setSeparation(s,s.separation);
 }
 function wearLook(s, key) {
+  delete s.separation;
   let [name, upper, lower, head, mask, air, pack, hands, feet, top, pants, trim, equip] = looks[key];
   s.kit = {
     ...defaultsKit(),
@@ -54,6 +58,14 @@ function wearLook(s, key) {
 function matches(air,mask) {
   return routes[air]?.some(id=>id===mask||id===modelKey('mask',mask));
 }
+export function fitAttachment(s,o,record,identity) {
+  const d=record.defaults;
+  Object.assign(o,identity??{gearId:record.id,source:record.source,gearVersion:record.version,license:record.license},
+    {center:d.center,scale:d.scale,stretch:[...d.stretch]});
+  for(const key of ['material','description'])if(record[key])o[key]=record[key];
+  s.offsets[o.id]=record.id==='extra.Brow' && !['pack','none'].includes(s.mode)?[0,24,13]:[...d.offset];
+  s.angles[o.id]=[...d.rotation];
+}
 function wearPiece(s, k, v) {
   let c = s.kit,
     other = '',
@@ -66,7 +78,7 @@ function wearPiece(s, k, v) {
   if (!Object.hasOwn(wardrobe, k) || !Object.hasOwn(wardrobe[k][1], v)) return '';
   c[k] = v;
   if (k === 'mask') {
-    drop(['HEAD_PM']);
+    drop(['HEAD_PM','Cartridge_L','Cartridge_R']);
     s.fitX = s.fitY = s.fitZ = 100;
     if (c.air !== 'none' && !matches(c.air,v)) {
       c.air = 'none';
@@ -100,4 +112,4 @@ function startStudio() {
   return wearLook(defaults(), 'fit');
 }
 
-export { wardrobe, syncMode, legacyKit, equipmentPresent, startStudio, looks, wearLook, wearPiece };
+export { wardrobe, syncMode, legacyKit, equipmentPresent, startStudio, looks, wearLook, wearPiece, matches };

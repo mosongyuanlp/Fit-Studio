@@ -73,6 +73,8 @@ function createDive(ctx) {
       box('BlackRubber', O, [48, 32, 8], 3.1);
       box('Frame', [6, 0, 4], [31, 27, 8], 1.4);
       for (let j of [-1, 1]) box('EQ', [j * 7 + 6, 0, 8], [3, 18, 2], .6);
+      cyl('Metal',[-13,0,4],2.4,26,Y,.35,16);
+      for(let k=-2;k<=2;k++)box('Cap',[6,k*3.5,8.2],[9,1.7,1.6],.36);
     }
   }
   function twinLens(root) {
@@ -101,9 +103,9 @@ function createDive(ctx) {
     let rim = sample(mirror([[0, 63], [28, 62], [56, 55], [77, 40], [83, 13], [80, -22], [67, -44], [39, -53], [0, -56]]), 7, true);
     const glass = (x, y, z = 0) => [x, y, 129 - x * x * .0068 - y * .087 + z];
     grid('Visor', rim.length, 29, (u, v, i) => glass(rim[i][0] * v, rim[i][1] * v), true, false, true);
-    pipe('EQ', rim.map(p => glass(...p)), 5.05, 14, true);
+    pipe('EQ', rim.map(p => glass(...p,1.8)), 5.45, 16, true);
     pipe('Frame', rim.map(p => glass(...p, -4)), 8.66, 12, true);
-    pipe('Trim', rim.map(([x, y]) => glass(.969 * x, y * .963, 2.79)), 1.3, 10, true);
+    pipe('Trim', rim.map(([x, y]) => glass(.944*x,y*.938,5.2)), 1.3, 10, true);
     let base = sample(mirror([[0, 72], [27, 70], [50, 58], [72, 21], [76, -20], [62, -66], [43, -102], [18, -123], [0, -126]]), 8, true);
     grid('BlackRubber', rim.length, 25, (u, v, i) => {
       let p = glass(...rim[i], -7),
@@ -121,22 +123,38 @@ function createDive(ctx) {
     });
     cyl('SuitLip', [0, -88, 121], 32, 25);
     ring('Metal', [0, -88, 135], 27, 4, 9);
-    for (let a of [-1, 1]) band('Carbon', [[a * 41, -94, 73], [a * 63, -72, 28], [a * 73, -59, -18], [a * 63, -48, -59], [a * 38, -28, -86], [0, -15, -103]], 21, 3, Y);
+    ring('LipShadow',[0,-88,132],32.5,3,4);
+    cyl('PortBlack',[0,-88,134],22,2);
+    for(let a=0;a<6;a++)local([0,-88,134],rot(0,0,a*tau/6),()=>box('Cap',[0,11,2],[2.2,22,2],.4));
+    if(ctx.settings.showStrap)for (let a of [-1, 1]) band('Carbon', [[a * 41, -94, 73], [a * 63, -72, 28], [a * 73, -59, -18], [a * 63, -48, -59], [a * 38, -28, -86], [0, -15, -103]], 21, 3, Y);
     strapDive(root, true);
   }
   function dualFace(root) {
-    use(group('Industrial_Dual', root));
+    const face=use(group('Industrial_Dual', root));
     sectionMesh('SuitLip', [[-113, 18, 7, 67], [-104, 46, 29, 78], [-84, 62, 43, 75], [-64, 64, 46, 80], [-41, 49, 39, 82], [-11, 23, 24, 85], [0, 8, 11, 81]]);
     for (let a of [-1, 1]) {
-      local([a * 60, -74, 97], orient([a * .765, -.236, .614]), () => {
-        cyl('Carbon', O, 25, 26);
+      const joint=[a*60,-74,97],basis=orient([a*.765,-.236,.614]);
+      local(joint,basis,()=>{
+        cyl('Carbon',O,25,23);
+        ring('LipShadow',[0,0,10],25.8,3,3);
+        ring('Frame',[0,0,12],19,2.7,3);
+        cyl('PortBlack',[0,0,11.7],16,.9);
+        for(let j=-2;j<=2;j++)box('Cap',[0,5*j,12.5],[2*sqrt(246-25*j*j),2,1],.25);
+      });
+      const key=a>0?'Cartridge_L':'Cartridge_R';
+      use(pivot(key,face,joint,basis,a>0?'左滤罐':'右滤罐','dive'));
+      local(O,I,()=>{
+        cyl('Graphite',[0,0,7.5],15,9);
         cyl('EQ', [0, 0, 31], 45, 42, Z, 5);
         ring('BlackRubber', [0, 0, 17], 45.5, 3, 6);
+        for(let j=0;j<32;j++)local(O,rot(0,0,j*tau/32),()=>box('EQ',[0,45,33],[3.5,1.9,22],.75));
+        ring('LipShadow',[0,0,50],44.9,2,3);
         cyl('Graphite', [0, 0, 53], 43, 8);
         cyl('Dark', [0, 0, 57], 37, 2);
         for (let j = -4; j <= 4; j++) box('Grille', [0, j * 7, 59], [2 * sqrt(1340 - 49 * j * j), 3.75, 5], 1.2);
         box('Grille', [0, 0, 60], [4.5, 69, 5]);
       });
+      use(face);
       if (ctx.settings.showStrap) for (let i of [-1, 1]) band('Graphite', [[a * 53, -57, 82], [a * 72, -44 + i * 24, 39], [a * 78, -25 + i * 45, -9], [a * 62, -20 + i * 55, -62], [a * 37, -17 + i * 54, -87], [0, -15 + i * 49, -103]], 13, 2.6, Y);
     }
     cyl('EQ', [0, -76, 126], 22, 10);
@@ -206,6 +224,9 @@ function createDive(ctx) {
     cyl('Metal', [0, 278, 0], 20, 63, Y);
     cyl('Metal', [0, 298, 0], 17, 92, X);
     cyl('Carbon', [52, 298, 0], 24, 34, X);
+    for(let j=0;j<12;j++)local([52,298,0],rot(j*tau/12,0,0),()=>box('Frame',[0,23,0],[30,4,5],1));
+    ring('Trim',[0,270,0],23,4,7,Y);
+    ring('BlackRubber',[0,261,0],22,4,5,Y);
     let stage = use(pivot('FirstStage', p, [0, 289, tankZ - 31], rot(0, PI, 0), '潜水一级头', 'dive'));
     linkPart(stage, 'sas', 3);
     ctx.roots.stage = stage;
@@ -214,6 +235,10 @@ function createDive(ctx) {
     let gauge = use(pivot('Console', p, [143, -114, far + 23], rot(.05, .15, -1.26), '潜水仪表', 'dive'));
     linkPart(gauge, 'sas', 2);
     for (let [name, n, origin, port, via, mat] of [['Spare', oct, [56.86, 28.8, 3], [-99.31, 4.3, -10.2], [[-133, 133, -127], [-209, -89, -76], [-204, -257, 66], [-163, -253, far]], 'Gold'], ['Console', gauge, [54.28, -24, -3.11], [-120.4, 0, 0], [[90, 108, -169], [187, -73, -24], [217, -187, b], [194, -100, far]], 'BlackRubber']]) {
+      if(!s.showHose)continue;
+      const label=name==='Spare'?'备用二级头':'仪表';
+      via[1]=adjust(name+'RouteA',via[1],p,label+' · 侧腰','hose');
+      via[2]=adjust(name+'RouteB',via[2],p,label+' · 下弧','hose');
       let ps = [at(world(stage), origin), ...via.map(q => at(world(p), q)), at(world(n), port)];
       airLine(name, ps, mat, stage, n);
     }
@@ -234,6 +259,19 @@ function createDive(ctx) {
     };
     ctx.track = (p, v) => [v];
     pipe(m, sample(pts, 9), 6.25, 14);
+    // The fittings are rigid at their respective ends of the skinned hose.
+    for(const t of [0,1]){
+      const origin=t?pts.at(-1):pts[0],next=t?pts.at(-2):pts[1];
+      const axis=sub(next,origin),length=hypot(...axis);
+      if(length<1)continue;
+      const k=Math.min(1,length/68);
+      ctx.track=()=>[t];
+      local(origin,orient(axis),()=>{
+        cyl('Metal',[0,0,5*k],9.3,11*k,Z,.5,6);
+        cyl('Graphite',[0,0,14*k],8.4,10*k,Z,.7,24);
+        for(const z of [17,21,25])ring(m==='Gold'?'Gold':'Cap',[0,0,z*k],8.2,2.4,2.4*k,Z,24);
+      });
+    }
     ctx.track = null;
   }
   function diveMask(s, p) {

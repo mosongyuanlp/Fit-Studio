@@ -1,0 +1,29 @@
+{
+  "format": "fitgear",
+  "schema": 1,
+  "id": "lower.storm",
+  "material": "防雨涂层",
+  "description": "宽松裤腿搭配侧缝压条和膝上亮带。",
+  "name": "涂层雨裤",
+  "slot": "lower",
+  "order": 7,
+  "version": "1.0.0",
+  "source": "Fit Studio V5",
+  "license": "MIT",
+  "anchor": "Pelvis",
+  "model": {
+    "kind": "parametric",
+    "base": "cargo",
+    "detail": "storm",
+    "padding": 9,
+    "roughness": 0.31
+  },
+  "compatibleMasks": [],
+  "parameters": [
+    "kit.pants"
+  ],
+  "defaults": {
+    "kit.pants": "#24394e"
+  },
+  "thumbnail": "iso"
+}

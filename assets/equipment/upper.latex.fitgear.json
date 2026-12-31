@@ -2,6 +2,8 @@
   "format": "fitgear",
   "schema": 1,
   "id": "upper.latex",
+  "material": "亮面橡胶",
+  "description": "高光贴身长袖，侧幅使用深色拼片。",
   "name": "高光胶衣",
   "slot": "upper",
   "order": 6,

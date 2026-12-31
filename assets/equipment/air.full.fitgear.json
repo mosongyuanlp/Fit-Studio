@@ -2,6 +2,8 @@
   "format": "fitgear",
   "schema": 1,
   "id": "air.full",
+  "material": "金属与塑料",
+  "description": "安装在潜水全面罩下部的供气阀。",
   "name": "全面罩供气阀",
   "slot": "air",
   "order": 5,

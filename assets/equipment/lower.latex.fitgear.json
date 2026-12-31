@@ -2,6 +2,8 @@
   "format": "fitgear",
   "schema": 1,
   "id": "lower.latex",
+  "material": "亮面橡胶",
+  "description": "低粗糙度的贴身长裤，可与高光胶衣组合。",
   "name": "胶裤",
   "slot": "lower",
   "order": 5,

@@ -1,0 +1,28 @@
+{
+  "format": "fitgear",
+  "schema": 1,
+  "id": "feet.chemical",
+  "material": "模压橡胶",
+  "description": "厚底包头、踝部波纹和双道识别环。",
+  "name": "防化靴",
+  "slot": "feet",
+  "order": 5,
+  "version": "1.0.0",
+  "source": "Fit Studio V5",
+  "license": "MIT",
+  "anchor": "Ankle_L",
+  "model": {
+    "kind": "parametric",
+    "base": "high",
+    "detail": "chemical",
+    "roughness": 0.34
+  },
+  "compatibleMasks": [],
+  "parameters": [
+    "kit.rubber"
+  ],
+  "defaults": {
+    "kit.rubber": "#e8a529"
+  },
+  "thumbnail": "iso"
+}

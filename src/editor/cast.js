@@ -1,4 +1,5 @@
-import { objectRange } from '../project/objects.js';
+import { anchorPose, objectPose, objectRange } from '../project/objects.js';
+import { add, clamp, inverse, mv } from '../core/math.js';
 import { $, all, on, fillList } from './dom.js';
 import { activeActor, addActor, arrangeLine, removeActive, ACTOR_LIMIT } from '../project/document.js';
 import { placement } from '../project/session.js';
@@ -20,8 +21,7 @@ export function createCast(app) {
     app.history.record();
     callback();
     resetSelection();
-    app.layout.switchTab('scene');
-    app.camera.frame('scene', 'front');
+    app.layout.switchTab('scene','front');
   }
   function labels() {
     fillList('actorSelect', Object.fromEntries(app.doc.actors.map((actor,index) => [
@@ -35,31 +35,34 @@ export function createCast(app) {
     if (!layer) return;
     // Moving a character only changes the placement matrix, not the GPU buffers.
     layer.transform = placement(actor, layer.origin);
+    for(const prop of app.stageLayers){
+      if(prop.object?.parent?.actor===actor.id)prop.transform=objectPose(prop.object,app.layers);
+    }
     plot();
-    app.camera.repaint();
+    app.camera.request();
   }
 
   const map = $('stageMap');
   let rect, down;
   function plot() {
-    const actors = app.doc.actors,objects=app.doc.world.objects.filter(o=>o.visible);
+    const actors=app.doc.actors,objects=app.stageLayers.filter(l=>l.object);
     if (!down) {
-      const points=[...actors,...objects];
-      const xs=points.map(a=>a.position[0]), zs=points.map(a=>a.position[2]);
+      const points=[...actors.map(a=>a.position),...objects.map(l=>l.transform.p)];
+      const xs=points.map(p=>p[0]), zs=points.map(p=>p[2]);
       const x=(Math.min(...xs)+Math.max(...xs))/2, z=(Math.min(...zs)+Math.max(...zs))/2;
       rect={x,z,scale:Math.max(7.5,(Math.max(...xs)-Math.min(...xs))/250,(Math.max(...zs)-Math.min(...zs))/80)};
     }
     map.replaceChildren();
-    for(const o of objects){
+    for(const {object:o,transform:{p}} of objects){
       const dot=document.createElement('button');
-      dot.className='objectDot';
+      dot.className=o.parent?'objectDot held':'objectDot';
       dot.type='button';dot.textContent=String(app.doc.world.objects.indexOf(o)+1);
       dot.dataset.object=o.id;
       dot.title=o.name;
       dot.setAttribute('aria-label',o.name+'，选择并拖动物件');
       dot.setAttribute('aria-pressed',String(o===app.objects.current()));
-      dot.style.left=(50 + (o.position[0]-rect.x)/rect.scale/3.2)+'%';
-      dot.style.top=(50 + (o.position[2]-rect.z)/rect.scale/1.4)+'%';
+      dot.style.left=(50 + (p[0]-rect.x)/rect.scale/3.2)+'%';
+      dot.style.top=(50 + (p[2]-rect.z)/rect.scale/1.4)+'%';
       dot.onclick=e=>{if(e.detail===0)app.objects.select(o.id)};
       map.append(dot);
     }
@@ -82,11 +85,12 @@ export function createCast(app) {
     const {actor,object}=e.target.dataset;
     if (down || (!actor && !object)) return;
     e.preventDefault();
-    map.setPointerCapture(e.pointerId);
+    if(e.isTrusted!==false)map.setPointerCapture(e.pointerId);
     if (object)app.objects.select(object);
     else if (actor!==app.doc.active)select(actor);
     const item=object?app.objects.current():current();
     down={pointer:e.pointerId,x:e.clientX,z:e.clientY,base:[...item.position],item,object,changed:false};
+    if(item.parent)down.toLocal=inverse(anchorPose(item.parent,app.layers)).r;
   };
   map.onpointermove=e=>{
     if (!down || e.pointerId!==down.pointer) return;
@@ -94,16 +98,28 @@ export function createCast(app) {
       if(Math.hypot(e.clientX-down.x,e.clientY-down.z)<2)return;
       app.history.record();down.changed=true;
     }
-    const limit=down.object?objectRange:6000;
-    const mm = v=>Math.min(limit,Math.max(-limit,Math.round(v)));
+    const dx=(e.clientX-down.x)*rect.scale*320/map.clientWidth;
+    const dz=(e.clientY-down.z)*rect.scale*140/map.clientHeight;
     const actor=down.item;
-    actor.position[0]=mm(down.base[0]+(e.clientX-down.x)*rect.scale*320/map.clientWidth);
-    actor.position[2]=mm(down.base[2]+(e.clientY-down.z)*rect.scale*140/map.clientHeight);
-    if(down.object)return app.objects.updatePose();
+    if(down.object){
+      const delta=[Math.round(dx),0,Math.round(dz)];
+      const next=add(down.base,down.toLocal?mv(down.toLocal,delta):delta);
+      if(next.every(v=>Math.abs(v)<=objectRange))actor.position=next;
+      return app.objects.updatePose(true);
+    }
+    actor.position[0]=clamp(Math.round(down.base[0]+dx),-6000,6000);
+    actor.position[2]=clamp(Math.round(down.base[2]+dz),-6000,6000);
     updatePlacement();
     for (const [i, p] of offsets.entries()) p.a.value=p.b.value=actor.position[i];
   };
-  map.onpointerup=map.onpointercancel=map.onlostpointercapture=e=>{if(down?.pointer===e.pointerId){down=null;plot()}};
+  function release(){
+    if(!down)return;
+    down=null;
+    plot();
+    app.camera.finish();
+  }
+  map.onpointerup=map.onpointercancel=map.onlostpointercapture=e=>{if(down?.pointer===e.pointerId)release()};
+  window.addEventListener('blur',release);
   let offsets=[];
   function sync() {
     labels();
@@ -138,7 +154,7 @@ export function createCast(app) {
   $('actorName').onchange=e=>{
     app.history.record();
     e.target.value=current().name=e.target.value.trim().slice(0,60)||current().name;
-    labels();plot();
+    labels();app.objects.syncCarry();plot();
   };
   $('projectTitle').onchange=e=>{
     app.history.record();
@@ -152,7 +168,12 @@ export function createCast(app) {
   on('editClothes',()=>tab('library'));
   on('arrange',()=>revise(()=>arrangeLine(app.doc)));
   on('resetPlacement',()=>revise(()=>{current().position=[0,app.doc.world.ground.y,0];current().rotation=[0,0,0]}));
-  on('dropActor',()=>revise(()=>removeActive(app.doc)));
+  on('dropActor',()=>{
+    const draft={...app.doc,world:{...app.doc.world}};
+    try{removeActive(draft,app.layers)}
+    catch(err){return app.tools.note(err.message)}
+    revise(()=>{app.doc=draft});
+  });
   for (const button of all('[data-spawn]')) button.onclick=()=>revise(()=>addActor(app.doc,button.dataset.spawn));
   return {sync, select, updatePlacement,plot};
 }

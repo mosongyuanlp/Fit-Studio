@@ -1,0 +1,29 @@
+{
+  "format": "fitgear",
+  "schema": 1,
+  "id": "lower.canvas",
+  "material": "磨毛帆布",
+  "description": "立体工装侧袋和双层护膝补片。",
+  "name": "帆布长裤",
+  "slot": "lower",
+  "order": 6,
+  "version": "1.0.0",
+  "source": "Fit Studio V5",
+  "license": "MIT",
+  "anchor": "Pelvis",
+  "model": {
+    "kind": "parametric",
+    "base": "cargo",
+    "detail": "canvas",
+    "padding": 6,
+    "roughness": 0.81
+  },
+  "compatibleMasks": [],
+  "parameters": [
+    "kit.pants"
+  ],
+  "defaults": {
+    "kit.pants": "#4d5a56"
+  },
+  "thumbnail": "iso"
+}

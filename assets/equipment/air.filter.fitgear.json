@@ -2,6 +2,8 @@
   "format": "fitgear",
   "schema": 1,
   "id": "air.filter",
+  "material": "塑料",
+  "description": "安装在面罩侧口，可切换左右侧。",
   "name": "侧置滤毒罐",
   "slot": "air",
   "order": 1,

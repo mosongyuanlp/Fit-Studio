@@ -1,0 +1,28 @@
+{
+  "format": "fitgear",
+  "schema": 1,
+  "id": "feet.rain",
+  "material": "亮面橡胶",
+  "description": "高筒外翻靴口，后侧有拉环，鞋底带横向纹路。",
+  "name": "长筒雨靴",
+  "slot": "feet",
+  "order": 4,
+  "version": "1.0.0",
+  "source": "Fit Studio V5",
+  "license": "MIT",
+  "anchor": "Ankle_L",
+  "model": {
+    "kind": "parametric",
+    "base": "high",
+    "detail": "rain",
+    "roughness": 0.19
+  },
+  "compatibleMasks": [],
+  "parameters": [
+    "kit.rubber"
+  ],
+  "defaults": {
+    "kit.rubber": "#295d56"
+  },
+  "thumbnail": "iso"
+}

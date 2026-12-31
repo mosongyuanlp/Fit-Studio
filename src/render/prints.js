@@ -1,9 +1,12 @@
 import { createRenderer } from './webgl.js';
 import { directions, standardViews, imageSize, boundsOf, planViews } from './framing.js';
 import { activeActor } from '../project/document.js';
+import { placement } from '../project/session.js';
+import { inv3 } from '../core/math.js';
 import { inventory, ownerOf } from '../equipment/inventory.js';
 import { defaultsKit } from '../core/defaults.js';
 import { need } from '../io/mesh-reader.js';
+import { cameraManifest, depthBounds, segmentPalette } from './passes.js';
 
 // Keep neutral fitted coverage. Body topology shares surfaces with the base garment.
 export function baseFigure(state){
@@ -46,13 +49,63 @@ export function createPrints(app){
     return gpu;
   }
 
+  function passFilter(options){
+    return p=>!p.n.measure && app.tools.showPart(p) &&
+      (options.range!=='actor'||p.layer.ground||p.layer.actor?.id===app.doc.active);
+  }
+  // Focus and blur change frequently but never move the depth planes.
+  // A rebuild replaces stageLayers; rigid edits can also change transforms in place.
+  const measured = new WeakMap();
+  function measureDepth(options){
+    const view=app.renderer.viewState, stage=app.stageLayers;
+    const key=JSON.stringify([view.yaw,view.pitch,view.target,view.span,view.focal,
+      app.doc.active,app.focus,app.tools.viewScope(),app.profileView,app.tab,
+      options.range,options.floor,options.autoDepth,options.nearMm,options.farMm,stage.map(l=>l.transform)]);
+    const prior=measured.get(stage);
+    if(prior?.key===key)return prior.bounds;
+    const bounds=depthBounds(cleanShot(stage,options),passFilter(options),view,app.renderer.camera(view)[2],options);
+    measured.set(stage,{key,bounds});
+    return bounds;
+  }
+  function capturePasses(options){
+    const view=structuredClone(app.renderer.viewState);
+    const [w,h]=imageSize(options.px,options.ratio);
+    const layers=cleanShot(app.stageLayers,options);
+    const include=passFilter(options);
+    const gl=renderer();
+    gl.upload(layers,include);
+    const bounds=measureDepth(options);
+    const {segments,colorFor}=segmentPalette(layers,include);
+    const renderRaw=pass=>{
+      gl.draw(w,h,view,options.alpha,pass);
+      const c=paper(w,h);
+      c.drawImage(gl.cv,0,0);
+      return c.canvas;
+    };
+    const camera=cameraManifest(app.doc,options.shotName||'自由视角',w,h,options.alpha,view,bounds,segments);
+    if(options.mode==='depth')return {pages:[{name:'线性深度',canvas:renderRaw({kind:'depth',...bounds})}],camera};
+    if(options.mode==='idmap')return {pages:[{name:'分区ID',canvas:renderRaw({kind:'id',colorFor})}],camera};
+    return {
+      pages:[
+        {name:'1_彩图',canvas:capture(options)},
+        {name:'2_线性深度',canvas:renderRaw({kind:'depth',...bounds})},
+        {name:'3_分区ID',canvas:renderRaw({kind:'id',colorFor})},
+        {name:'4_轮廓遮罩',canvas:renderRaw({kind:'silhouette'})}
+      ],
+      camera
+    };
+  }
   function capture(options){
     const view=structuredClone(app.renderer.viewState);
     const [w,h]=imageSize(options.px,options.ratio);
     const gl=renderer();
-    gl.upload(cleanShot(app.stageLayers,options),p=>!p.n.measure && app.tools.showPart(p) &&
-      (options.range!=='actor'||p.layer.ground||p.layer.actor?.id===app.doc.active));
+    const layers=cleanShot(app.stageLayers,options);
+    const actorLayer=app.layers?.[0];
+    const worldBasis=app.tab==='scene'||!actorLayer?null:inv3(placement(actorLayer.actor,actorLayer.origin).r);
+    gl.setEnvironment(app.doc.world,options.alpha?null:app.session.getAsset,null,worldBasis);
+    gl.upload(layers,passFilter(options));
     gl.draw(w,h,view,options.alpha);
+    gl.setEnvironment(null);
     const c=paper(w,h);
     c.drawImage(gl.cv,0,0);
     const u=Math.min(w,h)/100;
@@ -173,6 +226,7 @@ export function createPrints(app){
     }
     try{
       if(opt.mode==='shot')return {pages:[{name:'机位',canvas:capture(opt)}]};
+      if(['depth','idmap','passes'].includes(opt.mode))return capturePasses(opt);
       if(opt.mode==='list')return {pages,manifest};
       if(opt.mode==='triptych'||opt.mode==='card'){
         const raw=opt.mode==='card'||opt.base?app.session.isolated(actor,baseFigure(actor.state)):null;
@@ -214,16 +268,45 @@ export function createPrints(app){
       }
       return {pages,manifest};
     }finally{
-      if(gpu)gpu.upload([]);
+      if(gpu){gpu.setEnvironment(null);gpu.upload([]);}
     }
   }
   function preview(layer){
     const box=boundsOf(layer),c=paper(540,320);
     try{
-      renderer().upload([layer]);
+      const gl=renderer();
+      gl.setEnvironment(null);
+      gl.upload([layer]);
       panel(c,planViews(box,540/320,['iso'])[0],0,0,540,320,false);
       return {canvas:c.canvas,size:box.size};
-    }finally{if(gpu)gpu.upload([])}
+    }finally{if(gpu){gpu.setEnvironment(null);gpu.upload([]);}}
   }
-  return {generate,preview};
+  // Keep a single offscreen upload while browsing the four proposals.
+  // No camera is installed on the main renderer, even during export.
+  function shotStudio(){
+    const gl=renderer(),layer=app.layers[0];
+    const basis=app.tab==='scene'?null:inv3(placement(layer.actor,layer.origin).r);
+    function release(){gl.setEnvironment(null);gl.upload([])}
+    try{
+      gl.setEnvironment(app.doc.world,app.session.getAsset,null,basis);
+      gl.upload(app.stageLayers,passFilter({range:'scene'}));
+    }catch(e){release();throw e}
+    function draw(view,canvas,px,ratio){
+      const w=Math.max(1,Math.round(px*Math.min(1,ratio)));
+      const h=Math.max(1,Math.round(px/Math.max(1,ratio)));
+      canvas.width=w;canvas.height=h;
+      panel(canvas.getContext('2d'),view,0,0,w,h,false);
+    }
+    return {draw,release};
+  }
+  function comparison(layer,view,canvas){
+    const gl=renderer();
+    try{
+      gl.setEnvironment(null);
+      gl.upload([layer]);
+      canvas.width=540;canvas.height=600;
+      panel(canvas.getContext('2d'),view,0,0,canvas.width,canvas.height,false);
+    }finally{gl.upload([])}
+  }
+  return {generate,preview,measureDepth,comparison,shotStudio};
 }

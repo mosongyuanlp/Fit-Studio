@@ -28,6 +28,7 @@ function createBody(ctx) {
     tailor
   } = ctx.clothes;
   function makeBody(s) {
+    const thighSegments=40;
     bodyMaterial(s);
     let f = s.sex == 'F',
       h = s.height * 10,
@@ -229,22 +230,25 @@ function createBody(ctx) {
       let palm = joint('Hand_' + kx, elbow, [0, -fl, 0]);
       body['Grip_' + kx] = [palm, [-a * 50, -100 * hand, 37]];
       sectionMesh('PM_Skin', [[-102, 2, 2, 4], [-87, 14, 34, 3], [-58, 17, 40, 3], [-27, 18, 32, 0], [0, 17, 23, 0], [13, 12, 18, 0], [17, 2, 2, 0]].map(row => row.map(v => v * hand)));
-      let bent = s.grip && a == s.side;
+      const holding=s.caseHands?.includes(kx);
+      let bent = holding || (s.grip && a == s.side);
       for (let i = 0; i < 4; i++) {
         let z = 29 - 18 * i,
           le = [67, 78, 73, 55][i];
         let q = ([x, y, z]) => mul([x * a, y, z], hand);
-        let pts = [[4, -80, z], [3, -98, z], [bent ? -14 : -3, -92 - le * .44, z - 1], [bent ? -41 : -9, bent ? -110 : -88 - le * .8, z - 2], [bent ? -56 : -12, bent ? -88 : -88 - le, z - 2]].map(q);
+        const curl=[[5,-73,z],[0,-91,z],[-19,-96,z-1],[-39,-84,z-2],[-42,-69,z-2],[-36,-61+(78-le)*.38,z-2]];
+        let pts = (holding ? curl : [[4, -80, z], [3, -98, z], [bent ? -14 : -3, -92 - le * .44, z - 1], [bent ? -41 : -9, bent ? -110 : -88 - le * .8, z - 2], [bent ? -56 : -12, bent ? -88 : -88 - le, z - 2]]).map(q);
         pipe('PM_Skin', sample(pts, 6), t => (8.9 - t * 2.15 + .56 * cos(t * PI * 6)) * hand, 14);
         ball('PM_Skin', pts.at(-1), mul([6.68, 7, 6.6], hand), 1, 16);
         if (!bent) ball('PM_Lid', add(pts.at(-1), mul([a * 6, 3, 0], hand)), mul([1.15, 5.84, 4.57], hand), .8, 16);
       }
-      let thumb = [[-8, -23, 18], [-18, -38, 37], [-26, -57, 49], [-32, -79, 49]].map(([x, y, z]) => mul([a * x, y, z], hand));
+      const thumbPath=holding?[[-8,-23,18],[-21,-37,37],[-38,-51,42],[-48,-68,31]]:[[-8, -23, 18], [-18, -38, 37], [-26, -57, 49], [-32, -79, 49]];
+      let thumb = thumbPath.map(([x, y, z]) => mul([a * x, y, z], hand));
       pipe('PM_Skin', sample(thumb), t => hand * (14 - 5 * t), 12);
       ball('PM_Skin', thumb.at(-1), [9, 10, 9], 1, 14);
       let tr = hx * .515,
         thigh = joint('Thigh_' + kx, hip, [a * hx * .499, 0, -2]);
-      sectionMesh('PM_Suit', [[-L - 29, 1, 1, 0], [-L - 12, 38 * k ** .62, 39 * mass ** .31, 5], [-L + 25, 46 * k ** .65 * mass ** .45, 50 * k ** .65 * mass ** .45, 3], [-L * .74, tr * .72, tr * .84, 2], [-L * .48, tr * .84, tr * 1.08, 1], [-L * .25, tr * .96, tr * 1.22, -3], [-L * .08, tr * 1.01, tr * 1.28, -6], [17, tr * .97, tr * 1.17, -6], [53, tr * .71, tr * .9, -5], [72, 2, 2, 0]]);
+      sectionMesh('PM_Suit', [[-L - 29, 1, 1, 0], [-L - 12, 38 * k ** .62, 39 * mass ** .31, 5], [-L + 25, 46 * k ** .65 * mass ** .45, 50 * k ** .65 * mass ** .45, 3], [-L * .74, tr * .72, tr * .84, 2], [-L * .48, tr * .84, tr * 1.08, 1], [-L * .25, tr * .96, tr * 1.22, -3], [-L * .08, tr * 1.01, tr * 1.28, -6], [17, tr * .97, tr * 1.17, -6], [53, tr * .71, tr * .9, -5], [72, 2, 2, 0]],null,thighSegments);
       pipe('PM_Panel', sample([[a * tr * .93, -L * .11, -4], [a * tr * .947, -L * .25, 2], [a * .844 * tr, -L * .48, 3], [a * .72 * tr, -L * .74, -.2], [a * 45 * mass ** .42, -L + 37, 0]]), 2.24, 9);
       let knee = joint('Knee_' + kx, thigh, [0, -L, 0]);
       let kn = k ** .67 * mass ** .42;
@@ -267,7 +271,7 @@ function createBody(ctx) {
       }
     }
     for (let n of ctx.nodes) n.avatar = true;
-    tailor(s);
+    tailor(s,thighSegments);
   }
   return {
     makeBody

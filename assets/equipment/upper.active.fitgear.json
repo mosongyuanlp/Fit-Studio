@@ -2,6 +2,8 @@
   "format": "fitgear",
   "schema": 1,
   "id": "upper.active",
+  "material": "弹力针织",
+  "description": "贴身长袖，侧幅有弧形拼片和细饰条。",
   "name": "运动上衣",
   "slot": "upper",
   "order": 0,

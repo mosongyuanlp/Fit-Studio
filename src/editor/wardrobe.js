@@ -1,4 +1,5 @@
 import { legacyKit, looks, wardrobe, wearLook, wearPiece } from '../equipment/catalog.js';
+import { hoodColor, setHoodColor } from '../equipment/registry.js';
 import { $, on, uiButton } from './dom.js';
 
 function createCloset(app) {
@@ -9,7 +10,7 @@ function createCloset(app) {
     let c = app.state.kit;
     for (let [key, [label, values]] of Object.entries(wardrobe)) clothIds[key].value = c[key];
     for (let [key, b] of Object.entries(lookBtns)) b.classList.toggle('active', Object.keys(wardrobe).every((slot, i) => c[slot] === looks[key][i + 1]));
-    for (let [id, el] of Object.entries(dyes)) el.value = id === 'suit' || id === 'color' ? app.state[id] : c[id];
+    for (let [id, el] of Object.entries(dyes)) el.value = id === 'rubber' ? hoodColor(app.state) : id === 'suit' || id === 'color' ? app.state[id] : c[id]??c.rubber;
   }
   function createLibrary() {
     for (let [id, t] of Object.entries(looks)) {
@@ -61,7 +62,9 @@ function createCloset(app) {
       suit: '上装',
       pants: '下装',
       trim: '饰条',
-      rubber: '手套鞋',
+      gloveColor: '手套',
+      bootColor: '鞋靴',
+      rubber: '头套',
       color: '面罩',
       equip: '潜水件',
       tank: '气瓶'
@@ -71,9 +74,13 @@ function createCloset(app) {
       let el = dyes[key] = document.createElement('input');
       el.type = 'color';
       el.title = n;
+      el.setAttribute('aria-label',n+'颜色');
       el.onpointerdown = app.history.record;
       el.oninput = () => {
-        if (key === 'suit' || key === 'color') app.state[key] = el.value;else app.state.kit[key] = el.value;
+        if(key==='rubber')setHoodColor(app.state,el.value);
+        else if(key==='suit'||key==='color')app.state[key]=el.value;
+        else app.state.kit[key]=el.value;
+        if(key==='suit')dyes.rubber.value=hoodColor(app.state);
         app.tools.requestBuild();
       };
       l.append(el);

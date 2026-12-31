@@ -1,3 +1,4 @@
+import { createHairSculpt } from './hair-points.js';
 import { fittedHair } from '../core/defaults.js';
 import { I, O, PI, X, Y, Z, abs, add, atan2, clamp, cos, cross, deg, hypot, max, min, mul, norm, rot, sample, sin, sub, tau, tint } from '../core/math.js';
 
@@ -27,17 +28,18 @@ function createHair(ctx) {
       ln = h.length / 100,
       sidepart = cut === 'sweep' ? -25 : cut === 'wave' ? -16 : 0;
     const root = use(pivot('HairRoot', head, O, I, '整头', 'hair'));
+    const sculpt=createHairSculpt(ctx,h);
     let base = h.color;
     for (let [k, t, r] of [['Hair', 1, .51], ['HairB', .8, .58], ['HairA', 1.15, .48], ['HairC', 1.31, .45]]) material(k, tint(base, t), r);
     const shade = i => ['Hair', 'HairA', 'Hair', 'HairB', 'Hair', 'HairA', 'Hair', 'Hair'][abs(i) % 8],
       st = ctx.roots.cranium.row;
-    function point(a, y, pad = 0) {
+    const point=sculpt.cap((a, y, pad = 0) => {
       let [_, rx, rz, cz] = st(min(y, 108)),
         d = fill + 1.5 + pad,
         t = clamp((y - 55) / 53, 0, 1),
         q = d * (1 - t ** 4);
       return [(rx + q) * sin(a), y + t ** 1.38 * d, cz + (rz + q) * cos(a)];
-    }
+    });
     function edge(a) {
       let b = abs(atan2(sin(a), cos(a)));
       return 53 + 5.1 * sin(4 * b) - 38 * clamp((b - .56) / .89, 0, 1) - 66 * clamp((b - 1.7) / .98, 0, 1) + 1.25 * sin(13 * a) + 3 * (tuck ? 1 : 0);
@@ -105,6 +107,7 @@ function createHair(ctx) {
             let hand = tuck ? 1.21 : 1;
             path = [point(d0, 90 + t * 10, -2), point(d0 + a * (.08 + .27 * t), 85 + 5 * t, 4 * depth), point(d0 + a * (.16 + .53 * t), 53 + 23 * t + high * .46, 8 * depth), point(d0 + a * (.31 + .77 * t), 34 + 14 * t + high * .66, 9 * depth), point(d0 + a * (.68 + .69 * t), low + 6 + 26 * t, 5 * depth), point(d0 + a * (1.06 + .65 * t) * hand, low + 17 * t, .6)];
           }
+          sculpt.front(path,a,i,N,tied);
           lock(shade(i), path, (k ? 8.8 : 13.2) * (tied ? .43 : .86), tuck ? 1.91 : tied ? 1.34 : 3.9, [cos(b * .57), 0, -sin(b * .57)], i % 2 === 0);
         }
       }
@@ -137,6 +140,7 @@ function createHair(ctx) {
           if (tied && !tuck && f && i === 0) {
             path = [p0, point(a * .99, 57, 1), point(a * 1.02, 24, 5), [a * 67, 4, 55 - off], [a * 62, -24, 48 - off], [a * 66, -46 * ln, 40 - off]];
           }
+          sculpt.side(path,key,i,open);
           lock(shade(i + 2), path, 10.1, open ? 5.2 : 2.45, Z, i % 3 == 0);
         }
       });
@@ -154,6 +158,7 @@ function createHair(ctx) {
           let x = sin(a) * (75 + fill);
           path = [point(a, 92, -4), point(a, 64, 1.45), point(a, 26, 2), [x, -23, z - fill - 10], [x * 1.02, -78 * ln, z - fill - 13], [x * 1.05 + h.swing * .4, end * .71, z - fill - 15 - h.lift * .4], [x * .957 + h.swing, end - 9 * sin(i * 1.43), z - fill - 21 - h.lift + h.curl * .58 + 4 * cos(i)]];
         }
+        sculpt.back(path,i,open,tied);
         lock(shade(i + 1), path, open ? 9.2 : 8.7, open ? 6.33 : tuck ? 1.72 : 2.31, [cos(a), 0, -sin(a)], i % 3 == 1);
       }
     });
@@ -165,7 +170,8 @@ function createHair(ctx) {
       ring('PM_Trim', [0, 0, -23], 22.4, 2, 2.6, Z, 44);
       if (cut === 'bun') {
         let r = (33 + 7 * vol) * ln ** .45;
-        ball('Hair', [0, 3, -40], [r * 1.03, r, r * .86]);
+        const shift=sculpt.bun();
+        ball('Hair', add([0, 3, -40],shift), [r * 1.03, r, r * .86]);
         for (let i = 0; i < 19; i++) {
           let b = tau * i / 19;
           let path = Array.from({
@@ -174,14 +180,15 @@ function createHair(ctx) {
             let w = (j - .5) * PI / 8;
             return [r * sin(w) * sin(b + w * .59), 3 + r * sin(w) * cos(b + w * .59), -40 + r * .85 * cos(w)];
           });
-          lock(shade(i), path, .185 * r, .102 * r, [cos(b), -sin(b), 0], i % 3 === 0);
+          lock(shade(i), path.map(p=>add(p,shift)), .185 * r, .102 * r, [cos(b), -sin(b), 0], i % 3 === 0);
         }
       } else for (let i = 0; i < 22; i++) {
         let a = i * tau / 22,
           q = sin(a),
           u = cos(a),
           l = (214 + 24 * cos(i * 5.1) + 17 * q) * ln;
-        lock(shade(i), [[q * 10, u * 14, -19], [q * 16, 7 + u * 13, -39], [q * 22, -4 + u * 16, -64], [q * 23, -l * .28, -77 - u * 21], [q * 19 + 5, -l * .6, -76 - u * 23], [q * 17 + .41 * h.curl, -l * .84, -80 - u * 19], [q * 12 - 4, -l, -82 - u * 12 - h.curl]], 10, 6.3, [cos(a), -sin(a), 0], i % 3 == 1);
+        const path=[[q * 10, u * 14, -19], [q * 16, 7 + u * 13, -39], [q * 22, -4 + u * 16, -64], [q * 23, -l * .28, -77 - u * 21], [q * 19 + 5, -l * .6, -76 - u * 23], [q * 17 + .41 * h.curl, -l * .84, -80 - u * 19], [q * 12 - 4, -l, -82 - u * 12 - h.curl]];
+        lock(shade(i), sculpt.tail(path,i), 10, 6.3, [cos(a), -sin(a), 0], i % 3 == 1);
       }
     }
   }

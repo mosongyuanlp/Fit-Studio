@@ -1,3 +1,4 @@
+import { fitAttachment } from '../equipment/catalog.js';
 import { verifyProps, MAX_ASSET_BYTES } from '../project/limits.js';
 import { props } from '../extensions/props.js';
 import { $, all, fillList, on } from './dom.js';
@@ -5,6 +6,7 @@ import { O, add, at, clamp, max, min, world } from '../core/math.js';
 import { decodeGearMesh } from '../equipment/standard.js';
 import { assetOf, need } from '../io/mesh-reader.js';
 import { legacyKit } from '../equipment/catalog.js';
+import { findBankEntry } from '../project/actor-codec.js';
 
 function createExtras(app) {
   const samples = app.engine.samples.examples();
@@ -81,12 +83,17 @@ function createExtras(app) {
     app.layout.refresh();
     app.camera.repaint();
   }
-  function capacity(mesh) {
+  function capacity(mesh, pending=[]) {
     const bank = app.engine.store.bank;
-    verifyProps([...app.state.extras.map(o => bank.get(o.asset)), mesh]);
+    const actual = findBankEntry(bank, mesh.label, mesh.bytes)?.[1] || mesh;
+    verifyProps([...app.state.extras.map(o => bank.get(o.asset)), ...pending, actual]);
     const assets = new Set(app.doc.actors.flatMap(a => a.state.extras.map(o => bank.get(o.asset))));
-    assets.add(mesh);
-    need([...assets].reduce((n, m) => n + m.bytes.length, 0) <= MAX_ASSET_BYTES, '全场挂件超过 96 MB');
+    const bg = bank.get(app.doc.world?.backdrop?.asset);
+    if (bg) assets.add(bg);
+    for(const m of pending)assets.add(m);
+    assets.add(actual);
+    need([...assets].reduce((n, m) => n + m.bytes.length, 0) <= MAX_ASSET_BYTES, '全场挂件与背景图超过 96 MB');
+    return actual;
   }
   function installMesh(mesh, anchor) {
     capacity(mesh);
@@ -108,12 +115,7 @@ function createExtras(app) {
     capacity(mesh);
     app.history.record();
     const o=installMesh(mesh,record.anchor);
-    const d=record.defaults;
-    Object.assign(o,identity??{gearId:record.id,source:record.source,gearVersion:record.version,license:record.license},
-      {center:d.center,scale:d.scale,stretch:[...d.stretch]});
-    app.state.offsets[o.id]=[...d.offset];
-    app.state.angles[o.id]=[...d.rotation];
-    if (record.id==='extra.Brow' && !['pack','none'].includes(app.state.mode)) app.state.offsets[o.id]=[0,24,13];
+    fitAttachment(app.state,o,record,identity);
     app.camera.rebuild();locate();
     return o;
   }
@@ -146,24 +148,32 @@ function createExtras(app) {
     let files = Array.from(e.target.files);
     e.target.value = '';
     if (!files.length) return;
-    let anchor = $('anchorNew').value,
-      n = 0;
-    app.history.record();
+    const anchor=$('anchorNew').value, current=app.tools.importTarget(), batch=new Map();
     let err = '';
     for (let f of files) try {
       need(f.size <= 24000000, '文件超过 24 MB');
-      let mesh = assetOf(await f.arrayBuffer(), f.name);
-      installMesh(mesh, anchor);
-      n++;
+      const bytes=await f.arrayBuffer();
+      if(!current())return;
+      const mesh=assetOf(bytes,f.name);
+      const shared=findBankEntry(batch,mesh.label,mesh.bytes)?.[1]||mesh;
+      batch.set(batch.size,capacity(shared,[...batch.values()]));
     } catch (e) {
       err = f.name + ' · ' + e.message;
       break;
     }
-    if (n) {
+    if(!current())return;
+    if (batch.size) {
+      // Read first, then commit the valid prefix together as a single undo step.
+      try{
+        const checked=[];
+        for(const m of batch.values())checked.push(capacity(m,checked));
+        app.history.record();
+        for(const m of checked)installMesh(m,anchor);
+      }catch(e){app.tools.note(e.message);return}
       app.camera.rebuild();
       locate();
     }
-    app.tools.note(err || '已加装 ' + n + ' 件，挂点为' + app.engine.anchors.anchors[anchor]);
+    app.tools.note(err || '已加装 ' + batch.size + ' 件，挂点为' + app.engine.anchors.anchors[anchor]);
   };
   $('piece').onchange = () => {
     app.pieceId = $('piece').value;

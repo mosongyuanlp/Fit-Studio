@@ -50,7 +50,8 @@ test('packaged example is the complete rigged export with two independent skelet
   const json=JSON.parse(raw.subarray(20,20+raw.readUInt32LE(12)));
   assert.equal(json.skins.length,2);
   assert.equal(json.scenes[0].nodes.length,2);
-  for(const name of ['p1_Neck','p2_Neck','p1_sakura_-1','p1_sas_0','p2_HEAD_PM'])
+  for(const name of ['p1_Neck','p2_Neck','p1_sakura_-1','p1_sas_0','p2_HEAD_PM',
+    'p2_PM_05_Grille','p2_PM_06_Cover','p2_PM_Port_Insert','p2_LDV_Cover'])
     assert(json.nodes.some(n=>n.name===name),name);
   const engine=createSession(readPack().stock);
   const {doc}=engine.load(bundledScenes().duo);

@@ -1,13 +1,19 @@
 import { $, all, on, fillList, uiButton } from './dom.js';
 import { activeActor } from '../project/document.js';
-import { cameraOf, recordShot, defaultWorld, groundLimits, formats, aspectRatio } from '../project/world.js';
-import { deg, clamp } from '../core/math.js';
+import { aspectRatio, backdropLimits, cameraOf, defaultBackdrop, defaultLighting, defaultWorld, formats, groundLimits, lightingLimits, lightingPresets, recordShot } from '../project/world.js';
+import { at, clamp, deg, dot, mix, sub, world } from '../core/math.js';
+import { MAX_BACKDROP_BYTES, need } from '../io/mesh-reader.js';
+import { decodeBackdropEntry } from '../render/webgl.js';
 import { createPrintPanel } from './print-panel.js';
 
 export function restoreCamera(app,state) {
+  setView(app,cameraOf(state));
+}
+
+function setView(app,camera){
   const current=app.renderer.viewState;
   for(const k of Object.keys(current)) delete current[k];
-  Object.assign(current,cameraOf(state));
+  Object.assign(current,camera);
   app.angle='';
   for(const b of all('[data-view]')) b.classList.remove('active');
 }
@@ -34,7 +40,7 @@ export function createComposition(app) {
   const view=()=>app.renderer.viewState;
   const prints=createPrintPanel(app);
   let selectedId='', pane='shots';
-  const fields={}, floorInputs={};
+  const fields={}, dofInputs={}, floorInputs={}, lightInputs={}, backdropInputs={};
   const bounds={yaw:['水平角 °',-3600,3600],pitch:['俯仰角 °',-90,90],roll:['横滚角 °',-180,180],
     span:['视野高度 mm',32,38000],x:['目标 X',-30000,30000],y:['目标 Y',-30000,30000],z:['目标 Z',-30000,30000]};
   for(const [key,[label,a,b]] of Object.entries(bounds)){
@@ -46,6 +52,35 @@ export function createComposition(app) {
       restoreCamera(app,camera);app.camera.repaint();
     });
   }
+  const dofBounds={focus:['对焦偏移 mm',-15000,15000,10],dof:['景深虚化',0,100,1]};
+  function adjustFocus(key,value,moving=false){
+    const camera=cameraOf(view());
+    if(value)camera[key]=value;else delete camera[key];
+    restoreCamera(app,camera);
+    if(moving)app.camera.request();else app.camera.repaint();
+  }
+  for(const [key,[label,a,b,step]] of Object.entries(dofBounds)){
+    dofInputs[key]=numeric('dofFields',label,a,b,step,v=>adjustFocus(key,v));
+  }
+  $('dofRange').oninput=()=>adjustFocus('dof',Number($('dofRange').value),true);
+  $('dofRange').onchange=app.camera.finish;
+  function actorFocusOffset(){
+    const layer=(app.stageLayers||[]).find(l=>l.actor?.id===app.doc.active)||app.layers?.[0];
+    if(!layer)return 0;
+    const roots=layer.model.roots, headNode=roots.mask||roots.skull;
+    const local=app.focus==='head'&&headNode?world(headNode).p
+      :headNode&&roots.pack?mix(world(headNode).p,world(roots.pack).p,.35)
+      :headNode?world(headNode).p:[0,900,0];
+    const point=at(layer.transform,local), state=view();
+    const vz=dot(app.renderer.camera(state)[2],sub(point,state.target));
+    return clamp(Math.round(-vz),-15000,15000);
+  }
+  on('focusActor',()=>{
+    adjustFocus('focus',actorFocusOffset());
+    app.tools.note('已将焦平面对齐当前人物');
+  });
+  on('focusTarget',()=>adjustFocus('focus',0));
+  on('clearDof',()=>adjustFocus('dof',0));
   const captions={width:'宽度',depth:'深度',x:'中心 X',z:'中心 Z',y:'高度 Y',yaw:'旋转 °',rough:'粗糙度',metal:'金属度',step:'网格间距 mm'};
   function reviseFloor(patch){
     app.history.record();Object.assign(app.doc.world.ground,patch);
@@ -60,6 +95,85 @@ export function createComposition(app) {
     field.onchange=()=>reviseFloor({[key]:field[prop]});
     floorInputs[key]=value=>field[prop]=value;
   }
+  function reviseLighting(patch){
+    app.history.record();
+    Object.assign(app.doc.world.lighting,patch);
+    app.camera.rebuild();
+  }
+  const lightCaptions={key:'主光强度',yaw:'主光水平 °',pitch:'主光俯仰 °',fill:'补光强度',fillYaw:'补光水平 °',fillPitch:'补光俯仰 °',rim:'轮廓强度',rimYaw:'轮廓水平 °',rimPitch:'轮廓俯仰 °',ambient:'环境光'};
+  for(const [key,[a,b]] of Object.entries(lightingLimits)){
+    lightInputs[key]=numeric('lightFields',lightCaptions[key],a,b,b<=3?.02:1,n=>reviseLighting({[key]:n}));
+  }
+  for(const [key,v] of Object.entries(defaultLighting())){
+    if(key in lightingLimits) continue;
+    const field=$('light_'+key), prop=typeof v==='boolean'?'checked':'value';
+    field.onchange=()=>reviseLighting({[key]:field[prop]});
+    lightInputs[key]=value=>field[prop]=value;
+  }
+  for(const btn of all('[data-light]')){
+    btn.onclick=()=>reviseLighting(structuredClone(lightingPresets[btn.dataset.light]));
+  }
+  on('resetLights',()=>reviseLighting(defaultLighting()));
+  let backdropRequest=0;
+  function reviseBackdrop(patch){
+    if(patch.mode)backdropRequest++;
+    app.history.record();
+    Object.assign(app.doc.world.backdrop,patch);
+    app.camera.rebuild();
+  }
+  backdropInputs.opacity=numeric('backdropFields','背景图不透明度',...backdropLimits.opacity,.02,n=>reviseBackdrop({opacity:n}));
+  for(const key of ['mode','fit','top','bottom']){
+    const field=$('backdrop_'+key);
+    field.onchange=()=>reviseBackdrop({[key]:field.value});
+    backdropInputs[key]=value=>field.value=value;
+  }
+  async function installBackdrop(input,name){
+    const request=++backdropRequest, doc=app.doc;
+    const current=()=>request===backdropRequest && app.doc===doc;
+    const buffer=await input;
+    if(!current())return;
+    const pending=app.session.prepareBackdrop(buffer,name);
+    if(typeof Image!=='undefined'){
+      const image=await decodeBackdropEntry(pending.backdrop);
+      if(!current())return;
+      need(image,'浏览器无法解码此背景图');
+    }
+    const {asset,entry}=pending.commit(doc);
+    app.history.record(false);
+    Object.assign(doc.world.backdrop,{mode:'image',asset,label:entry.label});
+    app.history.prune();
+    app.camera.rebuild();
+    app.tools.note('已载入背景参考图：'+entry.label);
+    return {asset,entry};
+  }
+  on('importBackdrop',()=>$('backdropFile').click());
+  $('backdropFile').onchange=async e=>{
+    const f=e.target.files[0];
+    if(!f)return;
+    e.target.value='';
+    try{
+      need(f.size<=MAX_BACKDROP_BYTES,'请选择不超过 8 MB 的背景图');
+      await installBackdrop(f.arrayBuffer(),f.name);
+    }catch(err){
+      app.tools.note('导入失败 · '+String(err.message||err).slice(0,72));
+    }
+  };
+  on('clearBackdrop',()=>{
+    backdropRequest++;
+    const bg=app.doc.world.backdrop;
+    if(!bg.asset && bg.mode!=='image')return;
+    app.history.record();
+    delete bg.asset;
+    delete bg.label;
+    if(bg.mode==='image')bg.mode='gradient';
+    app.camera.rebuild();
+  });
+  on('resetBackdrop',()=>{
+    backdropRequest++;
+    app.history.record();
+    app.doc.world.backdrop=defaultBackdrop();
+    app.camera.rebuild();
+  });
   on('landActor',()=>{
     app.history.record();
     activeActor(app.doc).position[1]=app.doc.world.ground.y;
@@ -85,6 +199,13 @@ export function createComposition(app) {
     for(const [key,set] of Object.entries(fields)){
       const axis='xyz'.indexOf(key);
       set(axis>=0?state.target[axis]:key==='span'?state.span:(state[key]||0)/deg);
+    }
+    dofInputs.focus(state.focus||0);
+    dofInputs.dof(state.dof||0);
+    $('dofRange').value=state.dof||0;
+    if(pane==='shots'){
+      const {distanceMm,focusDistanceMm}=prints.distances();
+      $('focusReadout').textContent='观察 '+Math.round(distanceMm)+' · 对焦 '+Math.round(focusDistanceMm)+' mm';
     }
     $('shotLabel').textContent=current()?.name || '自由视角';
     $('shotSpace').textContent=group()?'单人取景':'整场取景';
@@ -121,6 +242,26 @@ export function createComposition(app) {
     restoreCamera(app,s.camera);
     app.camera.repaint();
   }
+  function viewport(){
+    return {camera:structuredClone(view()),tab:app.tab,focus:app.focus,scope:app.scope,angle:app.angle,profile:app.profileView,selectedId};
+  }
+  function restoreViewport(saved){
+    // This is the editor's own snapshot. Preserve optional fields exactly.
+    setView(app,saved.camera);
+    Object.assign(app,{tab:saved.tab,focus:saved.focus,scope:saved.scope,angle:saved.angle,profileView:saved.profile});
+    selectedId=saved.selectedId;
+  }
+  function adoptShots(choices,active){
+    need(choices[active] && app.doc.shots.length+choices.length<=12,'机位不足，请先删除不需要的机位');
+    // Allocate and validate the entire batch before creating an undo record.
+    const copy={shots:app.doc.shots};
+    const created=choices.map(c=>recordShot(copy,c.name,c.camera,group(),space()));
+    app.history.record(true,true);
+    app.doc.shots=copy.shots;
+    selectedId=created[active].id;
+    restoreCamera(app,created[active].camera);
+    sync();app.camera.repaint();
+  }
   function add(name,camera,scene,frame=space()){
     if(app.doc.shots.length>=12)return app.tools.note('最多保存 12 个机位，请先删除一个');
     app.history.record();
@@ -133,13 +274,26 @@ export function createComposition(app) {
   });
   function sync(){
     for(const [key,set] of Object.entries(floorInputs))set(app.doc.world.ground[key]);
+    const L=app.doc.world.lighting||defaultLighting();
+    for(const [key,set] of Object.entries(lightInputs))set(L[key]);
+    for(const btn of all('[data-light]')){
+      const p=lightingPresets[btn.dataset.light];
+      const match=p && Object.keys(p).every(k=>typeof p[k]==='number'?Math.abs(p[k]-L[k])<1e-5:p[k]===L[k]);
+      btn.classList.toggle('active',!!match);
+    }
+    const B=app.doc.world.backdrop||defaultBackdrop();
+    for(const [key,set] of Object.entries(backdropInputs))set(B[key]);
+    const bgAsset=B.asset?app.session.getAsset(B.asset):null;
+    $('backdropBottomWrap').hidden=B.mode==='solid';
+    $('backdropInfo').textContent=bgAsset?bgAsset.label+' ('+bgAsset.width+'×'+bgAsset.height+')':B.mode==='image'?'未导入图片':B.mode==='solid'?'纯色':'渐变';
+    $('clearBackdrop').disabled=!B.asset && B.mode!=='image';
     $('shotCount').textContent=app.doc.shots.length+' / 12';
     $('shotList').replaceChildren();
     for(const s of app.doc.shots){
       const box=document.createElement('div'), actions=document.createElement('div');
       uiButton('▶　'+s.name,()=>recall(s),box,'recall');
       const meta=document.createElement('small');
-      meta.textContent=(s.group?'整场':'单人')+'　'+(formats[s.camera.aspect]||'跟随窗口')+'　'+(s.camera.focal?s.camera.focal+' mm':'正交');
+      meta.textContent=(s.group?'整场':'单人')+'　'+(formats[s.camera.aspect]||'跟随窗口')+'　'+(s.camera.focal?s.camera.focal+' mm':'正交')+(s.camera.dof?'　景深 '+s.camera.dof:'');
       box.append(meta);
       actions.className='row';
       uiButton('更新',()=>{app.history.record();s.camera=cameraOf(view());s.group=group();Object.assign(s,space());selectedId=s.id;sync()},actions);
@@ -180,5 +334,5 @@ export function createComposition(app) {
   for(const tab of all('[data-pane]'))tab.onclick=()=>open(tab.dataset.pane);
   on('composeOpen',()=>isOpen()?close():open());
   on('picture',()=>open('prints'));on('closeComposition',close);
-  return {syncView,sync,isOpen,open,close,recall,current,prints};
+  return {syncView,sync,isOpen,open,close,recall,current,prints,installBackdrop,actorFocusOffset,viewport,restoreViewport,adoptShots};
 }

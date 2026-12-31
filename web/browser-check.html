@@ -1,0 +1,43 @@
+<style>
+#lab{width:min(480px,94vw);max-height:92dvh;padding:0;border:0;border-radius:16px;background:white;color:#18333d;box-shadow:0 20px 80px #0a202954}
+#lab::backdrop{background:#142c3480}
+#lab .labHead{background:#112d34;color:white;padding:18px 22px}
+#lab .labHead b{font:700 12px "Segoe UI",sans-serif;letter-spacing:1.8px;color:#f9c65e}
+#lab h2{font-size:20px;margin:6px 0 0}
+#lab .labBody{padding:16px 22px 20px}
+#lab .row{flex-wrap:wrap}
+#labState{font-size:12px;padding:3px 9px;border-radius:20px;color:#15363b;background:#ecf3f1}
+#labState[data-state=ok]{background:#b6f1df}
+#labState[data-state=error]{background:#ffccba}
+#labHardware,#labLog,#labResult{overflow-wrap:anywhere;white-space:pre-line;line-height:1.7}
+#labHardware{padding:10px 12px;font-size:12px;background:#edf4f3;border-radius:8px}
+#labLog{font-size:13px;color:#244f52}
+#labRun,#labTouch{flex:1}
+#labResult{color:#165952;font-size:13px;font-variant-numeric:tabular-nums}
+#labClose{padding:6px 10px}
+#labPractice{padding:12px 16px;background:#edf7f6;border-bottom:1px solid #b3d6d2}
+#labPractice .row{flex-wrap:wrap}
+#labPractice b{font-size:13px}
+#labSteps{font-size:13px;line-height:1.8;color:#154f51;white-space:pre-line}
+</style>
+<dialog id="lab" aria-labelledby="labTitle">
+  <div class="labHead">
+    <div class="row"><b>FIT STUDIO　/　V5</b><span id="labState" role="status">检查中</span></div>
+    <h2 id="labTitle">本机浏览器自检</h2>
+  </div>
+  <div class="labBody">
+    <div id="labHardware">正在启动离线工作台…</div>
+    <p id="labLog"></p>
+    <div class="row" id="labActions" hidden>
+      <button class="accent" id="labRun">测试四人预览</button>
+      <button id="labTouch">触屏检查</button>
+    </div>
+    <p id="labResult" role="status"></p>
+    <p class="hint">使用轻量模型。每次测试会重置本页的临时场景，不会读取个人库或上传数据。请在正常工作台里编辑项目。</p>
+    <div class="row gap"><span class="muted" id="labTouchCount">触屏未测</span><button id="labClose">关闭报告</button></div>
+  </div>
+</dialog>
+<div id="labPractice" hidden>
+  <div class="row"><b>浏览器自检 · 临时场景</b><button id="labReturn">查看报告</button></div>
+  <div id="labSteps" role="status"></div>
+</div>

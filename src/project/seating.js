@@ -5,6 +5,7 @@ import { need } from '../io/mesh-reader.js';
 // A one-time placement expressed as ordinary joint overrides. The actor and
 // bench remain editable independently. No constraint is added to the save.
 export function seatActor(session,actor,bench,ground,place=0){
+  need(!bench?.parent,'请先放下长凳再安排坐姿');
   need(bench?.kind==='bench' && bench.visible && !bench.rotation[0] && !bench.rotation[2],
     '请先显示长凳并将俯仰和侧倾归零');
   const [w,h]=objectTypes.bench.size,d=420,scale=bench.scale/100;
@@ -53,4 +54,15 @@ export function seatActor(session,actor,bench,ground,place=0){
   actor.state=state;
   actor.position=target.map(Math.round);
   actor.rotation=[0,bench.rotation[1],0];
+}
+
+export function standOnStep(actor,steps,level=1){
+  need(!steps?.parent,'请先放下台阶再站立对齐');
+  need(steps?.kind==='steps' && steps.visible && !steps.rotation[0] && !steps.rotation[2],
+    '请先显示台阶并将俯仰和侧倾归零');
+  need([1,2,3].includes(level),'请选择有效阶面');
+  const target=at(objectPose(steps),[0,level*180,(2-level)*320]);
+  need(target.every(x=>Math.abs(x)<=6000),'阶面超出人物可移动范围，请把台阶移近场景中心');
+  actor.position=target.map(Math.round);
+  actor.rotation=[0,steps.rotation[1],0];
 }

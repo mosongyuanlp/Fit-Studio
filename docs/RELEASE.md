@@ -6,6 +6,18 @@
 
 `package.json` 的 `private: true` 防止误发到 npm。生成的 HTML 内嵌 MIT 许可，双击即可运行，用户使用编辑器时无需登录或联网。
 
+## 四人预览版附加检查
+
+确保包含 `src/editor/preview.js`、`web/browser-check.html`、`scripts/four-person.mjs`、`scripts/desktop-check.mjs` 与 `tests/interaction.test.mjs`。在 Chrome 和 Edge 分别运行桌面验收及软件像素回归。打开 `Browser_Check.html` 确认四人测试可用、触屏未测时不会误报通过。硬件与手动项目分开记录，详见 [测试与排错](TESTING.md)。
+
+## 接口版附加检查
+
+确认启动页可以离线打开 `#promask`，包含 `assets/previews/promask.png`、`src/equipment/inspection.js` 和 `tests/promask.test.mjs`。此示例由内置穿搭生成。检查双人 GLB 的独立头部骨骼和新版面罩节点。
+
+## 交接版附加检查
+
+检查 `examples/Carry.fit.json`、`scripts/carry-example.mjs`、`assets/previews/carry.png` 和 `tests/carry.test.mjs`。离线入口 `#carry` 应选择搭档右手为目标。核对两种 GLB 输出的物件层级，并检查图片导出和撤销。
+
 ## 摆姿版附加检查
 
 检查 `examples/Staging.fit.json`、`assets/previews/staging.png` 和 `scripts/staging-example.mjs`。运行版本对应的整场与单人 GLB 测试。开发分支在合并前请直接从该分支取 ZIP。
@@ -18,12 +30,12 @@
 
 | 文件或目录 | 用途 |
 | --- | --- |
-| Start_Here.html | 离线启动导航，一键打开双人场景、摆姿练习、颈长对照和中文手册 |
-| FitStudio_V5.html | 完整工作台，内嵌 SAS、Sakura、8 张封面和四个示例 |
+| Start_Here.html | 离线启动导航，含双人交接、摆姿、构图、穿戴、颈长对照和中文手册 |
+| FitStudio_V5.html | 完整工作台，内嵌 SAS、Sakura、8 张封面和五个示例 |
 | FitStudio_V5_Manual.html、Browser_Check.html | 离线文档、独立图形自检 |
 | assets/models、assets/covers、assets/previews | 原始 GLB、WebP 封面、四机位预览和 Blender 渲染 |
 | examples/Two_Characters.glb | 两人带骨骼示例，可直接导入 Blender |
-| examples | 四份 V5 项目和 v4 子目录中的 23 份兼容样例 |
+| examples | 五份 V5 项目和 v4 子目录中的 23 份兼容样例 |
 | src、web、scripts、tests、docs | 可维护源码、离线构建和验证工具、说明 |
 | LICENSE | 完整 MIT 条款 |
 

@@ -10,7 +10,13 @@
 | [models/Sakura.glb](models/Sakura.glb) | 单窗潜水面镜的镜框、镜片、裙边、扣具及头带 |
 | [covers](covers) | 八套快速穿搭的 WebP 预览图，文件名对应 `looks` 的键 |
 | [previews](previews) | V5 双人穿戴、三人颈长对照的 Blender 渲染图，以及构图示例的四个机位预览 |
-| [双人摆姿](../examples/Staging.fit.json) | 座位、设备箱和三个机位。启动页使用 [整备区预览](previews/staging.png) |
+| [双人摆姿](../examples/Staging.fit.json) | 座位、设备箱和三个机位。另附 [整备区预览](previews/staging.png) |
+| [双人交接](../examples/Carry.fit.json) | 一只转运箱、两名角色和全景、提手、半身机位。另附 [交接预览](previews/carry.png) |
+| [发型拖点预览](previews/hair.png) | 从工作台的发型微调示例直接截取，显示控制点和微调工具 |
+| [本地调整建议](previews/advice.png) | 工作台实际显示的肩颈与发际对照预览 |
+| [装备搭配建议](previews/outfit.png) | 工作台夜间救援造型与当前人物的对照预览 |
+| [摄影机位与构图建议](previews/director.png) | 双人交接示例的四个候选机位，截自离线工作台 |
+| [Promask 分解预览](previews/promask.png) | 工作台从内置分解示例生成的面罩预览，隐藏供气管 |
 | [世界物件几何](../src/geometry/scenery.js) | 设备箱、长凳和台座的模型与材质生成代码 |
 | [双人项目](../examples/Two_Characters.fit.json) | 可调姿势和穿戴的两名角色，可导出带两套独立骨骼的 GLB |
 | [颈长对照](../examples/Neck_Study.fit.json) | 比较不同颈长的三名角色 |
@@ -28,4 +34,4 @@
 
 ## 构图版装备文件
 
-`assets/equipment/` 有 35 个实物条目和 5 个空选择。参数服装、面罩与呼吸装置复用生成模块。四件内置硬质挂件各有一个独立的 `src/extensions/items` 生成器。Sakura 和 SAS 的源 GLB 沿用原文件。增加、替换和验证方法见 [装备模型标准](../docs/EQUIPMENT_STANDARD.md)。`examples/gear` 含可导入的腰包、原始网格和外层参数。新示例 `examples/Camera_Study.fit.json` 可从启动页直接打开。
+`assets/equipment/` 有 44 个实物条目和 5 个空选择（共 49 个文件），均附材质与说明元数据。参数服装、面罩与呼吸装置复用生成模块（新增工装、手套与鞋靴版型见 [workwear.js](../src/equipment/workwear.js)）。四件内置硬质挂件各有一个独立的 `src/extensions/items` 生成器。Sakura 和 SAS 的源 GLB 沿用原文件。增加、替换和验证方法见 [装备模型标准](../docs/EQUIPMENT_STANDARD.md)。`examples/gear` 含可导入的腰包、原始网格和外层参数。新示例 `examples/Camera_Study.fit.json` 可从启动页直接打开。

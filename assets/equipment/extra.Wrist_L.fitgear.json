@@ -2,6 +2,8 @@
   "format": "fitgear",
   "schema": 1,
   "id": "extra.Wrist_L",
+  "material": "橡胶与金属",
+  "description": "腕带式仪表，默认装在左腕。",
   "name": "腕表",
   "slot": "extra",
   "order": 1,
