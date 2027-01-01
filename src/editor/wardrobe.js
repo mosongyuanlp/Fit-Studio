@@ -1,16 +1,32 @@
 import { legacyKit, looks, wardrobe, wearLook, wearPiece } from '../equipment/catalog.js';
-import { hoodColor, setHoodColor } from '../equipment/registry.js';
+import { hoodColor, maskColor, modelKey, setHoodColor, setMaskColor } from '../equipment/registry.js';
 import { $, on, uiButton } from './dom.js';
+import { gasMasks } from '../equipment/standard.js';
 
 function createCloset(app) {
   let lookBtns = {},
     clothIds = {},
     dyes = {};
+  const rainDyes=new Map();
+  function showRainColors(){
+    const kit=app.state.kit;
+    $('rainOptions').hidden=kit.feet!=='rain';
+    if(kit.feet!=='rain')return;
+    $('rainCloseup').disabled=app.tools.viewScope()==='gear';
+    for(const [color,button] of rainDyes)
+      button.setAttribute('aria-pressed',String((kit.bootColor??kit.rubber).toLowerCase()===color));
+  }
   function showLibrary() {
     let c = app.state.kit;
+    showRainColors();
+    const divator=modelKey('mask',c.mask)==='divator';
+    $('divatorHint').hidden=!divator;
+    const gas=gasMasks.includes(modelKey('mask',c.mask));
+    $('gasHint').hidden=!gas;
+    clothIds.air.options[0].textContent=divator?'自带呼吸阀':gas?(c.showCanister===false?'空侧口':'自带侧罐'):wardrobe.air[1].none;
     for (let [key, [label, values]] of Object.entries(wardrobe)) clothIds[key].value = c[key];
     for (let [key, b] of Object.entries(lookBtns)) b.classList.toggle('active', Object.keys(wardrobe).every((slot, i) => c[slot] === looks[key][i + 1]));
-    for (let [id, el] of Object.entries(dyes)) el.value = id === 'rubber' ? hoodColor(app.state) : id === 'suit' || id === 'color' ? app.state[id] : c[id]??c.rubber;
+    for (let [id, el] of Object.entries(dyes)) el.value = id === 'rubber' ? hoodColor(app.state) : id === 'color' ? maskColor(app.state) : id==='suit' ? app.state.suit : c[id]??c.rubber;
   }
   function createLibrary() {
     for (let [id, t] of Object.entries(looks)) {
@@ -76,17 +92,33 @@ function createCloset(app) {
       el.title = n;
       el.setAttribute('aria-label',n+'颜色');
       el.onpointerdown = app.history.record;
+      el.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')app.history.record()};
       el.oninput = () => {
         if(key==='rubber')setHoodColor(app.state,el.value);
-        else if(key==='suit'||key==='color')app.state[key]=el.value;
+        else if(key==='color')setMaskColor(app.state,el.value);
+        else if(key==='suit')app.state.suit=el.value;
         else app.state.kit[key]=el.value;
         if(key==='suit')dyes.rubber.value=hoodColor(app.state);
+        if(key==='bootColor')showRainColors();
         app.tools.requestBuild();
       };
       l.append(el);
       $('swatches').append(l);
     }
+    for(const [name,color] of Object.entries({哑黑:'#212328',藏蓝:'#223752',猎绿:'#295d56',经典红:'#b9393e',琥珀黄:'#d69d18'})){
+      const button=uiButton('',()=>{
+        if(app.state.kit.feet!=='rain'||dyes.bootColor.value===color)return;
+        app.history.record();
+        dyes.bootColor.value=color;
+        dyes.bootColor.oninput();
+      },$('rainPalette'));
+      button.title='雨靴 · '+name;
+      button.setAttribute('aria-label',button.title);
+      button.style.setProperty('--dye',color);
+      rainDyes.set(color,button);
+    }
   }
+  on('rainCloseup',()=>app.camera.frame('full','iso','feet'));
   on('clearGear', () => {
     app.history.record();
     legacyKit(app.state, 'none');
@@ -97,6 +129,8 @@ function createCloset(app) {
     app.camera.frame('all', 'iso');
   });
   on('fitting', () => app.layout.openTab('gear'));
+  on('tuneDivator',()=>app.layout.openTab('gear'));
+  on('tuneGas',()=>app.layout.openTab('gear'));
   on('jumpOwned', () => $('shelf').scrollIntoView({
     behavior: 'smooth',
     block: 'start'

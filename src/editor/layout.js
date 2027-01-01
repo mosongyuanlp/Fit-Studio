@@ -1,4 +1,5 @@
-import { modelKey } from '../equipment/registry.js';
+import { maskColor, modelKey } from '../equipment/registry.js';
+import { gasMasks } from '../equipment/standard.js';
 import { $, all } from './dom.js';
 import { legacyKit } from '../equipment/catalog.js';
 
@@ -9,12 +10,13 @@ function createLayout(app) {
     app.tools.toggles();
     for (let k of ['mode', 'color', 'side', 'tank', 'focus', 'view']) for (let el of all('[data-' + k + ']')) {
       let val = k == 'view' ? app.angle : k == 'focus' ? app.focus : k == 'mode' && app.state.mode == 'loose' ? 'scba' : app.state[k];
+      if(k==='color')val=maskColor(app.state);
       el.classList.toggle('active', el.dataset[k] == val);
       el.setAttribute('aria-pressed', el.dataset[k] == val);
     }
     for (let key of ['guide', 'showStrap', 'showHose']) $(key).checked = app.state[key];
     $('edit').checked = app.editing;
-    $('color').value = app.state.color;
+    $('color').value = maskColor(app.state);
     let no = !app.tools.hasGear();
     $('slotNotes').textContent = app.tools.describe();
     $('possection').hidden = $('sizesection').hidden = no;
@@ -23,8 +25,9 @@ function createLayout(app) {
     $('attach').hidden = !app.tools.attachment();
     $('release').textContent = app.tools.hasAir() ? '取下调节器' : '取下滤毒罐';
     $('tankBox').hidden = modelKey('pack',app.state.kit.pack) !== 'scba';
-    $('palette').hidden = !app.tools.proNow();
-    $('side').hidden = !app.tools.proNow() && modelKey('air',app.state.kit.air) !== 'snorkel';
+    const mask=modelKey('mask',app.state.kit.mask);
+    app.gear.maskPanel(mask);
+    $('side').hidden = !app.tools.proNow() && !gasMasks.includes(mask) && modelKey('air',app.state.kit.air) !== 'snorkel';
     $('strapToggle').hidden = !app.tools.hasFace();
     $('hoseToggle').hidden = !app.tools.hasPack();
     $('target').replaceChildren();
@@ -64,7 +67,8 @@ function createLayout(app) {
     }
     if ((k === 'addons' || k === 'gear' || k === 'library') && app.scope === 'body') app.scope = 'both';
     app.camera.rebuild();
-    app.camera.frame(k === 'scene' ? 'scene' : k === 'hair' ? 'head' : k === 'gear' ? !app.tools.hasGear() ? 'full' : app.tools.packOnly() ? 'pack' : app.tools.hasPack() ? 'all' : 'head' : k === 'figure' || k === 'pose' || k === 'addons' ? 'full' : 'all', angle);
+    const faceDetail=['divator',...gasMasks].includes(modelKey('mask',app.state.kit.mask));
+    app.camera.frame(k === 'scene' ? 'scene' : k === 'hair' ? 'head' : k === 'gear' ? !app.tools.hasGear() ? 'full' : app.tools.packOnly() ? 'pack' : app.tools.hasPack() && !faceDetail ? 'all' : 'head' : k === 'figure' || k === 'pose' || k === 'addons' ? 'full' : 'all', angle);
   }
   for (let el of all('[data-tab]')) el.onclick = () => { app.compose.close(); switchTab(el.dataset.tab); };
   function avatarPanel() {
@@ -83,9 +87,11 @@ function createLayout(app) {
       app.figurePanel.advancedPanel();
     }
     app.joints.sync();
+    $('poseCopy').disabled = app.doc.actors.length < 2;
     if (app.tab === 'pose') {
       $('grip').checked = app.state.grip;
       $('griprow').hidden = !app.tools.hasAir() || app.scope === 'body';
+      app.posePanel.refreshPoseShelf?.();
     }
     if (app.tab === 'hair') {
       $('hoodOff').hidden = modelKey('head',app.state.kit.head) !== 'hood';

@@ -78,7 +78,7 @@ function wearPiece(s, k, v) {
   if (!Object.hasOwn(wardrobe, k) || !Object.hasOwn(wardrobe[k][1], v)) return '';
   c[k] = v;
   if (k === 'mask') {
-    drop(['HEAD_PM','Cartridge_L','Cartridge_R']);
+    drop(['HEAD_PM','Cartridge_L','Cartridge_R','Divator_Valve','Gas_Canister']);
     s.fitX = s.fitY = s.fitZ = 100;
     if (c.air !== 'none' && !matches(c.air,v)) {
       c.air = 'none';

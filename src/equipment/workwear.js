@@ -1,5 +1,6 @@
 import { X, add, mul, orient, rot, sample, tint } from '../core/math.js';
 import { itemsById } from './registry.js';
+import { hunterBoot, hunterColors } from './hunter.js';
 
 export function workwearModels(s){
   const kit=s.variants||s.kit;
@@ -10,7 +11,8 @@ export function workwearColors(material,s,models){
   const c=s.kit,glove=c.gloveColor??c.rubber,boot=c.bootColor??c.rubber;
   material('Gauntlet',glove,models.hands.roughness??(c.hands==='rubber'?.205:.44));
   material('FootRubber',boot,models.feet.roughness??(c.feet==='high'?.226:.43));
-  if(models.feet.detail){
+  if(models.feet.detail==='rain')hunterColors(material,boot);
+  else if(models.feet.detail){
     material('BootEdge',tint(boot,.58),.44);
     material('BootSole','#222a2f',.64);
     material('BootWelt',models.feet.detail==='chemical'?'#ebdfb2':'#cfbd92',.53);
@@ -26,12 +28,13 @@ export function workwearColors(material,s,models){
 // The shaft is rigid on the shin. Its lower bell overlaps the shoe around the
 // ankle pivot, so foot rotation never pulls the boot collar off the calf.
 export function workBoot(ctx,style,knee,foot,side,padding,band){
+  if(style==='rain')return hunterBoot(ctx,knee,foot,side,padding);
   const {use,sectionMesh,box,local,pipe}=ctx.shapes,t=ctx.roots.fit;
   const trail=style==='trail',chem=style==='chemical';
   const scale=t.k**.67*t.mass**.42,B=t.B;
-  const cuff=trail?.23:chem?.66:.81;
+  const cuff=trail?.23:.66;
   const leg=(y,x,z,center)=>[-B+y*B,x*scale+padding*.88,z*scale+padding*.94,center];
-  const top=leg(cuff,trail?47:chem?65:68,trail?53:chem?73:77,trail?-2:-8);
+  const top=leg(cuff,trail?47:65,trail?53:73,trail?-2:-8);
   use(knee);
   sectionMesh('FootRubber',[
     leg(-.04,38,44,2),leg(.025,43,50,1),leg(.11,42,49,-2),
@@ -44,13 +47,9 @@ export function workBoot(ctx,style,knee,foot,side,padding,band){
     band('BootEdge',y-37,rx+1,rz+1,11,cz);
     for(let j=0;j<5;j++)band('BootEdge',-B+(.10+.029*j)*B,
       (45+j)*scale+padding,(52+j)*scale+padding,6,-3);
-  }else if(trail){
+  }else{
     for(const sign of [-1,1])pipe('BootWelt',sample(Array.from({length:6},(_,i)=>
       [sign*(i%2?1:-1)*19,-B+14+i*B*.034,50*scale+padding-5])),2,8);
-  }else{
-    pipe('BootEdge',sample([[-14,y-32,cz-rz],[-14,y+19,cz-rz-3],[0,y+27,cz-rz-4],
-      [14,y+19,cz-rz-3],[14,y-32,cz-rz]]),4,8);
-    box('BootWelt',[0,y-41,rz+cz-2],[35,17,4],2);
   }
 
   use(foot);

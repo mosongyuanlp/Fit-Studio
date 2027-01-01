@@ -1,8 +1,100 @@
 # 开发交接 · 从这里继续
 
-**交接基线**　2026-12-31，5.0.0-alpha.15。基于 d0485c8 的本地工作区包含大量未提交和未跟踪的必要源码、示例与测试。先核对 `git status --short --branch`、package.json 版本和上次备份。本地接力单在 private/Alpha15-HANDOFF.md，公开源码不含 private。若定时任务环境只有较早的仓库版本，请先记录工作目录和版本差异，避免把较旧的成品覆盖到当前工作区。
+## 装备库接续 · 面罩与雨靴
 
-## 本轮交接 · P5 摄影机位与构图建议
+雨靴沿用 `feet.rain`，生成器在 `src/equipment/hunter.js`。从 `FitStudio_V5.html#hunter` 切到经典红，再用「鞋靴」色板自选颜色。检查侧扣、鞋头、鞋底和前标，切「迈步」「半蹲」复核踝部。后续调整鞋楦时同步核对补强片与鞋面的贴合，运行 `node --test tests/hunter.test.mjs` 复核旧配色、分件和骨骼权重。
+
+复核 DIVATOR 时打开 `FitStudio_V5.html#divator`，检查镜框单独换色、头带背面和呼吸阀特写。移动阀体后转头，软管应保持连接。单件 GLB 应有阀体和五条头带，排除人物和 BCD。改接头时同步检查 `src/equipment/dive.js` 和 `tests/divator.test.mjs`。如有实物侧视尺寸，可优先校对视窗前伸距离和下颌密封边。
+
+从 `Start_Here.html` 进入 MCU-2/P、MSA Millennium、AGA DIVATOR 试戴和 Hunter 雨靴试穿。防毒面具在 `src/equipment/gas-mask.js`，全面罩在 `src/equipment/divator.js`，雨靴在 `src/equipment/hunter.js`。切换人物、换款再切回，核对配色、滤罐侧和雨靴色板。参考 [格式约定](FORMAT.md)、[技术实现方式](IMPLEMENTATION.md) 和 [测试与排错](TESTING.md)。后续重点复核长发、头套和大幅转头时的头带、滤罐与肩部关系。实物照片仅作观察参考，未随工程分发。
+
+**交接基线**　2027-01-01，5.0.0-alpha.29。当前工作区含 Alpha 16–29 未提交改动，以及 Alpha 28 之后的雨靴和面罩复核。Git 基线 686ba52。先核对 `git status --short --branch`、package.json 版本和上次备份，保留本地新增及未跟踪文件。本地接力单在 private/Alpha29-HANDOFF.md，公开源码不含 private。若定时任务环境只有较早的仓库版本，请先记录工作目录和版本差异。
+
+## 本轮交接 · P2 避让叠加预览
+
+1. 打开 `FitStudio_V5.html#clearance`。检查后应看到原位箱子和半透明拟移动轮廓。切换台座或设备箱，轮廓跟着换。关掉「叠加预览拟移动位置」后轮廓消失，坐标不变。
+2. 预览图层由 `src/editor/scene-fit.js` 的 `ghostLayer` 生成，只在实时上传时加入，不进入 `stageLayers`。`src/render/webgl.js` 用较低透明度绘制，并跳过该层投影。出图仍读 `stageLayers`。
+3. 点「采纳移动」后复查，轮廓应消失。按 [测试与排错](TESTING.md) 验证预览、采纳、撤销和重开。
+
+## 上轮交接 · P5 体型参数建议
+
+1. 打开 `FitStudio_V5.html#figure-ai`。取消肩宽、只采纳身高，检查联动、撤销和保存重开。再试减重收腰，确认写出的腰围会被固定。
+2. 规则在 `src/ai/figure-advisor.js`，本机模型在 `src/ai/figure-model.js`，界面在 `src/editor/figure-advisor.js`。写入走 `editFigure`。按 [测试与排错](TESTING.md) 验证短语、锁定和撤销。
+3. 单张图不能准确测量身高和三围。真实本机模型推理仍待补测。不要把接口探测或模拟返回记成真实推理。
+
+## 上轮交接 · P5 发型与配色建议
+
+1. 打开 `FitStudio_V5.html#look-ai`。取消发色、只采纳发型，检查撤销和保存重开。再试雨靴换色，确认未穿戴的手套不能改色。
+2. 规则在 `src/ai/look-advisor.js`，本机模型在 `src/ai/look-model.js`，界面在 `src/editor/look-advisor.js`。可用操作随当前穿戴变化。按 [测试与排错](TESTING.md) 验证短语、校验、预览和撤销。
+3. 真实本机模型推理仍待在已安装模型的设备上补测。不要把接口探测或模拟返回记成真实推理。
+
+## 上轮交接 · P5 AI 文字摆姿
+
+1. 打开 `FitStudio_V5.html#pose-ai`。取消头颈、试不同幅度与视角，部分采纳后检查撤销和保存重开。换成双人交接项目，查看另一人的姿势及箱子归属。
+2. 动作和白名单在 `src/ai/pose-advisor.js`，本机 Prompt API 及手动提示词在 `src/ai/pose-model.js`，界面在 `src/editor/pose-advisor.js`。肩颈毫米建议和关节角建议共用过期保护与取消机制。按 [测试与排错](TESTING.md) 同时验证两类建议。
+3. 后续优先在已安装模型的设备上实测中文、英文和经授权的单图，记录左右辨认、遮挡与不可用提示。不要把接口探测或模拟返回记成真实模型推理。联网供应商保持未接入。
+
+## 上轮交接 · 同处多部位、完全包裹与独立物件避让
+
+1. 打开 `FitStudio_V5.html#wrist`。左手和左前臂同时碰到设备箱。切换「同一处」应改变交点，选任一部位仍只有一处。打开 `#carry` 验证原始交接练习不受影响。
+2. 打开 `#clearance`。台座包裹设备箱，默认建议移动设备箱。切换目标检查建议不会写入历史，点「采纳移动」后只应改变箱子的 Z 坐标，复查无互穿。验证撤销、重做、保存和重开。再试 `#staging`，移动长凳不会带走坐姿人物。
+3. `src/geometry/intersections.js` 保留原始代表点并增加 `matches`。`src/geometry/clearance.js` 校验封闭外壳、计算水平移动建议。单人穿插检查仍走原路径。详情见 [技术实现](IMPLEMENTATION.md)。按 [测试与排错](TESTING.md) 复测，执行完整构建和两个浏览器脚本。
+
+## 上轮交接 · 场景互穿中文部位与筛选
+
+1. 打开 `FitStudio_V5.html#staging`，检查后应看到两处。分别选左右大腿并定位，选长凳时保留当前一侧，另一侧显示小圈。打开 `#carry`，吸附交接后重新检查，持有者与箱子归入「手持道具」，另一人的手与箱子归入「人物与物件」。撤销后重新检查只剩原持有者左手。
+2. `inspectScene` 在原始 `parts` 之外返回两侧的 `sides`。名称取自聚类代表交点的实际节点。筛选使用结构化键，显示名可含乘号。结果、筛选条件和临时机位都不写入项目。详见 [技术实现](IMPLEMENTATION.md)。
+3. 按 [测试与排错](TESTING.md) 运行场景、穿插、交接和摆姿测试。交付前执行 `node scripts/check.mjs --refresh`、`--verify` 和两款浏览器回归。实体触屏仍需手工复核。
+
+## 上轮交接 · 装备出图检查与复核修复
+
+1. 打开 `FitStudio_V5.html#shots`，在「PNG 出图」选择「装备图鉴 → 整场」。预期去重后两页 13 件，顺序与下载的清单一致。单件透视图与三视图会显示预计像素宽高。改方向、排版或标题会重算。切到清单或关闭面板应停止检查并清空结果。
+2. `src/render/prints.js` 中 `gearPlan`、`atlasPage`、`byWearer` 供导出和检查共用。`src/editor/gear-check.js` 每帧检查一件，释放离屏缓冲后才让出控制权。`src/ai/occlusion.js` 复用 WebGL 的投影参数，兼容含偏移的旧机位。原存档和导出格式不变。详见 [技术实现](IMPLEMENTATION.md)。
+3. 按 [测试与排错](TESTING.md) 复测。运行 `node scripts/check.mjs --refresh` 和 `node scripts/check.mjs --verify`，再用 Chrome 与 Edge 复核桌面操作及像素。后续可补验 P1-08 人工项，或为场景互穿结果提供中文部位和部位筛选。
+
+## 上轮交接 · 出图遮挡提示扩展
+
+1. 从 `FitStudio_V5.html#shots` 或「构图 → PNG 出图」打开。选「当前机位 · PNG」「线性深度图」「分区 ID 图」或「空间参考包」时，提示仍按当前相机检查。选「人物三视图」会按正面 / 右视 / 背面列出孤立人物是否完整；选「人物设定卡」会列出基础体型与当前穿戴各三向。改方向、人物版本或视图标题后重算。切到装备清单或图鉴后隐藏。提示只读，不阻止导出。
+2. `src/render/prints.js` 抽出 `triptychPlan` / `cardPlan`，导出与提示共用正交相机；新增 `sheetStudio` 只上传孤立图层。`src/editor/print-panel.js` 的机位模式含 `shot` / `depth` / `idmap` / `passes`，图纸模式含 `triptych` / `card`。详见 [技术实现](IMPLEMENTATION.md)。
+3. 先 `node scripts/build.mjs`，再 `node --test --test-concurrency=1 tests/occlusion.test.mjs tests/composition.test.mjs`。交付前运行 `node scripts/check.mjs --refresh`、`--verify`，以及 Chrome / Edge 的 `desktop-check.mjs` 与 `browser-ci.mjs`。结果见本地接力单。下一步可做实体触屏人工复核，或把提示再扩到装备图鉴与单件装备。
+
+## 上轮交接 · 复核修复与个人姿势预设库
+
+1. **7 项复核修复**：① 出图遮挡提示用 `subjectEnvelope` 识别远离/出框/镜头后方/过小/空范围（`src/ai/occlusion.js`）；② 出图测量经 `shotStudio(cfg)` 与导出共用 `cleanShot`/`passFilter`，切换地面立即重算（`src/render/prints.js`、`src/editor/print-panel.js`）；③ 镜像/复制姿势仅在 `grip` 启用时改变手侧，未握持保留面罩 `Port_L`/`Port_R`（`src/actors/poses.js`、`src/editor/poses.js`）；④ 导演台用 `settled` 修正键盘/下拉框时序（`src/editor/director.js`）；⑤ 场景互穿定位保留 `roll`/`focus`/`dof` 并支持「返回原视角」（`src/editor/scene-fit.js`）；⑥ 同名物件按 `pairKey` 分组并追加 `(id)` 后缀（`src/geometry/intersections.js`）；⑦ 已更新本文件顶部本地接力单入口。
+2. **个人姿势预设库**：`src/editor/shelf.js` 扩展 `type: 'pose'`（沿用 `wardrobe4` / IndexedDB `fitStudioWardrobe4`，不改变 `fit5` v1），`src/editor/panels.js` 将 `createShelf` 置于 `createPosePanel` 之前；`src/editor/poses.js` 与 `web/index.html` 在姿势页提供保存、检索、套用、镜像套用、更新、改名、删除与导入导出 `FitStudio_Poses.json`。
+3. 回归验证先 `node scripts/build.mjs`，再运行 `node --test --test-concurrency=1 tests/occlusion.test.mjs tests/scene-fit.test.mjs tests/pose-tools.test.mjs`，随后执行 `node scripts/check.mjs --refresh`、`--verify`、Chrome/Edge 的 `desktop-check.mjs`、`browser-ci.mjs` 以及 `private/Alpha20-Codex-review.mjs` 复测脚本。
+
+## 上轮交接 · P2 姿势镜像与复制
+
+1. 打开「姿势」页，在预设按钮下方有「镜像左右」和「复制姿势给其他人」。选「迈步」或「放松站立」后点「镜像左右」，左右手脚本应互换；再点一次回到原姿势。场景里有第二个人物时，「复制姿势给其他人」把当前人物的动作套用到其他人，单人时按钮禁用。两者都可一步撤销，保存格式仍为 fit5 v1。
+2. `src/actors/poses.js` 新增 `mirrorJoints`（交换 `_L`/`_R`、y/z 取反、避免 −0）与 `mirrorPose`（先合并预设与自定义再镜像）；`src/editor/poses.js` 新增 `poseMirror` 与 `poseCopy` 处理；`web/index.html` 在预设按钮下增加两个按钮；`src/editor/layout.js` 的 `avatarPanel` 按人数同步「复制姿势给其他人」的禁用态。详见 [技术实现](IMPLEMENTATION.md)。
+3. 先 `node scripts/build.mjs`，再 `node --test --test-concurrency=1 tests/pose-tools.test.mjs tests/ui.test.mjs`。交付前运行完整检查和两个浏览器脚本；desktop-check 的 staging 用例覆盖镜像、撤销、复制与撤销。结果见本地接力单。下一步可做实体触屏人工复核，或把姿势保存为个人预设。
+
+## 上轮交接 · P2 场景互穿检查
+
+1. 从 `Start_Here.html` 的「双人摆姿示例」或 `FitStudio_V5.html#staging` 进入，在「场景 → 场景互穿检查」点「检查互穿」。示例会列出「呼吸器使用者 × 整备长凳」两处大腿与凳面的互穿，点「定位互穿点」转到交叉处；把长凳移开后结果标记为过期。也可复制人物后把两人挪到一起，按「人物互穿」筛选。
+2. `src/geometry/intersections.js`：`part` 增加可选世界变换，`collectCrossings` 记录每格来自哪对节点，`tree` 改为原地快速选择划分，新增 `inspectScene(layers)`（层间两两扫描、跳过地面、聚类、类型 `actors`/`held`/`mixed`/`object`、浅层贴合 `span<12`）。`src/editor/scene-fit.js` 负责面板、筛选、定位与标记；`src/editor/camera.js` 在场景页调用 `sceneFit.pins()`；`web/index.html` 与 `web/studio.css` 增加场景页区块。详见 [技术实现](IMPLEMENTATION.md)。
+3. 先 `node scripts/build.mjs`，再 `node --test --test-concurrency=1 tests/scene-fit.test.mjs tests/fit-check.test.mjs`。交付前运行完整检查和两个浏览器脚本；desktop-check 的 staging 用例覆盖检查、定位、类型筛选与过期提示。结果见本地接力单。下一步可做实体触屏人工复核，或为互穿结果提供更细的部位分类。
+
+## 上轮交接 · P5 出图遮挡提示
+
+1. 从 `FitStudio_V5.html#shots` 或「构图 → PNG 出图」打开。选「当前机位 · PNG」或「空间参考包」后出现「出图遮挡提示」：单人取景列出面罩、头部、人物、手持物件的可见 / 被挡 / 出框比例；整场取景逐人列出被挡或出框的成员。转动相机停下后自动更新，切到三视图等模式或关闭面板会隐藏。
+2. `src/ai/occlusion.js` 新增 `exportIssues`（被挡一律提示；单人只看面部出框；整场另看人物与手持出框）、`blockerOf` 与 `describeIssue`（导演台共用文案）。`src/editor/print-panel.js` 负责离屏检查与面板，每次检查后立即释放工作室；`src/editor/composition.js` 的 `syncView(moving)` 在相机停止后调度，`open`/`close` 时释放；`src/editor/camera.js` 把移动标记传给 `syncView`。详见 [技术实现](IMPLEMENTATION.md)。
+3. 先 `node scripts/build.mjs`，再 `node --test --test-concurrency=1 tests/occlusion.test.mjs tests/director.test.mjs tests/composition.test.mjs`。交付前运行完整检查和两个浏览器脚本；`scripts/desktop-check.mjs` 的 director 用例已包含出图提示、范围切换与关闭清理。结果见本地接力单。下一步可做实体触屏人工复核，或把提示扩展到三视图等出图方式。
+
+## 上轮交接 · P5 构图遮挡检查
+
+1. 从 `FitStudio_V5.html#director` 或「构图 → 摄影机位 → 构图建议」打开。四个候选缩略图下方有遮挡徽标；选中候选后下方「遮挡检查」列出面罩、头部、人物与手持物件的可见 / 被挡 / 出框比例，并说明被哪类前景挡住。有遮挡或出框时会出现「采用建议角度」按钮，点击只改当前候选的预览参数，仍可还原、对照、采纳和一步撤销。
+2. `src/ai/occlusion.js` 负责无光分区编码（R 人物、G 面罩/头部、B 手持；半量表示另一人物、场景物件、地面）、`pass.filter` 孤立主体、宽门出框换算（`span×K` 且 `focal÷K` 保持眼点与透视除数）、像素对比统计、按机位意图的关注部位（`planFocus`）与角度试算（`suggestAngle`）。`src/editor/director.js` 负责小尺寸离屏测量、徽标、面板与采纳建议；`src/render/webgl.js` 的 pass 循环新增可选 `pass.filter`。详见 [技术实现](IMPLEMENTATION.md)。
+3. 先 `node scripts/build.mjs`，再 `node --test --test-concurrency=1 tests/occlusion.test.mjs tests/director.test.mjs tests/light-advisor.test.mjs`。交付前运行完整检查和两个浏览器脚本；`scripts/desktop-check.mjs` 的 director 用例覆盖徽标、拖动/松开、建议角度、对照隐藏面板与四人遮挡撤销。结果见本地接力单。下一步可做实体触屏人工复核，或把分区统计扩展到其他出图检查。
+
+## 上轮交接 · P5 离线智能布光建议
+
+1. 从 `FitStudio_V5.html#light-lab` 或「构图 → 灯光背景 → 智能布光建议」打开。演示采用空气呼吸器特写。试着左右换光，关闭主光修改并保留原灯色，导出对照 PNG 后采纳。项目灯光更新，原机位和投影开关保留，撤销一步还原。
+2. src/ai/light-plans.js 负责主体分区、测光、方向、材质与两档试拍选择。src/editor/light-advisor.js 负责面板、灯位图、导出与采纳。src/render/prints.js 的 shotStudio 仅改变离屏渲染器环境。仍使用 fit5 v1，全场共享灯光。详见 [技术实现](IMPLEMENTATION.md)。
+3. 运行 `node scripts/build.mjs` 和 `node --test --test-concurrency=1 tests/light-advisor.test.mjs tests/lighting-dof.test.mjs tests/director.test.mjs`。交付前运行完整检查和两个浏览器脚本。实际结果与备份见本地接力单。下一步建议复用无光分区通道改进机位遮挡评估。
+
+## 上轮交接 · P5 摄影机位与构图建议
 
 1. 打开 `FitStudio_V5.html#director`，在双人交接场景调整面罩特写的构图重心并与当前画面对照。整组保存后应从 3 个机位变为 7 个，当前机位切换到选中的候选，撤销一步恢复原机位和视角。导出分镜不占机位。
 2. src/ai/shot-plans.js 负责几何取景与评分，src/editor/director.js 管理预览、微调与分镜。src/render/framing.js 和 WebGL 使用同一相机基向量。src/editor/composition.js 先验证整组机位，再一次性写入当前项目，src/editor/history.js 只对机位采纳额外记录视图。原始 fit5 v1 文件无需迁移。
@@ -114,9 +206,9 @@ node scripts/check.mjs
 
 **P1-08 后续**　用实体触屏打开自检页，试单指旋转、双指缩放和拖关节，并按 [桌面验收](TESTING.md) 手动核对细调、缩放和下载提示。不要把无头浏览器触控模拟记为手指实测。
 
-**P5 后续**　可扩展离线建议到灯光和遮挡复核。继续使用白名单和文档副本，真实服务接入另行确认。
+**P5 后续**　alpha.28 已支持体型参数建议，并标明单张图不能准确测量。下一步在已安装模型的设备上实测文字和参考图。alpha.23 已覆盖机位、人物图纸、图鉴与单件装备，后续可核对薄片挂件在极小画幅下的估算误差。联网服务接入另行确认。
 
-**P2-05 后续**　多处交叉分组、浅层贴合过滤与遮挡提示已在 alpha.9 交付。完全包裹判定、多人互穿与自动避让待用户按需排期。
+**P2-05 后续**　alpha.29 已支持避让建议的叠加预览。下一步可处理凹形和组合外壳。保留长凳下方空隙、开口网格、手持物件和撤销重做测试。
 
 ## 未完成与验收重点
 

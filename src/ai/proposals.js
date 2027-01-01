@@ -13,7 +13,7 @@ const fields={
     set:(s,x)=>{s.hair.fringe=x}}
 };
 const envelope=['schema','documentVersion','requestId','actorId','units'];
-function exact(obj,keys){
+export function exact(obj,keys){
   return obj && typeof obj==='object' && !Array.isArray(obj) &&
     Object.keys(obj).length===keys.length && keys.every(k=>Object.hasOwn(obj,k));
 }
@@ -37,13 +37,20 @@ function cleanChanges(data,request){
 }
 
 export function startProposal(doc,requestId){
-  const actor=activeActor(doc),initial=JSON.stringify(doc);
+  const actor=activeActor(doc);
   const values={};
   for(const [op,f] of Object.entries(fields)){
     const v=f.get(actor.state);
     if(Number.isFinite(v))values[op]=v;
   }
   const request=Object.freeze({schema:1,documentVersion:1,requestId,actorId:actor.id,units:'mm',values:Object.freeze(values)});
+  return beginReview(doc,request,cleanChanges,(state,edit)=>fields[edit.op].set(state,edit.after));
+}
+
+// Each contract supplies its own validator and writer. A result can only
+// replace the current selection once, against the exact previewed document.
+export function beginReview(doc,request,clean,write){
+  const actor=activeActor(doc),initial=JSON.stringify(doc);
   let closed=false,version=0;
   function current(d){
     return !closed && d===doc && d.active===actor.id && d.actors.includes(actor) && JSON.stringify(d)===initial;
@@ -51,10 +58,10 @@ export function startProposal(doc,requestId){
   function requireCurrent(d){
     need(current(d),'人物或项目已变化，请关闭后重新生成建议');
   }
-  function review(d,data){
+  function review(d,data,options){
     const token=++version;
     requireCurrent(d);
-    const changes=Object.freeze(cleanChanges(data,request));
+    const changes=Object.freeze(clean(data,request,options));
     function selected(target,keys){
       requireCurrent(target);
       need(token===version,'预览已更新，请使用最新建议');
@@ -66,14 +73,14 @@ export function startProposal(doc,requestId){
     function preview(target,keys){
       const edits=selected(target,keys),copy=structuredClone(target);
       const state=activeActor(copy).state;
-      for(const edit of edits)fields[edit.op].set(state,edit.after);
+      for(const edit of edits)write(state,edit);
       return copy;
     }
     function accept(target,keys,record){
       const edits=selected(target,keys);
       closed=true;
       record();
-      for(const edit of edits)fields[edit.op].set(actor.state,edit.after);
+      for(const edit of edits)write(actor.state,edit);
     }
     return {changes,preview,accept};
   }
@@ -104,6 +111,9 @@ async function requestEdits(provider,request,{signal,timeout=5000}={}){
   need(provider?.capabilities?.includes('proposeEdits') && typeof provider.proposeEdits==='function','当前来源不支持参数建议');
   need(exact(request,[...envelope,'values']) && Object.entries(request.values).every(([id,n])=>Object.hasOwn(fields,id)&&Number.isFinite(n)),
     '离线建议只接受已选角色的指定参数，不读取参考图');
+  return withDeadline(inner=>provider.proposeEdits(request,inner),signal,timeout);
+}
+async function withDeadline(run,signal,timeout){
   need(!signal?.aborted,'已取消建议');
   const controller=new AbortController();
   let timer,cancel;
@@ -114,10 +124,10 @@ async function requestEdits(provider,request,{signal,timeout=5000}={}){
       signal?.addEventListener('abort',cancel,{once:true});
       timer=setTimeout(()=>abort('生成建议超时'),timeout);
     });
-    return await Promise.race([stop,provider.proposeEdits(request,controller.signal)]);
+    return await Promise.race([stop,run(controller.signal)]);
   }finally{
     clearTimeout(timer);
     signal?.removeEventListener('abort',cancel);
   }
 }
-export { requestEdits };
+export { requestEdits, withDeadline };

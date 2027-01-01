@@ -1,6 +1,7 @@
 import { assetOf } from '../io/mesh-reader.js';
 import { I, O, PI, X, Y, Z, abs, add, at, cos, curve, hypot, mul, orient, rot, sample, sin, sqrt, sub, tau, tint, world } from '../core/math.js';
 import { strapSpace } from '../core/defaults.js';
+import { divator, divatorInlet } from './divator.js';
 
 function createDive(ctx) {
   const {
@@ -286,6 +287,10 @@ function createDive(ctx) {
     }
     if (mask === 'twin') twinLens(p);
     if (mask === 'ocean') panoramicDive(p);
+    if (mask === 'divator') {
+      ctx.roots.primary = divator(ctx, p, s);
+      return;
+    }
     if (mask === 'dual') dualFace(p);
     if (air === 'snorkel') makeSnorkel(p);
     if (air === 'sas' || air === 'full') {
@@ -309,10 +314,21 @@ function createDive(ctx) {
       stage = ctx.roots.stage,
       p = ctx.roots.primary,
       mouth = world(p),
-      port = s.kit.air === 'full' ? [-59, 0, 0] : [-99.31, 4.3, -10.2];
+      integrated = s.kit.mask === 'divator',
+      port = integrated ? divatorInlet : s.kit.air === 'full' ? [-59, 0, 0] : [-99.31, 4.3, -10.2];
     let start = at(world(stage), [42, 59, 0]),
       end = at(mouth, port),
       t = ctx.roots.fit;
+    if (integrated) {
+      // Approach the left-hand inlet axially and keep clear of the purge cap.
+      const a = adjust('AirLoopA', [175, 274, 94], pack, '潜水软管 · 肩上', 'hose');
+      const b = adjust('AirLoopB', [228, 81 - s.hoseDrop, (t ? t.front + t.back : 220) + 85], pack, '潜水软管 · 胸前', 'hose');
+      const c = adjust('AirLoopC', add(port, [74, -15, 3]), p, '潜水软管 · 接头', 'hose');
+      airLine('Primary', [start, at(ts,[94,326,-97]), at(ts,a), at(ts,add(a,[53,-79,116])),
+        at(ts,b), at(ts,add(b,[-45,-7,17])), at(mouth,add(c,[37,-54,13])), at(mouth,c),
+        at(mouth,add(port,[32,0,0])), end], 'BlackRubber', stage, p);
+      return;
+    }
     let a = adjust('AirLoopA', [-164, 210, 111], pack, '潜水软管 · 肩上', 'hose');
     let b = adjust('AirLoopB', [-207, 44 - s.hoseDrop, (t ? t.front + t.back : 220) + 53], pack, '潜水软管 · 胸前', 'hose');
     let c = adjust('AirLoopC', add(port, [-54, -29, 3]), p, '潜水软管 · 接头', 'hose');

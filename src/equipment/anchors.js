@@ -1,4 +1,6 @@
 import { anchors } from './sockets.js';
+import { gasMasks } from './standard.js';
+import { gasSocket } from './gas-mask.js';
 import { I, O, Y, at, mm, mul, rot, tau } from '../core/math.js';
 
 function createAnchors(ctx) {
@@ -39,6 +41,10 @@ function createAnchors(ctx) {
       Ankle: [b['Foot_' + d], O]
     };
     if (id == 'Socket') {
+      if(gasMasks.includes(ctx.settings.kit.mask)){
+        const port=gasSocket(ctx.settings.side);
+        return [ctx.roots.mask,at(port,[0,0,10]),port.r];
+      }
       // Keep the offset axes of existing fit4/fit5 attachments in mask space.
       const p=dock(ctx.settings.side);
       return [ctx.roots.mask, at(p, [0,0,6.75+(ctx.settings.separation?.port||0)]), p.r];

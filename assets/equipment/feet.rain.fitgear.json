@@ -2,20 +2,20 @@
   "format": "fitgear",
   "schema": 1,
   "id": "feet.rain",
-  "material": "亮面橡胶",
-  "description": "高筒外翻靴口，后侧有拉环，鞋底带横向纹路。",
-  "name": "长筒雨靴",
+  "material": "哑光橡胶、织物内衬与金属扣",
+  "description": "参照 Hunter Original Tall 的长筒雨靴。靴口正面有红框白标，外侧带银扣，圆头上翘，低方跟。穿戴后用「鞋靴」色板调整橡胶颜色。",
+  "name": "Hunter 长筒雨靴",
   "slot": "feet",
   "order": 4,
-  "version": "1.0.0",
-  "source": "Fit Studio V5",
+  "version": "1.0.1",
+  "source": "Fit Studio V5 参数建模，造型参考 Hunter Original Tall",
   "license": "MIT",
   "anchor": "Ankle_L",
   "model": {
     "kind": "parametric",
     "base": "high",
     "detail": "rain",
-    "roughness": 0.19
+    "roughness": 0.48
   },
   "compatibleMasks": [],
   "parameters": [

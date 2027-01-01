@@ -1,8 +1,10 @@
 import { modelKey } from '../equipment/registry.js';
+import { gasMasks } from '../equipment/standard.js';
 import { $, all, on } from './dom.js';
 import { I, O, PI, abs, add, at, clamp, cos, cross, dot, hypot, max, min, mix, mul, round, sin, sub, world } from '../core/math.js';
 import { projection } from '../render/webgl.js';
 import { wardrobe } from '../equipment/catalog.js';
+import { ownerOf } from '../equipment/inventory.js';
 import { createPreview } from './preview.js';
 
 function createCamera(app) {
@@ -26,6 +28,7 @@ function createCamera(app) {
     $('pins').replaceChildren();
     if(app.compose?.isOpen())return;
     app.fitCheck.pins();
+    if(app.tab==='scene')app.sceneFit.pins();
     if(app.tab==='pose'||app.tab==='scene')return app.joints.pins();
     if (app.focus === 'scene') return;
     if(app.tab==='hair'&&!app.hDrag)return app.hairEdit.pins();
@@ -50,25 +53,41 @@ function createCamera(app) {
     }
   }
   function repaint(moving=false) {
-    app.compose?.syncView();
+    app.compose?.syncView(moving);
     if(moving)app.renderer.drawMoving();
     else app.renderer.draw();
     pins();
+  }
+  function updateTag(){
+    const s=app.state, kit=s.kit;
+    const mask=wardrobe.mask[1][kit.mask];
+    const face=['divator',...gasMasks].includes(modelKey('mask',kit.mask))?mask:mask+' / '+wardrobe.air[1][kit.air];
+    const scope=app.tools.viewScope();
+    const label=scope==='body'||!app.tools.hasGear()
+      ? scope==='gear'?'外加配件':(s.sex==='F'?'女':'男')+' · '+s.height+' cm'
+      : app.tools.hasFace()?face:wardrobe.pack[1][kit.pack];
+    const info=app.focus==='head' && app.tools.hasAir() && scope!=='body'?'面罩特写':
+      (app.renderer.parts.filter(app.tools.showPart).reduce((n,p)=>n+p.count,0)/3000).toFixed(1)+'k △';
+    $('tag').textContent=app.focus==='scene'?app.doc.actors.length+' 人同框  ·  '+app.doc.title:label+'  ·  '+info;
   }
   function rebuild(sync = true, moving = false) {
     if(!moving)preview.reset();
     app.tools.chooseScope();
     app.update();
     app.advisor?.sync();
+    app.poseAdvisor?.sync();
+    app.lookAdvisor?.sync();
+    app.figureAdvisor?.sync();
     app.outfit?.sync();
     app.director?.sync();
+    app.lightAdvisor?.sync();
     app.gearFiles.sync();
     if (sync) app.layout.refresh();
     else if(app.tab==='scene' && app.stageLayers.some(l=>l.object?.parent))app.cast.plot();
     repaint(moving);
-    $('tag').textContent = app.focus === 'scene' ? app.doc.actors.length + ' 人同框  ·  ' + app.doc.title : (app.tools.viewScope() == 'body' || !app.tools.hasGear() ? app.tools.viewScope() === 'gear' ? '外加配件' : (app.state.sex == 'F' ? '女' : '男') + ' · ' + app.state.height + ' cm' : app.tools.hasFace() ? wardrobe.mask[1][app.state.kit.mask] + ' / ' + wardrobe.air[1][app.state.kit.air] : wardrobe.pack[1][app.state.kit.pack]) + '  ·  ' + (app.focus == 'head' && app.tools.hasAir() && app.tools.viewScope() != 'body' ? '面罩特写' : (app.renderer.parts.filter(app.tools.showPart).reduce((n, p) => n + p.count, 0) / 3000).toFixed(1) + 'k △');
+    updateTag();
   }
-  function frame(f = app.focus, ang = app.angle || 'iso') {
+  function frame(f = app.focus, ang = app.angle || 'iso', slot = null) {
     app.profileView = false;
     if (app.tab === 'scene') f = 'scene';
     app.focus = f === 'scene' ? f : f == 'full' && app.state.guide ? 'full' : !app.state.guide && app.tools.headOnly() ? 'head' : !app.state.guide && app.tools.packOnly() ? 'pack' : f;
@@ -85,6 +104,8 @@ function createCamera(app) {
       size,
       center;
     if (app.focus == 'head') {
+      if (ang==='iso' && modelKey('mask',app.state.kit.mask)==='divator') [yaw,pitch]=[-.58,.11];
+      if (ang==='iso' && gasMasks.includes(modelKey('mask',app.state.kit.mask))) [yaw,pitch]=[-.44*app.state.side,.04];
       size = app.state.mode == 'loose' && !app.state.grip ? 502 : app.state.mode == 'filter' ? 355 : app.state.mode == 'bare' ? 321 : 341;
       center = at(world(app.engine.roots.mask), [app.state.mode == 'filter' ? app.state.side * 20 : 0, app.state.mode == 'loose' && !app.state.grip ? -64 : -20, 21]);
       if (modelKey('air',app.state.kit.air) === 'snorkel') {
@@ -113,8 +134,13 @@ function createCamera(app) {
       center[2] += 73;
     }
     if (app.focus == 'full' || app.focus === 'scene') {
+      // A temporary close-up only changes framing. Keep the usual project
+      // focus so the next full-body command and saved shots work as before.
+      if(slot && app.tools.viewScope()==='gear')slot=null;
+      if(slot==='feet'&&ang==='iso')[yaw,pitch]=[-.67,.14];
       let positions = [];
       for (let p of app.renderer.parts) if (!p.layer.ground && app.tools.showPart(p)) {
+        if(slot && ownerOf(p.n,p.key)!==slot)continue;
         let t = app.renderer.partWorld(p),
           vs = p.n.data[p.key].v;
         for (let i = 0; i < vs.length; i += 27) positions.push(at(t, vs.subarray(i, i + 3)));
@@ -128,18 +154,21 @@ function createCamera(app) {
       center = mix(minV, maxV, .5);
       const [right,up,eye]=app.renderer.camera({yaw,pitch});
       const focal=app.renderer.viewState.focal;
+      // Leave the controls above and below a close-up clear on short canvases.
+      const vertical=slot?max(1.17,1/max(.5,1-112/app.renderer.cv.clientHeight)):1.17;
       size=235;
       for(const p of positions){
         const d=sub(p,center);
-        const extent=max(abs(dot(d,right))/max(.01,wide),abs(dot(d,up)));
-        size=max(size,extent*2.34+(focal?12*dot(d,eye)/focal:0));
+        const extent=max(abs(dot(d,right))*1.17/max(.01,wide),abs(dot(d,up))*vertical);
+        size=max(size,extent*2+(focal?12*dot(d,eye)/focal:0));
       }
     } else if (app.angle == 'top' && app.focus != 'head') size = 647;
-    app.renderer.setCamera(yaw, pitch, max(size, (app.focus == 'head' ? size : 635) / wide), center);
+    const span=slot?size:max(size, (app.focus == 'head' ? size : 635) / wide);
+    app.renderer.setCamera(yaw, pitch, span, center);
     if (app.angle == 'iso' && app.focus == 'head' && !app.state.guide) app.renderer.viewState.roll = app.state.side * (app.state.mode == 'bare' ? .147 : app.state.mode == 'filter' ? -.095 : .025);
     app.layout.refresh();
     repaint();
-    $('tag').textContent = app.focus === 'scene' ? app.doc.actors.length + ' 人同框  ·  ' + app.doc.title : (app.tools.viewScope() == 'body' || !app.tools.hasGear() ? app.tools.viewScope() === 'gear' ? '外加配件' : (app.state.sex == 'F' ? '女' : '男') + ' · ' + app.state.height + ' cm' : app.tools.hasFace() ? wardrobe.mask[1][app.state.kit.mask] + ' / ' + wardrobe.air[1][app.state.kit.air] : wardrobe.pack[1][app.state.kit.pack]) + '  ·  ' + (app.focus == 'head' && app.tools.hasAir() && app.tools.viewScope() != 'body' ? '面罩特写' : (app.renderer.parts.filter(app.tools.showPart).reduce((n, p) => n + p.count, 0) / 3000).toFixed(1) + 'k △');
+    updateTag();
   }
   for (let el of all('[data-focus]')) el.onclick = () => frame(el.dataset.focus, 'iso');
   for (let el of all('[data-view]')) el.onclick = () => frame(app.focus, el.dataset.view);
@@ -254,7 +283,7 @@ function createCamera(app) {
   stage.onpointercancel=stage.onlostpointercapture=e=>{if(contacts.has(e.pointerId))cancel()};
   window.addEventListener('blur',cancel);
   document.addEventListener('keydown', e => {
-    if(app.advisor?.isOpen()||app.outfit?.isOpen()||app.director?.isOpen())return;
+    if(app.advisor?.isOpen()||app.poseAdvisor?.isOpen()||app.lookAdvisor?.isOpen()||app.figureAdvisor?.isOpen()||app.outfit?.isOpen()||app.director?.isOpen()||app.lightAdvisor?.isOpen())return;
     if (['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)) return;
     if (e.ctrlKey || e.metaKey) {
       if (['z', 'y'].includes(e.key.toLowerCase())) {

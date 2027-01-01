@@ -123,8 +123,10 @@ async function layout(app) {
   const tag=document.getElementById('tag').getBoundingClientRect();
   const zoom=document.getElementById('zoom').getBoundingClientRect();
   if(tag.right>zoom.left)errors.push('status overlaps zoom controls');
-  for(const pane of ['scene','shots','stageLook','prints']){
-    if(pane!=='scene')app.compose.open(pane);
+  for(const pane of ['scene','pose','shots','stageLook','prints']){
+    if(pane==='pose')document.querySelector('[data-tab=pose]').click();
+    else if(pane==='scene')app.compose.close();
+    else app.compose.open(pane);
     const outside=[...document.querySelectorAll('button,select,input')].filter(el=>{
       const r=el.getBoundingClientRect();
       return r.width && (r.left < -1 || r.right > doc.clientWidth+1);
@@ -138,6 +140,7 @@ async function layout(app) {
     scroll.scrollTop=0;
   }
   app.compose.close();
+  document.querySelector('[data-tab=scene]').click();
   return {width:innerWidth,height:innerHeight,dpr:devicePixelRatio,errors};
 }
 
@@ -215,14 +218,33 @@ async function checkDiagnostics(app){
 async function examples({run,demo,size,touch,download}){
   const launcher=await readFile(new URL('../Start_Here.html',import.meta.url),'utf8');
   const ids=new Set([...launcher.matchAll(/href="FitStudio_V5\.html#([\w-]+)"/g)].map(m=>m[1]));
-  assert.deepEqual(ids,new Set(['duo','neck','shots','carry','staging','promask','hair-edit','advice','outfits','director']));
+  assert.deepEqual(ids,new Set(['duo','neck','shots','carry','staging','wrist','clearance','promask','hair-edit','advice','outfits','director','light-lab','pose-ai','look-ai','figure-ai','divator','mcu2p','millennium','hunter']));
   for(const id of ids){
     if(id==='hair-edit'){
       await touch(true);
       await size(390,844,2,true);
     }
     await demo(id);
-    if(id==='advice'||id==='outfits'||id==='director'){
+    if(['staging','wrist','clearance'].includes(id)){
+      await run(()=>{
+        document.getElementById('sceneFitScan').click();
+        document.getElementById('sceneFitDetail').open=true;
+      });
+      for(const [w,h] of [[320,640],[390,844],[900,600],[1366,768]]){
+        await size(w,h,1,w<600);
+        const fits=await run(async (app,id)=>{
+          await new Promise(requestAnimationFrame);
+          const result=document.getElementById('sceneFitResult');
+          const rect=result.getBoundingClientRect();
+          return !result.hidden&&rect.width>0&&rect.left>=0&&rect.right<=innerWidth+1&&
+            result.scrollWidth<=result.clientWidth+1&&document.getElementById('sceneFitPart').options.length===(id==='clearance'?3:4);
+        },id);
+        assert(fits,id+' scene results overflow at '+w);
+      }
+      if(id==='staging')await run(()=>document.getElementById('sceneFitClear').click());
+      console.log('PASS:',id,'scene results at 320, 390, 900 and 1366 px');
+    }
+    if(['advice','outfits','director','light-lab','pose-ai','look-ai','figure-ai'].includes(id)){
       for(const [w,h] of [[320,640],[390,844],[900,600],[1366,768]]){
         await size(w,h,1,w<600);
         const fits=await run(async ()=>{
@@ -232,6 +254,24 @@ async function examples({run,demo,size,touch,download}){
         });
         assert(fits,id+' comparison overflows at '+w);
       }
+    }
+    if(id==='pose-ai'){
+      const availability=await run(async()=>{
+        if(!window.LanguageModel?.availability)return 'API absent';
+        try{return await LanguageModel.availability({expectedInputs:[{type:'text',languages:['en']}],expectedOutputs:[{type:'text',languages:['en']}]})}
+        catch(e){return e.name}
+      });
+      console.log('Local Prompt API (probe only):',availability);
+    }
+    if(id==='light-lab'){
+      const stats=await run(()=>[...document.querySelectorAll('#lightMeter div')].map(d=>d.textContent));
+      assert.equal(stats.length,4,'Missing visor statistics');
+      const [was,now]=stats[3].match(/[0-9.]+/g).map(Number);
+      assert(now<was,'Visor highlights did not improve in the example');
+      const png=await download(()=>document.getElementById('lightExport').onclick());
+      assert.equal(png.readUInt32BE(0),0x89504e47);
+      assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[1872,1312]);
+      console.log('PASS: lighting comparison PNG',png.length,'bytes',stats);
     }
     if(id==='director'){
       const png=await download(()=>document.getElementById('directorSheet').onclick());
@@ -243,22 +283,153 @@ async function examples({run,demo,size,touch,download}){
       const gl=app.renderer.cv.getContext('webgl2');
       if(gl.isContextLost() || gl.getError()!==gl.NO_ERROR)return false;
       switch(id){
+          case 'light-lab': {
+            const el=id=>document.getElementById(id);
+            const before=JSON.stringify([app.doc,app.renderer.viewState]);
+            const thumbs=el('lightOptions').querySelectorAll('canvas');
+            if(thumbs.length!==4||new Set(Array.from(thumbs,c=>c.toDataURL())).size!==4)return false;
+            if(el('lightBefore').toDataURL()===el('lightAfter').toDataURL())return false;
+            el('lightAngles').open=true;
+            el('lightAngles').ontoggle();
+            if(el('lightVectors').querySelectorAll('div').length!==3)return false;
+            el('lightWipe').value=25;el('lightWipe').oninput();
+            if(el('lightSplit').style.left!=='25%')return false;
+            el('lightOriginal').click();
+            if(!el('lightLabApply').disabled)return false;
+            el('lightProposed').click();
+            el('lightOptions').children[3].click();
+            el('lightParts').querySelector('input').click();
+            el('lightPreserve').click();el('lightMirror').click();
+            el('lightAmount').value=65;el('lightAmount').oninput();
+            await new Promise(requestAnimationFrame);
+            if(el('lightLabApply').disabled||before!==JSON.stringify([app.doc,app.renderer.viewState]))return false;
+            const original=structuredClone(app.doc.world.lighting);
+            el('lightLabApply').click();
+            const next=app.doc.world.lighting;
+            if(next.key!==original.key||next.rimColor!==original.rimColor||next.rim===original.rim)return false;
+            el('undo').click();
+            return before===JSON.stringify([app.doc,app.renderer.viewState])&&app.history.historyList.length===0;
+          }
           case 'director': {
             const el=id=>document.getElementById(id);
+            const wait=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+            const note=()=>el('directorOcclusionNote').textContent;
             const before=JSON.stringify([app.doc,app.renderer.viewState]);
             const frames=el('directorChoices').querySelectorAll('canvas');
             if(frames.length!==4||new Set(Array.from(frames,c=>c.toDataURL())).size!==4)return false;
+            // Occlusion panel: each candidate carries a flag, the selected one lists parts.
+            const flags=[...el('directorChoices').querySelectorAll('.directorFlag')].map(f=>f.textContent);
+            if(flags.length!==4||flags.some(t=>!t)||el('directorOcclusion').hidden)return false;
+            if(el('directorOcclusionRows').children.length<2||!note())return false;
+            // Turn the wide candidate until the partner stands in front of the rescuer.
+            el('directorChoices').children[0].click();
+            el('directorReset').click();
+            el('directorYaw').value='90';el('directorYaw').oninput();
+            await wait();
+            if(!/松开滑块后可给出角度建议/.test(note())||!el('directorAngleFix').hidden)return false;
+            el('directorYaw').onchange();
+            await wait();
+            if(!/被另一人物遮挡/.test(note())||el('directorAngleFix').hidden)return false;
+            if(!/被挡 \d+%/.test(el('directorChoices').children[0].querySelector('.directorFlag').textContent))return false;
+            const blocked=Number(el('directorYaw').value);
+            if(before!==JSON.stringify([app.doc,app.renderer.viewState]))return false;
+            el('directorAngleFix').click();
+            await wait();
+            const fixedYaw=Number(el('directorYaw').value);
+            if(fixedYaw===blocked||!/未见明显遮挡/.test(note()))return false;
+            if(before!==JSON.stringify([app.doc,app.renderer.viewState]))return false;
+            el('directorReset').click();
+            await wait();
             el('directorChoices').children[1].click();
             el('directorOriginal').click();
-            if(!el('directorApply').disabled)return false;
+            if(!el('directorApply').disabled||!el('directorOcclusion').hidden)return false;
             el('directorProposed').click();
+            if(el('directorOcclusion').hidden)return false;
             el('directorPosition').value='left';el('directorPosition').onchange();
-            await new Promise(requestAnimationFrame);
+            await wait();
             if(el('directorBatch').disabled||before!==JSON.stringify([app.doc,app.renderer.viewState]))return false;
             el('directorBatch').click();
             if(app.doc.shots.length!==7||app.compose.current()?.name!=='面罩特写')return false;
             el('undo').click();
-            return before===JSON.stringify([app.doc,app.renderer.viewState])&&app.history.historyList.length===0;
+            if(before!==JSON.stringify([app.doc,app.renderer.viewState])||app.history.historyList.length!==0)return false;
+            // Four-person scene: spread the copies, then stand one directly
+            // between the close-up camera and the active actor's face.
+            for(let i=0;i<2;i++){document.querySelector('[data-spawn=copy]').click();await wait()}
+            if(app.doc.actors.length!==4)return false;
+            const active=app.doc.actors.find(a=>a.id===app.doc.active);
+            const [x0,,z0]=app.doc.actors[0].position;
+            const rest=app.doc.actors.filter(a=>a!==active);
+            active.position=[x0,0,z0];
+            rest[0].position=[x0+2600,0,z0-2200];
+            rest[1].position=[x0+2600,0,z0+2200];
+            rest[2].position=[x0+3400,0,z0];
+            app.camera.rebuild();
+            await wait();
+            const t0=performance.now();
+            el('directorOpen').click();
+            await wait();
+            const openMs=Math.round(performance.now()-t0);
+            const fourFlags=[...el('directorChoices').querySelectorAll('.directorFlag')].map(f=>f.textContent);
+            if(fourFlags.length!==4||fourFlags.some(t=>!t)||el('directorOcclusion').hidden)return false;
+            el('directorChoices').children[1].click();
+            await wait();
+            const yaw=Number(el('directorYaw').value)*Math.PI/180;
+            rest[2].position=[active.position[0]+Math.sin(yaw)*650,0,active.position[2]+Math.cos(yaw)*650];
+            app.camera.rebuild();
+            await wait();
+            const fourBefore=JSON.stringify([app.doc,app.renderer.viewState]);
+            if(!/已变化/.test(el('directorStatus').textContent)||!el('directorOcclusion').hidden)return false;
+            el('directorClose').click();
+            el('directorOpen').click();
+            await wait();
+            el('directorChoices').children[1].click();
+            await wait();
+            el('directorYaw').value=String(Math.round(yaw*180/Math.PI));el('directorYaw').oninput();
+            await wait();
+            el('directorYaw').onchange();
+            await wait();
+            const fourNote=note();
+            if(!/面罩被|头部被/.test(fourNote)||el('directorAngleFix').hidden)return false;
+            const fourBlocked=Number(el('directorYaw').value);
+            el('directorAngleFix').click();
+            await wait();
+            if(Number(el('directorYaw').value)===fourBlocked||!/未见明显遮挡/.test(note()))return false;
+            if(fourBefore!==JSON.stringify([app.doc,app.renderer.viewState]))return false;
+            const hBefore=app.history.historyList.length,sBefore=app.doc.shots.length;
+            el('directorApply').click();
+            if(app.doc.shots.length!==sBefore+1||app.history.historyList.length!==hBefore+1)return false;
+            el('undo').click();
+            if(fourBefore!==JSON.stringify([app.doc,app.renderer.viewState])||app.doc.shots.length!==sBefore||app.history.historyList.length!==hBefore)return false;
+            // Print pane: the same measurement appears as a pre-export hint.
+            app.compose.open('prints');
+            await wait();
+            const hint=el('printOcclusion'),hintRows=()=>el('printOcclusionRows').children.length;
+            if(hint.hidden||!hintRows()||!el('printOcclusionNote').textContent)return false;
+            const beforePrint=JSON.stringify([app.doc,app.renderer.viewState]);
+            el('printRange').value='actor';el('printRange').onchange();
+            await wait();
+            if(hint.hidden||hintRows()<2)return false;
+            el('printMode').value='triptych';el('printMode').onchange();
+            await wait();
+            if(hint.hidden||hintRows()<3||!/三视图/.test(el('printOcclusionNote').textContent))return false;
+            el('printMode').value='card';el('printMode').onchange();
+            await wait();
+            if(hint.hidden||hintRows()<6||!/人物卡/.test(el('printOcclusionNote').textContent))return false;
+            el('printMode').value='list';el('printMode').onchange();
+            await wait();
+            if(!hint.hidden)return false;
+            el('printMode').value='shot';el('printMode').onchange();
+            await wait();
+            if(hint.hidden)return false;
+            el('printRange').value='scene';el('printRange').onchange();
+            await wait();
+            const printNote=el('printOcclusionNote').textContent;
+            if(hint.hidden||!hintRows()||!/整场/.test(printNote))return false;
+            app.compose.close();
+            await wait();
+            if(!hint.hidden||el('printOcclusionNote').textContent!==''||beforePrint!==JSON.stringify([app.doc,app.renderer.viewState]))return false;
+            window.__directorReport={flags,blocked:blocked+'° -> '+fixedYaw+'°',fourOpenMs:openMs,fourFlags,fourNote,printNote};
+            return true;
           }
           case 'outfits': {
             const el=id=>document.getElementById(id);
@@ -274,6 +445,104 @@ async function examples({run,demo,size,touch,download}){
             el('undo').click();
             return before===JSON.stringify(app.doc)&&app.history.historyList.length===0;
           }
+          case 'mcu2p':
+          case 'millennium':
+          case 'divator': {
+            if(app.state.kit.mask!==id||app.state.kit.air!=='none')return false;
+            const original=JSON.stringify(app.doc);
+            document.getElementById('poseAiOpen').click();
+            const ready=!document.getElementById('poseAiApply').disabled;
+            document.getElementById('poseAiClose').click();
+            return ready&&JSON.stringify(app.doc)===original;
+          }
+          case 'hunter': {
+            if(app.state.kit.feet!=='rain'||document.getElementById('rainOptions').hidden)return false;
+            const original=JSON.stringify(app.doc);
+            const before=app.state.kit.bootColor??app.state.kit.rubber;
+            const next=[...document.getElementById('rainPalette').children].find(b=>b.getAttribute('aria-pressed')!=='true');
+            if(!next)return false;
+            next.click();
+            const dyed=app.state.kit.bootColor??app.state.kit.rubber;
+            if(dyed===before||JSON.stringify(app.doc)===original)return false;
+            document.getElementById('undo').click();
+            return JSON.stringify(app.doc)===original&&app.history.historyList.length===0;
+          }
+          case 'figure-ai': {
+            const el=k=>document.getElementById('figureAi'+k),before=JSON.stringify(app.doc);
+            if(el('Apply').disabled||el('Before').toDataURL()===el('After').toDataURL())return false;
+            el('Items').querySelector('[data-op=setShoulders] input').click();
+            if(JSON.stringify(app.doc)!==before||el('Apply').disabled)return false;
+            el('Apply').click();
+            if(app.state.height!==172||app.state.locks.shoulders)return false;
+            document.getElementById('undo').click();
+            return JSON.stringify(app.doc)===before&&app.history.historyList.length===0;
+          }
+          case 'look-ai': {
+            const el=k=>document.getElementById('lookAi'+k),before=JSON.stringify(app.doc),color=app.state.hair.color;
+            if(el('Apply').disabled||el('Before').toDataURL()===el('After').toDataURL())return false;
+            el('Pony').click();
+            el('Items').querySelector('[data-op=setHairColor] input').click();
+            if(JSON.stringify(app.doc)!==before||el('Apply').disabled)return false;
+            el('Apply').click();
+            if(app.state.hair.style!=='pony'||app.state.hair.color!==color)return false;
+            document.getElementById('undo').click();
+            return JSON.stringify(app.doc)===before&&app.history.historyList.length===0;
+          }
+          case 'pose-ai': {
+            const el=k=>document.getElementById('poseAi'+k),before=JSON.stringify(app.doc);
+            if(el('Apply').disabled||el('Before').toDataURL()===el('After').toDataURL())return false;
+            el('Reach').click();
+            el('View').value='right';el('View').onchange();
+            if(!el('Items').querySelector('[data-joint=Knee_L]')||el('After').hidden)return false;
+            el('Wave').click();
+            el('Items').querySelector('[data-joint=Neck] input').click();
+            if(JSON.stringify(app.doc)!==before||el('Apply').disabled)return false;
+            el('Apply').click();
+            if(app.state.joints.Neck||app.state.joints.Hand_L?.[2]!==16)return false;
+            document.getElementById('undo').click();
+            el('Open').click();
+            el('Mode').value='manual';el('Mode').onchange();
+            el('JSON').value='{}';el('JSON').oninput();el('Run').click();
+            if(!el('Apply').disabled||!el('Prompt').value.includes('requestId'))return false;
+            el('Mode').value='model';el('Mode').onchange();
+            el('Text').value='';el('Text').oninput();
+            const canvas=document.createElement('canvas');
+            canvas.width=1200;canvas.height=800;
+            canvas.getContext('2d').drawImage(el('Before'),0,0);
+            const blob=await new Promise(resolve=>canvas.toBlob(resolve));
+            const bag=new DataTransfer();
+            bag.items.add(new File([blob],'private-reference.png',{type:'image/png'}));
+            el('File').files=bag.files;await el('File').onchange();
+            const photo=el('Photo');
+            if(photo.hidden||photo.width!==768||photo.height!==512||el('Allow').checked)return false;
+            const original=Object.getOwnPropertyDescriptor(window,'LanguageModel');
+            let calls=0,pixels=false,closed=false;
+            try{
+              Object.defineProperty(window,'LanguageModel',{configurable:true,value:{
+                availability(){calls++;return 'available'},
+                create(){return {
+                  prompt(input,{responseConstraint}){
+                    const [message,image]=input[0].content;
+                    pixels=image.value===photo&&image.type==='image'&&!message.value.includes('private-reference');
+                    const header=JSON.parse(message.value.split('\n')[1]);
+                    if(responseConstraint.properties.requestId.enum[0]!==header.requestId)return '{}';
+                    return JSON.stringify({...header,changes:[{joint:'Neck',angles:[4,28,0]}]});
+                  },destroy(){closed=true}
+                }}
+              }});
+              await el('Run').onclick();
+              if(calls||!el('Apply').disabled)return false;
+              el('Allow').click();await el('Run').onclick();
+              if(calls!==1||!pixels||!closed||el('Apply').disabled)return false;
+              el('Clear').click();
+              if(!el('Apply').disabled||!photo.hidden||photo.width!==1||el('Allow').checked)return false;
+              el('Close').click();
+            }finally{
+              if(original)Object.defineProperty(window,'LanguageModel',original);
+              else delete window.LanguageModel;
+            }
+            return JSON.stringify(app.doc)===before&&app.history.historyList.length===0;
+          }
           case 'advice': {
             const el=id=>document.getElementById(id);
             if(el('adviceApply').disabled||el('adviceBefore').toDataURL()===el('adviceAfter').toDataURL())return false;
@@ -286,9 +555,203 @@ async function examples({run,demo,size,touch,download}){
           }
         case 'duo': return app.layers.length===2;
         case 'neck': return app.doc.actors.map(a=>a.state.shape.neckDelta).join(',')==='0,-12,-24';
-        case 'shots': return app.compose.isOpen() && app.doc.shots.length===4;
-        case 'carry': return app.objects.current()?.parent?.anchor==='Hand_L';
-        case 'staging': return app.objects.current()?.kind==='bench' && app.layers.length===2;
+        case 'shots': {
+          if(!app.compose.isOpen()||app.doc.shots.length!==4)return false;
+          const el=id=>document.getElementById(id);
+          const wait=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+          const change=async(id,value)=>{
+            el(id).value=value;el(id).onchange();await wait();
+            const start=performance.now();
+            while(el('printOcclusion').getAttribute('aria-busy')==='true'){
+              if(performance.now()-start>15000)throw Error('Gear check timeout');
+              await wait();
+            }
+          };
+          const rows=()=>[...el('printOcclusionRows').children].map(li=>li.textContent);
+          const snapshot=()=>JSON.stringify([app.doc,app.renderer.viewState,app.history.historyList]);
+          for(const shot of app.doc.shots){
+            app.compose.recall(shot);
+            if(app.compose.current()?.id!==shot.id)return false;
+          }
+          const before=snapshot();
+          app.compose.open('prints');
+          el('px').value=640;
+          await change('printMode','item');
+          if(!/^透视 · 约 .*px/.test(rows()[0]))throw Error('Gear perspective: '+rows());
+          const mask=[...el('printItem').options].find(o=>o.value.startsWith('mask.'));
+          await change('printItem',mask.value);
+          if(!el('printOcclusionNote').textContent.includes(mask.textContent.split(' · ').at(-1)))return false;
+          const perspective=rows()[0];
+          await change('printMode','itemViews');
+          await change('view2','top');
+          if(rows().length!==3||!/^俯视 · 约 /.test(rows()[1]))throw Error('Gear views: '+rows());
+          const views=rows();
+          await change('printMode','atlas');
+          const count=rows().length;
+          const t0=performance.now();
+          await change('printRange','scene');
+          const atlasMs=Math.round(performance.now()-t0),atlas=rows();
+          if(count>=atlas.length||atlas.length!==13||!atlas[8].startsWith('第 2 页')||atlas.some(t=>!t.endsWith('四向完整')))
+            throw Error('Gear atlas: '+JSON.stringify(atlas));
+          await change('printMode','list');
+          if(!el('printOcclusion').hidden||rows().length)return false;
+          app.compose.close();
+          window.__gearReport={perspective,views,atlas,atlasMs};
+          return before===snapshot();
+        }
+        case 'wrist': {
+          const el=id=>document.getElementById(id);
+          const change=(id,value)=>{el(id).value=value;el(id).dispatchEvent(new Event('change'))};
+          const before=JSON.stringify(app.doc);
+          const position=()=>JSON.stringify(app.renderer.viewState.target);
+          const hand=position();
+          if(el('sceneFitMatchRow').hidden||el('sceneFitMatch').options.length!==2||!el('sceneFitMovePanel').hidden)return false;
+          if(!/左手 × 设备箱/.test(el('sceneFitPair').selectedOptions[0].textContent))return false;
+          change('sceneFitMatch','1');
+          const arm=position();
+          if(arm===hand||!el('sceneFitNodes').textContent.includes('Elbow_L × World_case'))return false;
+          if(!/左前臂 × 设备箱/.test(el('sceneFitPair').selectedOptions[0].textContent))return false;
+          change('sceneFitPart','actor:Elbow_L');
+          if(!el('sceneFitMatchRow').hidden||el('sceneFitPair').options.length!==1)return false;
+          change('sceneFitPart','object:case');
+          if(el('sceneFitMatch').value!=='1'||el('pins').querySelectorAll('[data-crossing]').length!==1)return false;
+          change('sceneFitPart','actor:Hand_L');
+          el('sceneFitLocate').click();
+          if(position()!==hand||!el('sceneFitOthers').textContent.includes('左前臂'))return false;
+          el('sceneFitBack').click();
+          return app.renderer.viewState.span>480&&before===JSON.stringify(app.doc)&&!app.history.historyList.length;
+        }
+        case 'clearance': {
+          const el=id=>document.getElementById(id),snapshot=()=>JSON.stringify(app.doc);
+          const before=snapshot(),[base,box]=app.doc.world.objects;
+          if(el('sceneFitInside').hidden||!el('sceneFitInside').textContent.includes(box.name))return false;
+          if(el('sceneFitMovePanel').hidden||el('sceneFitMove').value!==box.id)return false;
+          for(const item of [base,box]){
+            el('sceneFitMove').value=item.id;el('sceneFitMove').dispatchEvent(new Event('change'));
+            if(!el('sceneFitMoveNote').textContent.includes(item.name))return false;
+          }
+          if(!el('sceneFitMoveNote').textContent.includes('377 mm')||before!==snapshot())return false;
+          const ghost=app.sceneFit.ghostLayer();
+          if(!ghost?.ghost||ghost.object.id!==box.id||ghost.transform.p[2]!==box.position[2]+377)return false;
+          el('sceneFitPreview').checked=false;el('sceneFitPreview').onchange();
+          if(app.sceneFit.ghostLayer()||before!==snapshot())return false;
+          el('sceneFitPreview').checked=true;el('sceneFitPreview').onchange();
+          el('sceneFitApply').click();
+          const after=snapshot();
+          if(box.position[2]!==377||app.history.historyList.length!==1||!el('sceneFitResult').hidden)return false;
+          el('undo').click();
+          if(before!==snapshot())return false;
+          el('sceneFitScan').click();
+          if(el('sceneFitInside').hidden)return false;
+          el('redo').click();
+          el('sceneFitScan').click();
+          return after===snapshot()&&el('sceneFitResult').hidden;
+        }
+        case 'carry': {
+          const el=id=>document.getElementById(id);
+          if(app.objects.current()?.parent?.anchor!=='Hand_L')return false;
+          const before=JSON.stringify(app.doc);
+          el('sceneFitScan').click();
+          if(!/左手 × 设备箱.*救援员 × 转运箱/.test(el('sceneFitPair').selectedOptions[0]?.textContent))return false;
+          el('objectSnap').click();
+          if(!el('sceneFitResult').hidden||el('sceneFitPart').options.length)return false;
+          el('sceneFitScan').click();
+          el('sceneFitGroup').value='held';el('sceneFitGroup').dispatchEvent(new Event('change'));
+          if(!/右手 × 设备箱.*搭档 × 转运箱/.test(el('sceneFitPair').selectedOptions[0]?.textContent))return false;
+          el('undo').click();
+          if(!el('sceneFitResult').hidden||before!==JSON.stringify(app.doc))return false;
+          el('sceneFitScan').click();
+          return el('sceneFitPair').options.length===1&&el('sceneFitNodes').textContent.includes('Hand_L × World_case');
+        }
+        case 'staging': {
+          const el=id=>document.getElementById(id);
+          const wait=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+          if(!(app.objects.current()?.kind==='bench' && app.layers.length===2))return false;
+          const docBefore=JSON.stringify(app.doc);
+          const t0=performance.now();
+          el('sceneFitScan').click();
+          await wait();
+          const scanMs=Math.round(performance.now()-t0);
+          const report=el('sceneFitReport').textContent;
+          if(el('sceneFitResult').hidden||!/互穿/.test(report))return false;
+          const options=[...el('sceneFitPair').options].map(o=>o.textContent);
+          if(options.length!==2||!options.every(t=>/[左右]大腿 × 长凳.*整备长凳/.test(t)))return false;
+          const marker=()=>[...el('pins').children].find(e=>e.dataset.crossing);
+          if(!marker())return false;
+          const view=JSON.stringify(app.renderer.viewState),targets=new Set();
+          const choose=value=>{
+            el('sceneFitPart').value=value;
+            el('sceneFitPart').dispatchEvent(new Event('change'));
+          };
+          for(const side of ['R','L']){
+            choose('actor:Thigh_'+side);
+            if(el('sceneFitPair').options.length!==1||!el('sceneFitNodes').textContent.includes('Thigh_'+side+' × World_bench'))return false;
+            el('sceneFitLocate').click();
+            await wait();
+            if(app.renderer.viewState.span>480||!marker()||el('pins').querySelector('[data-sibling-region]'))return false;
+            targets.add(JSON.stringify(app.renderer.viewState.target));
+          }
+          choose('object:bench');
+          if(targets.size!==2||!el('pins').querySelector('[data-sibling-region]')||!el('sceneFitNodes').textContent.includes('Thigh_L'))return false;
+          el('sceneFitBack').click();
+          await wait();
+          if(JSON.stringify(app.renderer.viewState)!==view)return false;
+          choose('all');
+          if(docBefore!==JSON.stringify(app.doc)||app.history.historyList.length!==0)return false;
+          const groups=[...el('sceneFitGroup').options].map(o=>o.textContent);
+          if(groups.length!==2||!/人物与物件/.test(groups[1]))return false;
+          el('sceneFitGroup').value='mixed';el('sceneFitGroup').onchange();
+          if(el('sceneFitPair').options.length!==options.length)return false;
+          el('sceneFitGroup').value='all';el('sceneFitGroup').onchange();
+          const bench=app.doc.world.objects.find(o=>o.kind==='bench');
+          bench.position[0]+=2500;app.camera.rebuild();
+          await wait();
+          if(!el('sceneFitResult').hidden||marker()||el('sceneFitReport').textContent!=='场景或姿势已变，请重新检查。')return false;
+          if(app.history.historyList.length!==0)return false;
+          // Pose tools: mirror keeps non-held port side, copy leaves target side untouched,
+          // and personal pose presets save, apply, mirror-apply, undo and delete.
+          document.querySelector('[data-tab=pose]').click();
+          await wait();
+          const activeId=app.doc.active,poseSrc=JSON.stringify(app.state),sideBefore=app.state.side;
+          el('poseMirror').click();
+          await wait();
+          const mirrored=JSON.parse(JSON.stringify(app.state.joints));
+          if(Object.keys(mirrored).length!==15||app.state.side!==sideBefore)return false;
+          if(JSON.stringify(app.state)===poseSrc||app.history.historyList.length!==1)return false;
+          el('undo').click();
+          await wait();
+          if(JSON.stringify(app.state)!==poseSrc||app.history.historyList.length!==0)return false;
+          const otherActor=app.doc.actors.find(a=>a.id!==activeId),otherBefore=JSON.stringify(otherActor.state);
+          el('poseCopy').click();
+          await wait();
+          const copyOther=app.doc.actors.find(a=>a.id!==activeId);
+          if(JSON.stringify(copyOther.state.joints)!==JSON.stringify(app.state.joints)||copyOther.state.stance!==app.state.stance)return false;
+          if(app.history.historyList.length!==1)return false;
+          el('undo').click();
+          await wait();
+          if(JSON.stringify(app.doc.actors.find(a=>a.id!==activeId).state)!==otherBefore||app.history.historyList.length!==0)return false;
+          el('posePresetName').value='验收姿势';
+          el('savePosePreset').click();
+          await wait();
+          if(app.shelf.poseEntries().length!==1||el('poseOwned').children.length!==1)return false;
+          const poseId=app.shelf.poseEntries()[0][0];
+          el('poseOwned').querySelector('button').click();
+          await wait();
+          if(app.history.historyList.length!==1)return false;
+          el('undo').click();
+          await wait();
+          const mirrorApply=[...el('poseOwned').querySelectorAll('button')].find(b=>b.textContent==='镜像套用');
+          mirrorApply.click();
+          await wait();
+          if(JSON.stringify(app.state.joints)!==JSON.stringify(mirrored)||app.state.side!==sideBefore||app.history.historyList.length!==1)return false;
+          el('undo').click();
+          await wait();
+          if(JSON.stringify(app.state)!==poseSrc||app.history.historyList.length!==0)return false;
+          app.shelf.removeEntry(poseId);
+          if(app.shelf.poseEntries().length!==0)return false;
+          window.__stagingReport={scanMs,options,report,pose:{mirroredJoints:Object.keys(mirrored).length,presetChecked:true}};
+          return true;
+        }
         case 'promask': return app.state.separation?.lid>0;
         case 'hair-edit': {
           const pin=document.querySelector('[data-knot=sideL]'), stage=document.getElementById('stage');
@@ -303,12 +766,49 @@ async function examples({run,demo,size,touch,download}){
         }
       }
     },id),true,'Startup failed: '+id);
+    if(id==='shots'){
+      const {atlas,...report}=await run(()=>window.__gearReport);
+      const zip=await download(async app=>{
+        app.compose.open('prints');
+        const mode=document.getElementById('printMode'),range=document.getElementById('printRange');
+        mode.value='atlas';mode.onchange();
+        range.value='scene';range.onchange();
+        await app.compose.prints.download();
+        app.compose.close();
+      });
+      // The offline ZIP writer uses uncompressed local entries, with the manifest first.
+      const entries=new Map();
+      for(let offset=0;zip.readUInt32LE(offset)===0x04034b50;){
+        assert.equal(zip.readUInt16LE(offset+8),0);
+        const endName=offset+30+zip.readUInt16LE(offset+26);
+        const start=endName+zip.readUInt16LE(offset+28),end=start+zip.readUInt32LE(offset+18);
+        entries.set(zip.toString('utf8',offset+30,endName),zip.subarray(start,end));
+        offset=end;
+      }
+      assert.deepEqual([...entries.keys()],['equipment.json','图鉴_1.png','图鉴_2.png']);
+      const {items}=JSON.parse(entries.get('equipment.json'));
+      assert.equal(items.length,atlas.length);
+      assert(items.every((r,i)=>atlas[i].includes(r.name)&&r.sizeMm.length===3));
+      const sizes=[...entries.values()].slice(1).map(png=>[png.readUInt32BE(16),png.readUInt32BE(20)]);
+      assert.deepEqual(sizes,[[437,640],[640,616]]);
+      console.log('PASS: four camera bookmarks, isolated gear and downloaded atlas ZIP',{...report,items:items.length,sizes});
+    }
+    if(id==='staging'){
+      const report=await run(()=>window.__stagingReport);
+      assert(report&&report.options.length,'Missing scene interpenetration report');
+      console.log('PASS: scene interpenetration check',JSON.stringify(report));
+    }
+    if(id==='director'){
+      const report=await run(()=>window.__directorReport);
+      assert(report&&report.fourOpenMs>0,'Missing director occlusion report');
+      console.log('PASS: occlusion panel, suggested angle and four-person check',JSON.stringify(report));
+    }
     if(id==='hair-edit'){
       await touch(false);
       await size(1366,768);
     }
   }
-  console.log('PASS: ten offline examples, four layouts, camera batch and undo, outfit repair, partial approval and simulated hair drag');
+  console.log('PASS:',ids.size,'offline examples, pose phrases, reference consent and mock model, wrist part switching, enclosure, clearance and undo, four layouts, partial relighting, camera batch, outfit repair, partial approval and simulated hair drag');
 }
 
 async function readyShelf(app){

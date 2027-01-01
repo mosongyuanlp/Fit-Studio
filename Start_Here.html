@@ -30,10 +30,18 @@ section.shots{grid-column:1/-1;padding:22px 30px 25px}
 @media(max-width:850px){section.shots{padding:20px}.shots nav{grid-template-columns:1fr 1fr}.shots img{height:150px;object-fit:contain}.shots h2{display:block;margin:6px 0}}
 </style></head>
 <body>
-<header><div>FIT STUDIO <b>V5</b><small>5.0.0-alpha.15　/　OFFLINE</small></div></header>
+<header><div>FIT STUDIO <b>V5</b><small>5.0.0-alpha.29　/　OFFLINE</small></div></header>
 <main>
 <article><div><span>01　/　WORKSPACE</span><h1>3D 创意参考台</h1>
-<p>在双人交接场景里比较四个机位，查看面罩、手持动作和人物站位。试着调整焦距与构图重心，再保存机位或导出四格分镜。</p>
+<p>试试“左手挥手，头向右转”。对照两幅预览，勾选要保留的关节。离线短语开箱可用，也可以使用本机模型或粘贴其他 AI 的摆姿结果。</p>
+<a class="btn" href="FitStudio_V5.html#pose-ai">试试 AI 文字摆姿　↗</a>
+<a class="btn" href="FitStudio_V5.html#look-ai">试试发型与配色建议　↗</a>
+<a class="btn" href="FitStudio_V5.html#figure-ai">试试体型参数建议　↗</a>
+<a class="btn" href="FitStudio_V5.html#hunter">试穿 Hunter 雨靴与换色　↗</a>
+<a class="btn" href="FitStudio_V5.html#mcu2p">试戴 MCU-2/P 防毒面具　↗</a>
+<a class="btn" href="FitStudio_V5.html#millennium">试戴 MSA Millennium 防毒面具　↗</a>
+<a class="btn" href="FitStudio_V5.html#divator">试戴 AGA DIVATOR 全面罩　↗</a>
+<a class="btn" href="FitStudio_V5.html#light-lab">试试智能布光　↗</a>
 <a class="btn" href="FitStudio_V5.html#director">试试构图建议　↗</a>
 <a class="btn" href="FitStudio_V5.html#outfits">试试装备搭配建议　↗</a>
 <a class="btn" href="FitStudio_V5.html#advice">肩颈与发际建议　↗</a>
@@ -45,8 +53,9 @@ section.shots{grid-column:1/-1;padding:22px 30px 25px}
 <a class="btn" href="FitStudio_V5.html#shots">构图与出图示例　↗</a>
 <a class="btn" href="FitStudio_V5_Manual.html">中文手册</a>
 <small>解压后用 Chrome 或 Edge 直接打开。无需安装 Node.js 或连接网络。</small></div>
-<div class="hero"><a href="FitStudio_V5.html#director"><img src="assets/previews/director.png" alt="双人交接场景与四个候选机位"></a></div></article>
+<div class="hero"><a href="FitStudio_V5.html#light-lab"><img src="assets/previews/lighting.png" alt="空气呼吸器特写的布光对照和镜片测光"></a></div></article>
 <section class="shots"><span>CAMERA STUDY</span><h2>同一场景，四个机位</h2>
+<p><a href="FitStudio_V5.html#shots">检查装备出图　↗</a>　在「PNG 出图」选「装备图鉴」，把范围切到「整场」。查看两页共 13 件装备的轮廓检查结果。切到「单件装备 · 三视图」还可以换方向、查看预计像素尺寸。</p>
 <p><a href="FitStudio_V5.html#shots">试试灯光和景深　↗</a>　打开「灯光背景」切换布光或导入参考图。回到「摄影机位」，转动画面让两人一前一后，点「对焦选中人物」并拖动虚化滑块。</p>
 <nav aria-label="放大机位预览">
 <a href="assets/previews/camera_1.png"><img src="assets/previews/camera_1.png" alt="两人并立，脚下显示地面网格">双人全景 · 4∶3</a>
@@ -56,6 +65,10 @@ section.shots{grid-column:1/-1;padding:22px 30px 25px}
 </nav></section>
 <section><span>02　/　SCENE</span><h2>从双人穿戴开始</h2>
 <p>打开示例，在「场景」里复制角色，最多四人同框。画面右下角的「拖动提速」只影响操作时的预览，停下会恢复清晰。</p>
+<p><a href="FitStudio_V5.html#wrist">检查手腕互穿　↗</a>　转运箱同时碰到左手和左前臂。在「同一处」切换部位组合，红圈会跟着移动，两种组合只算一处互穿。</p>
+<p><a href="FitStudio_V5.html#clearance">找回台座里的设备箱　↗</a>　查看「自动避让」给出的方向和距离。半透明轮廓是拟移动位置。点「采纳移动」把小箱子移出台座，再点「撤销」还原。</p>
+<p><a href="FitStudio_V5.html#staging">检查坐姿互穿　↗</a>　在「场景」点「检查互穿」，选「左大腿」或「右大腿」，点「定位互穿点」查看与长凳相交的位置。选「长凳」可同时查看两处，点「返回原视角」恢复机位。</p>
+<p>在「姿势」页还能一键「镜像左右」、把当前姿势「复制姿势给其他人」，或把动作存进「个人姿势库」。</p>
 <p><a href="FitStudio_V5.html#duo" class="btn">打开双人示例　↗</a></p>
 <p><a href="Browser_Check.html">测试四人预览与触屏　↗</a>　查看本机绘制耗时，或用手指试试旋转、缩放和关节拖动。测试使用独立的临时场景。</p>
 <a href="examples/Carry.fit.json" download>交接练习存档</a>　·　<a href="examples/Staging.fit.json" download>坐姿练习存档</a>　·　<a href="examples/Two_Characters.glb" download>双人骨骼 GLB</a>　·　<a href="examples/Two_Characters.fit.json" download>可编辑存档</a></section>

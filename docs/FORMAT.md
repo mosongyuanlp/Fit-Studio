@@ -1,5 +1,27 @@
 # 项目格式与兼容规则
 
+## 避让叠加预览
+
+拟移动位置只存在于当前工作台画面，不写入 fit5 项目，也不进入 PNG 或 GLB。
+
+## 体型参数建议
+
+建议窗口只改已有的身高、体重、肩宽、三围、锁定标记和颈长，不新增 fit5 字段。输入文字、参考图和模型原文不写入项目。
+
+## 发型与配色建议
+
+建议窗口只改已有的发型、发色、肤色和装备配色字段，不新增 fit5 字段。换发型时删除该人物的 `hair.points`。输入文字、参考图和模型原文不写入项目。
+
+## AGA DIVATOR 全面罩与 Hunter 雨靴
+
+沿用 fit5 v1 和 fitgear v1。`kit.mask=divator` 自带偏置呼吸阀，`kit.air=none`；选 BCD 后软管接到该阀。面裙与镜框分别写入可选的 `kit.divatorBody`、`kit.divatorFrame`，只接受六位十六进制颜色。缺失或无效时从装备记录取默认色，不改写原有 `state.color`。`kit.feet=rain` 使用独立 `bootColor`，缺省回退 `kit.rubber`。
+
+## MCU-2/P 与 Millennium 面罩
+
+沿用 fit5 v1 和 fitgear v1。两款分别使用 `kit.mask=mcu2p` 和 `kit.mask=millennium`，自带滤罐归面部槽，`kit.air=none`。配色写入可选的 `kit.mcu2pBody`、`kit.mcu2pLens`、`kit.mcu2pCan`，另一款将前缀换为 `millennium`。只接受六位十六进制颜色。缺失或无效时从对应的装备记录取默认色。保留原有 `state.color` 与其他装备的颜色。
+
+`kit.showCanister` 为可选布尔值，默认显示。两款共用该人物的开关、`side`、`showStrap`、`glass` 和三轴穿戴比例。滤罐位置和角度走 `offsets.Gas_Canister` 与 `angles.Gas_Canister`，单位分别为侧口局部毫米与度。换侧时复位。后脑片用 `GasRear`，六条带用 `Gas_Top_L/R`、`Gas_Temple_L/R` 和 `Gas_Jaw_L/R`。局部调校随项目和个人套装保存。
+
 ## 用示例读格式
 
 `examples/Two_Characters.fit.json` 是可直接加载的完整样本。下面只展示顶层结构，省略了人物的必需字段。要生成新项目请用 `newProject`，不要把片段当模板直接导入。

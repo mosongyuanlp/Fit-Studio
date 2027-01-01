@@ -1,6 +1,6 @@
 import { $, on, fillList, saveBlob } from './dom.js';
 import { items, itemsById, applyDefaults, parameterValue } from '../equipment/registry.js';
-import { slots, validateItem } from '../equipment/standard.js';
+import { gasMasks, slots, validateItem } from '../equipment/standard.js';
 import { anchors } from '../equipment/sockets.js';
 import { gearPreview, gearGLB } from '../equipment/preview.js';
 import { wearPiece } from '../equipment/catalog.js';
@@ -22,6 +22,8 @@ export function installGearFiles(app){
     $('gearMeta').hidden=true;
   }
   function compatText(rec){
+    if(gasMasks.includes(rec.model.base))return '自带可换侧滤罐，无需另选呼吸件';
+    if(rec.model.base==='divator')return '自带呼吸阀，可连接 BCD';
     if(rec.slot==='air')return rec.compatibleMasks.map(m=>m==='none'?'无需面罩':itemsById['mask.'+m]?.name||m).join('、');
     if(rec.slot==='mask')return ordered.filter(r=>r.slot==='air'&&r.compatibleMasks.includes(rec.id.split('.')[1])).map(r=>r.name).join('、')||'独立佩戴';
     if(rec.slot==='extra')return '可与各槽服装叠戴';
@@ -108,7 +110,7 @@ export function installGearFiles(app){
       if(pick()?.id!==rec.id){$('gearSlot').value='all';$('gearSearch').value='';filter(rec.id)}
       else field.value=rec.id;
     }
-    app.camera.rebuild();app.camera.frame('full','iso');
+    app.camera.rebuild();app.camera.frame(rec.model.base==='divator'||gasMasks.includes(rec.model.base)?'head':'full','iso');
     if(message)app.tools.note(message);
   }
   on('wearRecord',()=>guard(()=>wear(pick())));

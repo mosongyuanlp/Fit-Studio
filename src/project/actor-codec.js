@@ -9,6 +9,7 @@ import { equipmentPresent, legacyKit, syncMode, wardrobe } from '../equipment/ca
 import { neckDelta } from '../actors/neck.js';
 import { draftIdentity } from '../equipment/import.js';
 import { setSeparation } from '../equipment/inspection.js';
+import { gasDyes } from '../equipment/standard.js';
 
 export function gearIdentity(o){
   if(o.gearId===undefined)return {};
@@ -97,7 +98,8 @@ function createAssets(ctx) {
       for (let [k, spec] of Object.entries(wardrobe)) {
         if (a.kit && Object.hasOwn(spec[1], a.kit[k])) s.kit[k] = a.kit[k];
       }
-      for (let k of ['pants', 'trim', 'equip', 'rubber', 'gloveColor', 'bootColor', 'tank', 'color']) if (ok(a.kit?.[k])) s.kit[k] = a.kit[k];
+      for (let k of ['pants', 'trim', 'equip', 'rubber', 'gloveColor', 'bootColor', 'divatorBody', 'divatorFrame', 'tank', 'color', ...gasDyes]) if (ok(a.kit?.[k])) s.kit[k] = a.kit[k];
+      if(typeof a.kit?.showCanister==='boolean')s.kit.showCanister=a.kit.showCanister;
       if(a.kit?.hoodOverride===true && ok(a.kit.rubber))s.kit.hoodOverride=true;
       for (let [k, [, l, h]] of Object.entries(fineShape)) if (Number.isFinite(a.shape?.[k])) s.shape[k] = clamp(a.shape[k], l, h);
       syncMode(s);

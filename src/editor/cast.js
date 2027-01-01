@@ -154,7 +154,7 @@ export function createCast(app) {
   $('actorName').onchange=e=>{
     app.history.record();
     e.target.value=current().name=e.target.value.trim().slice(0,60)||current().name;
-    labels();app.objects.syncCarry();plot();
+    labels();app.objects.syncCarry();plot();app.camera.pins();
   };
   $('projectTitle').onchange=e=>{
     app.history.record();

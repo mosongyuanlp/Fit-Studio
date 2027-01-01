@@ -2,6 +2,24 @@ import { I, O, X, Y, Z, mm, mul } from '../core/math.js';
 import { rigSettings } from '../equipment/registry.js';
 import { normals } from './normals.js';
 
+// A flexible collar is authored in the joint's neutral frame. Express the
+// parent-driven end in joint coordinates so it stays put as the joint turns.
+function bendCollar(mesh,r) {
+  if(mesh.rotation?.every((axis,i)=>axis.every((x,j)=>x===r[i][j])))return mesh;
+  const {rest,parentWeights}=mesh,v=Array.from(rest);
+  for(let i=0;i<parentWeights.length;i++){
+    const w=parentWeights[i],k=3*i;
+    if(!w)continue;
+    for(let j=0;j<3;j++){
+      const axis=r[j];
+      const p=rest[k]*axis[0]+rest[k+1]*axis[1]+rest[k+2]*axis[2];
+      v[k+j]+=w*(p-rest[k+j]);
+    }
+  }
+  // A new mesh identity also invalidates the renderer's cached vertex buffers.
+  return {...mesh,v,rotation:r};
+}
+
 function createModel(ctx) {
   const {
     palette,
@@ -38,7 +56,11 @@ function createModel(ctx) {
       if (s.tape) makeTapes();
       if (s.extras?.length) mountAll(s);
     }
-    for (let n of ctx.nodes) for (let d of Object.values(n.data)) if (!(d.v instanceof Float32Array)) normals(d);
+    for (let n of ctx.nodes) for (const key in n.data) {
+      let d=n.data[key];
+      if(d.parentWeights)d=n.data[key]=bendCollar(d,n.t.r);
+      if(!(d.v instanceof Float32Array))normals(d);
+    }
     return {
       nodes: ctx.nodes,
       mats: ctx.mats,

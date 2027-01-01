@@ -6,6 +6,8 @@ const validKey=v=>typeof v==='string' && /^[A-Za-z][A-Za-z0-9_-]{0,47}$/.test(v)
 const range=(v,a,b)=>Number.isFinite(v)&&v>=a&&v<=b;
 const triple=(v,a,b)=>Array.isArray(v)&&v.length===3&&v.every(x=>range(x,a,b));
 const color=v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v);
+export const gasMasks=['mcu2p','millennium'];
+export const gasDyes=gasMasks.flatMap(id=>['Body','Lens','Can'].map(part=>id+part));
 // Additional cuts are implemented locally on a specific base garment.
 const details={
   upper:{canvas:'jacket',shell:'jacket'},lower:{canvas:'cargo',storm:'cargo'},
@@ -13,7 +15,7 @@ const details={
 };
 const allowed={
   upper:['suit','kit.trim'],lower:['kit.pants','kit.trim'],head:['kit.rubber'],hands:['kit.rubber'],feet:['kit.rubber','kit.trim'],
-  mask:['kit.equip','fitX','fitY','fitZ','showStrap','glass','color','side'],air:['side','kit.equip'],
+  mask:['kit.equip','kit.divatorBody','kit.divatorFrame','fitX','fitY','fitZ','showStrap','glass','color','side','kit.showCanister',...gasDyes.map(k=>'kit.'+k)],air:['side','kit.equip'],
   pack:['packSize','shoulder','waist','hoseDrop','showHose','kit.tank','tank'],
   extra:['offset','rotation','scale','stretch','center']
 };
@@ -21,6 +23,7 @@ const tests={
   offset:v=>triple(v,-1200,1200),rotation:v=>triple(v,-180,180),scale:v=>range(v,.001,100000),stretch:v=>triple(v,10,400),
   center:v=>typeof v==='boolean',side:v=>v===1||v===-1,tank:v=>['silver','sage'].includes(v),
   showStrap:v=>typeof v==='boolean',showHose:v=>typeof v==='boolean',
+  'kit.showCanister':v=>typeof v==='boolean',
   glass:v=>range(v,4,75),shoulder:v=>range(v,-35,55),waist:v=>range(v,-36,60),hoseDrop:v=>range(v,-90,195)
 };
 for(const k of ['packSize','fitX','fitY','fitZ']) tests[k]=v=>range(v,65,140);
@@ -40,6 +43,12 @@ export function validateItem(obj){
     defaults && typeof defaults==='object' && !Array.isArray(defaults)&&Object.keys(defaults).length===parameters.length,'参数与默认值不一致');
   for(const k of parameters)need(allowed[slot].includes(k)&&Object.hasOwn(defaults,k)&&(tests[k]||color)(defaults[k]),'参数范围或类型错误 · '+String(k).slice(0,32));
   need(model && typeof model==='object','缺少模型定义');
+  for(const key of parameters){
+    if(key==='kit.divatorBody'||key==='kit.divatorFrame')need(model.base==='divator','面裙与镜框配色需要 DIVATOR 版型');
+    if(key==='kit.showCanister')need(gasMasks.includes(model.base),'侧罐开关需要防毒面具版型');
+    if(key.startsWith('kit.')&&gasDyes.includes(key.slice(4)))
+      need(gasMasks.includes(model.base)&&key.startsWith('kit.'+model.base),'防毒面具配色与版型不匹配');
+  }
   if(model.detail!==undefined){
     need(model.kind==='parametric' && validKey(model.detail) && details[slot]?.[model.detail]===model.base,'版型与基础款不匹配');
     need(range(model.roughness,.05,.95),'请检查表面粗糙度');

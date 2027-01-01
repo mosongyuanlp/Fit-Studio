@@ -1,5 +1,109 @@
 # 测试与排错
 
+## AGA DIVATOR 全面罩与 Hunter 雨靴
+
+DIVATOR 回归包含男女角色不戴头套时的中分长发、偏分微卷、齐颌波波头、高马尾和盘发。转动颈部后检查各条头带和后脑固定片与发束的交点。新增版型时也要在背面和侧面观察带扣方向与顶带转弯。要核对内置参数和默认色，运行 `node scripts/gear.mjs check assets/equipment/mask.divator.fitgear.json`。
+
+构建后运行 `node --test tests/hunter.test.mjs`。从 `#hunter` 试五种颜色及自选色，确认仅橡胶与衬里随色板变化。移动脚踝后检查鞋底保持形状，前标和扣带留在小腿。单件 GLB 只含左右靴，带骨骼的人物 GLB 中鞋面权重归同侧脚与膝。窄屏应同时看清双靴、特写按钮、预设色与鞋靴取色器。
+
+先运行 `node scripts/build.mjs` 和 `node --test tests/divator.test.mjs tests/workwear.test.mjs`。从启动页打开 `#divator`，改面裙与镜框颜色，检查呼吸阀特写、BCD 软管、撤销和另存重开。打开 `#hunter`，确认已穿雨靴并显示配色条，点另一档颜色后画面变化，撤销回到原色。`scripts/browser-ci.mjs` 会改 DIVATOR 两处颜色并比较 PNG；`scripts/desktop-check.mjs` 会打开雨靴示例并换色撤销。
+
+## 两款防毒面具
+
+先运行 `node scripts/build.mjs` 和 `node --test tests/gas-mask.test.mjs`。从启动页分别打开 `#mcu2p`、`#millennium`，查看正面、侧面、背面与空侧口。改变三色、切换滤罐侧、隐藏头带，检查撤销、重做、另存重开和单件 GLB。再换回 Promask 检查原配色。浏览器脚本逐项比较三处改色前后的 PNG，检查恢复原色与滤罐显隐。
+
+从侧后方检查长发、波浪发和波波头，下颌带在耳后应连续可见。戴上头套后复核头带是否收回。为两个角色试戴同一款面具，只改第一人的色板，核对第二人的配色和头带不变。
+
+## Alpha 29 避让叠加预览
+
+先执行 `node scripts/build.mjs`，再执行 `node --test --test-concurrency=1 tests/scene-fit.test.mjs`。
+
+1. 打开「找回台座里的设备箱」。检查后应同时看到原位箱子和半透明拟移动轮廓。切换要移动的对象，轮廓跟着换。关掉预览后轮廓消失，项目坐标不变。
+2. 点「采纳移动」后只改选中物件，复查清空，预览轮廓消失。撤销、重做和另存重开仍有效。
+3. 出图和互穿检查不读取预览轮廓。桌面脚本在 clearance 示例中核对预览开关和采纳。
+
+## Alpha 28 体型参数建议
+
+先执行 `node scripts/build.mjs`，再执行 `node --test --test-concurrency=1 tests/figure-advisor.test.mjs tests/look-advisor.test.mjs`。
+
+1. 打开「试试体型参数建议」，确认左右图不同。取消肩宽、只采纳身高。未固定的肩宽应按联动重算，该项保持未固定。撤销、重做和另存重开。
+2. 试“体重减4，腰围减小”。先固定胸围再改身高，胸围应保持不变。写“改成男性”应拒绝。
+3. 桌面脚本检查四种宽度下的建议窗，并实际取消肩宽、采纳和撤销。真实本机模型推理仍需另测。单张图的尺寸估计不能记成实测。
+
+## Alpha 27 发型与配色建议
+
+先执行 `node scripts/build.mjs`，再执行 `node --test --test-concurrency=1 tests/look-advisor.test.mjs tests/pose-advisor.test.mjs`。
+
+1. 打开「试试发型与配色建议」，确认左右图不同。改成高马尾并取消发色，采纳后只改发型。撤销、重做和另存重开。
+2. 试“短碎发，雨靴猎绿，上装藏蓝”。未戴手套时写“手套黑色”应拒绝。无发时改发色应拒绝。头套人物不能改发长，但可改头套色。
+3. 桌面脚本检查四种宽度下的建议窗，并实际取消发色、采纳和撤销。真实本机模型推理仍需在已安装模型的设备上另测。
+
+## Alpha 26 AI 文字摆姿
+
+先执行 `node scripts/build.mjs`，再执行 `node --test --test-concurrency=1 tests/pose-advisor.test.mjs tests/pose-tools.test.mjs tests/proposals.test.mjs`。
+
+1. 打开「试试 AI 文字摆姿」，确认左右图不同。取消头颈，幅度调到 50%，切换正面和右视。确认左腕侧摆为 8°，头颈不变。采纳、一步撤销、重做和另存重开。多人物场景中检查其他人、持握、挂件和机位保持原样。
+2. 试“半蹲，双臂前伸，向左看30度”，再试“抬头，低头”和“不要举起右手”。冲突和不支持的短语必须提示并禁止采纳。手动模式先粘贴旧编号，再校验新 JSON。核对多余字段、重复关节、非数值和越界值被拒绝。
+3. 桌面脚本在四种宽度检查摆姿窗，记录本机模型可用状态。用浏览器实际解码 1200 × 800 的 PNG，检查 768 × 512 的缩略图和同意开关。用模拟模型验证未授权零调用、授权后提交画布、移除即失效。另在模型已安装的设备上实测纯文字、中文、纯图、图文组合、停止和退出，记录支持的语言与姿势准确度。模拟通过不能代替真实推理验证。
+
+## Alpha 25 同处多部位、完全包裹与独立物件避让
+
+先执行 `node scripts/build.mjs`，再执行 `node --test --test-concurrency=1 tests/scene-fit.test.mjs tests/fit-check.test.mjs tests/carry.test.mjs tests/staging.test.mjs tests/interaction.test.mjs`。
+
+1. 打开「检查手腕互穿」。应只有一处，左手、左前臂和设备箱各计一次。切换「同一处」应更新红圈和原始节点，选左前臂后再放宽到设备箱应保留左前臂。返回原视角后检查历史为空。吸附还原箱子并重查，应只剩左手。撤销后重查恢复两种组合。
+2. 打开「找回台座里的设备箱」。核对包裹提示。切换目标时坐标和历史不变，选设备箱并采纳后 Z 增加 377 mm，复查结果清空。撤销并重查，重做并重开，新坐标应保留。若手工挪动物件，旧建议应失效。
+3. 检查同一体素内不同组合、同名物件、倒序图层、反向三角面、开口网格、长凳下空隙、避开第三个物件、坐标上限、无可用方向和手持物件。桌面脚本在 320、390、900 和 1366 像素宽度下检查新面板，并实际切换组合、移动、撤销和重做。
+
+## Alpha 24 互穿部位与筛选
+
+先执行 `node scripts/build.mjs`，再执行 `node --test --test-concurrency=1 tests/scene-fit.test.mjs tests/fit-check.test.mjs tests/carry.test.mjs tests/staging.test.mjs`。覆盖网格边界上的交点归属、左右和装备名称、本地挂件、未知节点、同类型物件、忽略贴合、改名与撤销后的结果清理。
+
+1. 从「双人摆姿示例」检查，预期「右大腿 1」「左大腿 1」「长凳 2」。单选每条腿定位时无同组小圈。选长凳后恢复两处，当前交点不跳变。展开名称核对节点。返回原视角应完整恢复机位。
+2. 从「双人交接示例」检查，预期「左手 × 设备箱」。按预选目标吸附到搭档右手，重新检查。「手持道具」应只见搭档右手，「人物与物件」应只见原持有者左手。撤销交接后重新检查，只剩原持有者左手。所有检查与定位均不占撤销步骤。
+3. `scripts/desktop-check.mjs` 还在 320、390、900 和 1366 像素宽度下检查筛选栏与展开详情是否溢出。窄屏模拟不代表实体触控验收。
+
+## Alpha 23 装备出图检查与交接复核
+
+先执行 `node scripts/build.mjs`，再执行 `node --test --test-concurrency=1 tests/occlusion.test.mjs tests/composition.test.mjs tests/pose-tools.test.mjs tests/scene-fit.test.mjs tests/director.test.mjs tests/light-advisor.test.mjs`。新增覆盖旧投影偏移、图纸上传次数、轮廓为空或贴边、分张和方向变化、重复方向、显卡读回异常、图鉴去重、跨页尺寸及取消后旧任务不能回写。
+
+从启动页进入构图示例。切换四个机位，打开「PNG 出图」，把长边设为 640。选单件面罩，查看透视尺寸，把三视图的右视换为俯视。选「装备图鉴 → 整场」应看到进度和两页 13 件结果。下载的 ZIP 含 `equipment.json`、437 × 640 和 640 × 616 两张 PNG。中途关闭或切到 JSON 清单后不应出现旧提示。Chrome 和 Edge 的 `desktop-check.mjs` 还实际点击「镜像套用」，核对 15 个关节、接口侧与一步撤销。
+
+## Alpha 22 出图遮挡提示扩展
+
+执行 `node scripts/build.mjs` 和 `node --test --test-concurrency=1 tests/occlusion.test.mjs tests/composition.test.mjs`。覆盖深度图与分区图仍显示当前机位提示、三视图按孤立正交相机列出三个方向、人物卡列出基础体型与当前穿戴各三向、裁切方向告警、清单隐藏，以及 `triptychPlan` / `cardPlan` 与导出共用相机。
+
+从「构图与出图示例」进入「PNG 出图」，分别选线性深度图、人物三视图和人物设定卡，确认下方出现「出图遮挡提示」且项目与当前相机不变。改三视图方向或人物版本后提示应重算。切到装备清单应隐藏。Chrome 与 Edge 的 desktop-check 会验证三视图、人物卡、清单隐藏，以及回到当前机位后提示恢复。
+
+## Alpha 20 姿势镜像与复制
+
+执行 `node scripts/build.mjs` 和 `node --test --test-concurrency=1 tests/pose-tools.test.mjs`。覆盖左右互换与 y/z 取反、对称预设不变、非对称预设翻转、手侧预设互为镜像、自定义角度先合并再镜像、镜像两次还原；真实骨架验证镜像后每个关节世界坐标等于对侧原坐标沿 x 取反；界面契约验证镜像与复制的提示、一步撤销、单人禁用提示、复制为深拷贝以及存档仍只含原有字段。
+
+在「姿势」页选「迈步」后点「镜像左右」，左右手脚本应互换，再点一次回到原姿势；复制人物后点「复制姿势给其他人」，另一人的关节应与当前一致，撤销一次还原。Chrome 与 Edge 的 desktop-check 会在双人摆姿示例中验证镜像、复制与各自的一步撤销。
+
+## Alpha 19 场景互穿检查
+
+执行 `node scripts/build.mjs` 和 `node --test --test-concurrency=1 tests/scene-fit.test.mjs tests/fit-check.test.mjs`。覆盖合成体块的世界变换、层对与部件对、四种类型（人物互穿 / 手持道具 / 人物与物件 / 物件之间）、浅层贴合与忽略选项；内置 Staging / Carry / Two_Characters 示例的真实互穿；界面契约（检查、报告、定位居中、逐处切换、类型与贴合筛选、场景变化过期、清除、不写历史）。
+
+从「双人摆姿示例」进入「场景 → 场景互穿检查」点「检查互穿」，应列出「呼吸器使用者 × 整备长凳」两处大腿与凳面的互穿；点「定位互穿点」镜头移到交点，把长凳移开后结果应提示「场景或姿势已变，请重新检查。」。Chrome 与 Edge 的 desktop-check 会验证检查、定位、类型筛选（只列出有结果的类型）与过期提示；本机实测示例扫描约 60 ms。
+
+## Alpha 18 出图遮挡提示
+
+执行 `node scripts/build.mjs` 和 `node --test --test-concurrency=1 tests/occlusion.test.mjs tests/director.test.mjs tests/composition.test.mjs`。新增出图规则（被挡一律提示、单人只看面部出框、整场另看人物与手持出框、样本过小忽略）与出图面板契约（打开即检查、相机拖动不计算而停止后更新、单人 / 整场两种范围、非渲染模式隐藏、关闭清理、无像素或显卡失败时不泄漏工作室）。
+
+从「构图与出图示例」进入「PNG 出图」，选「当前机位 · PNG」查看下方「出图遮挡提示」。转动相机让一人挡在另一人前面并停手，提示应更新并写明来源。alpha.22 起切到三视图或人物卡仍显示提示，切到清单才隐藏。Chrome 与 Edge 的 desktop-check 在四人场景后验证整场 / 单人范围、模式切换与关闭清理。Chrome 实测双人场景单次检查约 50–65 ms。
+
+## Alpha 17 构图遮挡检查
+
+执行 `node scripts/build.mjs` 和 `node --test --test-concurrency=1 tests/occlusion.test.mjs tests/director.test.mjs tests/light-advisor.test.mjs`。覆盖分区编码（人物 / 头部 / 面罩 / 手持 / 三类遮挡源）、逐像素对比与两倍标准差容差、按机位意图的关注部位、角度试算的改进门槛与俯仰边界、宽画幅换算的眼点和透视除数不变、导演台徽标 / 面板 / 拖动与松开 / 采用建议 / 过期与关闭清理。
+
+从「试试构图建议」进入：四个缩略图下方应有遮挡徽标，选中候选后下方列出各部位比例。把水平角拖到 90° 让搭档挡在救援员前面，松开后应出现「被另一人物遮挡」与「采用建议角度」；点击后角度变化且主体恢复可见，项目和相机不变。切到「当前机位」面板应隐藏。Chrome 与 Edge 的 desktop-check 还会在四人复制场景中把一人放到特写镜头与主角之间，验证报告、建议、采纳与一步撤销；四人场景打开导演台约 0.35–0.40 s。
+
+## Alpha 16 离线试光
+
+执行 `node scripts/build.mjs` 和 `node --test --test-concurrency=1 tests/light-advisor.test.mjs tests/lighting-dof.test.mjs tests/director.test.mjs`。检查分区筛选、镜片样本门槛、材质、多人、两档试拍、相机与世界坐标转换、16 种灯组组合、零强度、取消、过期及导出中途切换。
+
+从「试试智能布光」进入。滑动对照，展开灯位图，检查四个候选和镜片高亮读数。改成冷暖对照，取消主光、勾选保留原灯色，调整强度并采纳。主光和灯色应与原值相同，撤销应恢复项目和相机。导出 PNG 不应更改项目。Chrome 与 Edge 的 desktop-check 会验证四档布局、镜片高亮下降、实际 PNG 尺寸、逐组采纳与撤销，browser-ci 另验原有渲染通道。
+
 ## Alpha 15 摄影机位与构图建议
 
 执行 `node scripts/build.mjs` 和 `node --test --test-concurrency=1 tests/director.test.mjs tests/composition.test.mjs tests/asset-gc.test.mjs`。覆盖所有固定画幅和内置焦距、左右三分构图、四人站位、背架与持物分支、对照取消、GPU 错误、容量不足、过期拒绝、单张和批量撤销及存档重开。
@@ -183,3 +287,8 @@ blender -b --factory-startup --python-exit-code 1 -P scripts/blender_carry.py --
 3. 红色主光下前景平均红通道须比绿通道高 40 以上，关掉的补光和轮廓光换色不得影响像素。世界锁光时相机绕转 180°，正背面平均红通道差应超过 18。技术装备图在改灯和切焦后保持相同。
 4. 实际解码 PNG、JPEG 和 WebP。检查 PNG 透明区、铺满、完整显示、半透明混色和透明出图。清空重做分支后重开，首张彩图应与保存前相同。只有 PNG 头而缺像素的坏图不得替换当前项目或写入历史。
 5. 双人前后相隔 900 mm，虚化设为 85，分别对焦。以无景深时角色内部的平均横向 RGB 梯度为基准，清晰一人的比值须高于 0.85，另一人低于 0.82；交换焦点再验一次。两次的深度、分区 ID、轮廓遮罩均与无景深基线逐字节比较 RGBA。每张画布只读回一次，禁止在逐像素循环内重复读取整张画布。
+
+## alpha.21 复核修复与个人姿势库回归
+
+1. 运行 `node scripts/build.mjs` 后执行 `node --test --test-concurrency=1 tests/occlusion.test.mjs tests/scene-fit.test.mjs tests/pose-tools.test.mjs`，覆盖出框/镜头后方/过小主体/空范围提示、出图遮挡筛选与地面同步、镜像/复制不误改非握持面罩接口侧、导演台快速输入与下拉框时序、互穿定位保留横滚/对焦/景深与返回原视角、同名物件按 ID 分组，以及个人姿势预设库的保存、检索、套用、镜像套用、更新、导入导出与坏档校验。
+2. 在 Chrome 与 Edge 分别运行 `node scripts/desktop-check.mjs`（含 `pose` 面板四档视口与预设库流程）、`node scripts/browser-ci.mjs` 及 `node private/Alpha20-Codex-review.mjs` 复测脚本，确认 6 项运行时复现问题全部消失。

@@ -32,7 +32,7 @@ function type(c,text,x,y,size,width,color='#163e42',align='left',weight=600){
 function rule(c,x,y,w,h,color='#b3c9ca'){
   c.fillStyle=color;c.fillRect(x,y,w,h);
 }
-function cleanShot(layers,options){
+export function cleanShot(layers,options){
   const out=[];
   for(const layer of layers){
     if(layer.ground){
@@ -40,6 +40,72 @@ function cleanShot(layers,options){
     }else out.push(layer);
   }
   return out;
+}
+
+// Shared by export and the pre-export occlusion hint so both use the same cameras.
+export function triptychPlan(layer,include,opt){
+  const keys=opt.views, item=opt.mode==='itemViews', split=opt.split;
+  const ratio=item?1:.62;
+  const [width,height]=imageSize(opt.px,ratio*(split?1:3));
+  const tw=split?width:Math.floor(width/3), inset=opt.labels?Math.round(height*.083):0;
+  const th=height-inset;
+  const box=boundsOf(layer,include), views=planViews(box,tw/th,keys);
+  return {keys,width,height,tw,th,inset,box,views,ratio:tw/Math.max(1,th)};
+}
+
+const ATLAS_PER_PAGE=8;
+export function atlasPage(px,total,index){
+  const page=Math.floor(index/ATLAS_PER_PAGE),start=page*ATLAS_PER_PAGE;
+  const count=Math.min(ATLAS_PER_PAGE,total-start);
+  const [w,h]=imageSize(px,1000/(122+168*count)),u=w/1000;
+  return {w,h,u,page,tw:170*u,th:146*u};
+}
+
+// An atlas alternates actors by equipment slot. Draw each wearer's rows
+// together while keeping the original row numbers for layout and the manifest.
+export function byWearer(rows){
+  const groups=new Map();
+  for(const [i,row] of rows.entries()){
+    const id=row.uses[0].actor;
+    if(!groups.has(id))groups.set(id,[]);
+    groups.get(id).push(i);
+  }
+  return groups;
+}
+
+// Show the offset valve on the near side in both the catalogue and the print.
+function gearIso(box,ratio,id){
+  const [view]=planViews(box,ratio,['iso']);
+  if(id==='mask.divator')view.yaw=-view.yaw;
+  return view;
+}
+
+// The inventory collapses repeated gear. Keep ownership, panel sizes and
+// cameras identical for the first wearer's sheet and for the on-screen check.
+export function gearPlan(layer,row,opt,page=null){
+  const {actor,owner}=row.uses[0];
+  need(layer.actor.id===actor,'装备与穿戴人物不匹配');
+  const include=({n,key})=>ownerOf(n,key)===owner;
+  if(opt.mode==='itemViews')return {...triptychPlan(layer,include,opt),include};
+  const box=boundsOf(layer,include);
+  const tw=page?.tw??opt.px,th=page?.th??opt.px;
+  const ratio=page?170/146:1;
+  const keys=page?['iso',...standardViews]:['iso'];
+  const views=[gearIso(box,ratio,row.id)];
+  if(page)views.push(...planViews(box,ratio,standardViews));
+  return {box,include,tw,th,ratio:Math.round(tw)/Math.round(th),keys,views};
+}
+
+export function cardPlan(raw,worn,opt){
+  const w=opt.px,h=Math.round(.76*w),u=w/1000,tw=220*u,th=266*u;
+  const a=boundsOf(raw),b=boundsOf(worn);
+  const span=Math.max(...[a,b].map(box=>planViews(box,tw/th,standardViews,2360)[0].span));
+  const rows=[raw,worn].map((layer,j)=>{
+    const box=[a,b][j], views=planViews(box,tw/th,standardViews,span);
+    for(const view of views)view.target[1]=box.lo[1]+span*.44;
+    return {layer,box,views,label:j?'当前穿戴':'基础体型',ratio:Math.round(tw)/Math.round(th)};
+  });
+  return {w,h,u,tw,th,span,rows};
 }
 
 export function createPrints(app){
@@ -127,22 +193,17 @@ export function createPrints(app){
     gl.draw(Math.max(1,Math.round(w)),Math.max(1,Math.round(h)),view,alpha);
     c.drawImage(gl.cv,x,y,w,h);
   }
-  function triple(layer,include,opt){
-    const keys=opt.views, item=opt.mode==='itemViews', split=opt.split;
-    const ratio=item?1:.62;
-    const [width,height]=imageSize(opt.px,ratio*(split?1:3));
-    const tw=split?width:Math.floor(width/3), inset=opt.labels?Math.round(height*.083):0;
-    const th=height-inset;
-    const box=boundsOf(layer,include), views=planViews(box,tw/th,keys);
+  function triple(layer,include,opt,plan=triptychPlan(layer,include,opt)){
+    const {keys,width,height,tw,th,inset,box,views}=plan;
     renderer().upload([layer],include);
     const pages=[];
     let c;
     views.forEach((view,i)=>{
-      if(i===0||split){
+      if(i===0||opt.split){
         c=paper(width,height,opt.alpha?null:'#eef3f4');
-        pages.push({name:split?(i+1)+'_'+directions[keys[i]]:'三视图',canvas:c.canvas});
+        pages.push({name:opt.split?(i+1)+'_'+directions[keys[i]]:'三视图',canvas:c.canvas});
       }
-      const x=split?0:tw*i;
+      const x=opt.split?0:tw*i;
       panel(c,view,x,inset,tw,th,opt.alpha);
       if(opt.labels)type(c,directions[keys[i]],x+tw/2,inset/2,inset*.46,tw*.8,'#1a565e','center');
       if(opt.baseline){
@@ -153,25 +214,20 @@ export function createPrints(app){
     return pages;
   }
   function card(actor,raw,worn,opt){
-    const w=opt.px,h=Math.round(.76*w),u=w/1000;
+    const {w,u,tw,th,span,rows:views}=cardPlan(raw,worn,opt), h=Math.round(.76*w);
     const c=paper(w,h,'#f1f5f4'), s=actor.state;
     const text=(t,x,y,size,max=245,color)=>type(c,t,x*u,y*u,size*u,max*u,color);
     rule(c,0,0,w,86*u,'#133f42');
     text(actor.name,30,35,27,600,'white');
     text(opt.memo||app.doc.title,30,65,13,735,'#c7e7e3');
     text('人物设定   /   01',806,42,17,168,'#ffffff');
-    const a=boundsOf(raw),b=boundsOf(worn);
-    const tw=220*u,th=266*u;
-    const span=Math.max(...[a,b].map(box=>planViews(box,tw/th,standardViews,2360)[0].span));
-    [raw,worn].forEach((layer,j)=>{
-      renderer().upload([layer],p=>!p.n.measure);
-      const box=[a,b][j],y=(132+316*j)*u;
-      const views=planViews(box,tw/th,standardViews,span);
+    views.forEach((row,j)=>{
+      renderer().upload([row.layer],p=>!p.n.measure);
+      const y=(132+316*j)*u;
       text(j?'02　当前穿戴':'01　基础体型',294,y/u-22,15);
       for(let i=0;i<3;i++){
         const x=(294+i*228)*u;
-        const view=views[i];
-        view.target[1]=box.lo[1]+span*.44;
+        const view=row.views[i];
         rule(c,x,y,tw,th,'#e1e9e9');
         panel(c,view,x,y,tw,th,true);
         type(c,directions[standardViews[i]],x+tw*.5,y+th+12*u,12*u,tw,'#446467','center');
@@ -212,57 +268,56 @@ export function createPrints(app){
     let last;
     function dressed(a){
       if(last?.actor===a)return last;
-      last=app.session.isolated(a,{...a.state,guide:true,tape:false,separateParts:true});
+      last=dressedLayer(a);
       return last;
     }
-    function one(row){
+    function one(row,page){
       need(row,'请选择一件已穿戴的装备');
-      const {actor,owner}=row.uses[0];
+      const {actor}=row.uses[0];
       const layer=dressed(doc.actors.find(a=>a.id===actor));
-      const include=({n,key})=>ownerOf(n,key)===owner;
-      const box=boundsOf(layer,include);
-      row.sizeMm=box.size.map(n=>Math.round(n*10)/10);
-      return {layer,include,box};
+      const plan=gearPlan(layer,row,opt,page);
+      row.sizeMm=plan.box.size.map(n=>Math.round(n*10)/10);
+      return {layer,plan};
     }
     try{
       if(opt.mode==='shot')return {pages:[{name:'机位',canvas:capture(opt)}]};
       if(['depth','idmap','passes'].includes(opt.mode))return capturePasses(opt);
       if(opt.mode==='list')return {pages,manifest};
       if(opt.mode==='triptych'||opt.mode==='card'){
-        const raw=opt.mode==='card'||opt.base?app.session.isolated(actor,baseFigure(actor.state)):null;
+        const raw=opt.mode==='card'||opt.base?baseLayer(actor):null;
         if(opt.mode==='card')return {pages:[{name:'人物卡',canvas:card(actor,raw,dressed(actor),opt)}]};
         return {pages:triple(raw||dressed(actor),p=>!p.n.measure,opt)};
       }
       if(opt.mode==='item'||opt.mode==='itemViews'){
-        const row=rows.find(r=>r.id===opt.item),{layer,include,box}=one(row);
-        if(opt.mode==='itemViews')return {pages:triple(layer,include,opt).map(page=>({...page,name:row.name+'_'+page.name}))};
-        renderer().upload([layer],include);
+        const row=rows.find(r=>r.id===opt.item),{layer,plan}=one(row);
+        if(opt.mode==='itemViews')return {pages:triple(layer,plan.include,opt,plan).map(page=>({...page,name:row.name+'_'+page.name}))};
+        renderer().upload([layer],plan.include);
         const c=paper(opt.px,opt.px);
-        panel(c,planViews(box,1,['iso'])[0],0,0,opt.px,opt.px,opt.alpha);
+        panel(c,plan.views[0],0,0,plan.tw,plan.th,opt.alpha);
         return {pages:[{name:row.name+'_3D',canvas:c.canvas}]};
       }
       need(opt.mode==='atlas' && rows.length,'暂无可导出的装备');
       // Bound each sheet and its memory. One shared catalogue record, all wearers in JSON.
-      const per=8;
+      const per=ATLAS_PER_PAGE;
       for(let start=0;start<rows.length;start+=per){
         const part=rows.slice(start,start+per);
-        const [w,h]=imageSize(opt.px,1000/(122+168*part.length)),u=w/1000;
+        const page=atlasPage(opt.px,rows.length,start),{w,h,u}=page;
         const c=paper(w,h,'#f5f8f7');
         const text=(t,x,y,size,max=189,color)=>type(c,t,x*u,y*u,size*u,max*u,color);
         rule(c,0,0,w,62*u,'#133f42');
         text('装备图鉴   /   '+(group?doc.title:actor.name),23,31,22,760,'white');
         text((start/per+1)+'   /   '+Math.ceil(rows.length/per)+'　　共 '+rows.length+' 件',825,31,14,145,'#d4ebe4');
         ['透视','正面','右视','背面'].forEach((t,i)=>text(t,345+i*176,88,14,80));
-        for(const [i,row] of part.entries()){
-          const {layer,include,box}=one(row);
-          renderer().upload([layer],include);
+        for(const indices of byWearer(part).values())for(const i of indices){
+          const row=part[i];
+          const {layer,plan}=one(row,page);
+          renderer().upload([layer],plan.include);
           const y=109+168*i;
           rule(c,16*u,y*u,968*u,156*u,'#e6edec');
           text(row.category,28,y+24,13,230,'#537f81');text(row.name,28,y+55,18,240);
           text(row.sizeMm.join(' × ')+' mm',28,y+85,12,235);
           text([...new Set(row.uses.map(v=>v.person))].join('、'),28,y+119,13,235,'#406364');
-          const views=[...planViews(box,170/146,['iso']),...planViews(box,170/146)];
-          views.forEach((v,k)=>panel(c,v,(278+176*k)*u,(y+5)*u,170*u,146*u,true));
+          plan.views.forEach((v,k)=>panel(c,v,(278+176*k)*u,(y+5)*u,plan.tw,plan.th,true));
         }
         pages.push({name:'图鉴_'+(start/per+1),canvas:c.canvas});
       }
@@ -277,27 +332,51 @@ export function createPrints(app){
       const gl=renderer();
       gl.setEnvironment(null);
       gl.upload([layer]);
-      panel(c,planViews(box,540/320,['iso'])[0],0,0,540,320,false);
+      panel(c,gearIso(box,540/320,layer.gearId),0,0,540,320,false);
       return {canvas:c.canvas,size:box.size};
     }finally{if(gpu){gpu.setEnvironment(null);gpu.upload([]);}}
   }
+  function drawPreview(view,canvas,px,ratio,pass=null){
+    const w=Math.max(1,Math.round(px*Math.min(1,ratio)));
+    const h=Math.max(1,Math.round(px/Math.max(1,ratio)));
+    canvas.width=w;canvas.height=h;
+    const gl=renderer();
+    gl.draw(w,h,view,false,pass);
+    canvas.getContext('2d').drawImage(gl.cv,0,0,w,h);
+  }
   // Keep a single offscreen upload while browsing the four proposals.
   // No camera is installed on the main renderer, even during export.
-  function shotStudio(){
+  function shotStudio(shotOptions=null){
     const gl=renderer(),layer=app.layers[0];
+    const opts=shotOptions||{range:'scene',floor:true,grid:true};
+    const stage=shotOptions?cleanShot(app.stageLayers,opts):app.stageLayers;
+    const include=passFilter(opts);
     const basis=app.tab==='scene'?null:inv3(placement(layer.actor,layer.origin).r);
     function release(){gl.setEnvironment(null);gl.upload([])}
     try{
       gl.setEnvironment(app.doc.world,app.session.getAsset,null,basis);
-      gl.upload(app.stageLayers,passFilter({range:'scene'}));
+      gl.upload(stage,include);
     }catch(e){release();throw e}
-    function draw(view,canvas,px,ratio){
-      const w=Math.max(1,Math.round(px*Math.min(1,ratio)));
-      const h=Math.max(1,Math.round(px/Math.max(1,ratio)));
-      canvas.width=w;canvas.height=h;
-      panel(canvas.getContext('2d'),view,0,0,w,h,false);
+    function relight(lighting){
+      gl.setEnvironment({...app.doc.world,lighting},app.session.getAsset,null,basis);
     }
-    return {draw,release};
+    return {draw:drawPreview,relight,release,layers:stage,include};
+  }
+  function dressedLayer(actor){
+    return app.session.isolated(actor,{...actor.state,guide:true,tape:false,separateParts:true});
+  }
+  function baseLayer(actor){
+    return app.session.isolated(actor,baseFigure(actor.state));
+  }
+  // Isolated character and equipment sheets never share the live stage upload.
+  function sheetStudio(layers,include){
+    const gl=renderer();
+    function release(){gl.setEnvironment(null);gl.upload([])}
+    try{
+      gl.setEnvironment(null);
+      gl.upload(layers,include);
+    }catch(e){release();throw e}
+    return {draw:drawPreview,release,layers,include};
   }
   function comparison(layer,view,canvas){
     const gl=renderer();
@@ -308,5 +387,5 @@ export function createPrints(app){
       panel(canvas.getContext('2d'),view,0,0,canvas.width,canvas.height,false);
     }finally{gl.upload([])}
   }
-  return {generate,preview,measureDepth,comparison,shotStudio};
+  return {generate,preview,measureDepth,comparison,shotStudio,sheetStudio,dressedLayer,baseLayer};
 }

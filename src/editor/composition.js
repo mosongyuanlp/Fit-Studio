@@ -189,7 +189,7 @@ export function createComposition(app) {
     const same=s=>s.group===group() && s.scope===space().scope && s.focus===space().focus && JSON.stringify(s.camera)===JSON.stringify(cameraOf(view()));
     return app.doc.shots.find(s=>s.id===selectedId && same(s)) || app.doc.shots.find(same);
   }
-  function syncView(){
+  function syncView(moving=false){
     const state=view(),stage=$('stage'),gate=$('gate');
     const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);
     const ratio=aspectRatio(state.aspect,w/h);
@@ -211,7 +211,10 @@ export function createComposition(app) {
     $('shotSpace').textContent=group()?'单人取景':'整场取景';
     $('film').value=$('printFilm').value=state.aspect || 'auto';
     $('lens').value=String(state.focal||0);
-    if(pane==='prints')prints.dimensions();
+    if(pane==='prints'){
+      prints.dimensions();
+      if(!moving)prints.scheduleOcclusion(true);
+    }
   }
   for(const key of ['film','printFilm']){
     fillList(key,formats,'auto');
@@ -315,6 +318,7 @@ export function createComposition(app) {
   }
   function open(key='shots'){
     pane=key;
+    if(key!=='prints')prints.releaseOcclusion();
     $('composition').hidden=false;$('editPanels').hidden=true;
     $('composeOpen').classList.add('active');
     for(const tab of all('[data-pane]')){
@@ -325,6 +329,7 @@ export function createComposition(app) {
     $('sidebar').scrollTop=0;sync();app.camera.pins();
   }
   function close(){
+    prints.releaseOcclusion();
     $('composition').hidden=true;$('editPanels').hidden=false;
     $('composeOpen').classList.remove('active');
     $('sidebar').scrollTop=0;

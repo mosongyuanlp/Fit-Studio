@@ -92,7 +92,7 @@ node scripts/gear.mjs check examples/gear/extra.beltPouch.fitgear.json
 | 双侧上肢 | Shoulder_L、Shoulder_R、Wrist_L、Wrist_R、Hand_L、Hand_R |
 | 双侧下肢 | Thigh_L、Thigh_R、Knee_L、Knee_R、Ankle_L、Ankle_R |
 
-Socket 使用 Promask 当前侧口局部轴。切换左右侧后要核对方向。其他挂点可从 `src/equipment/anchors.js` 读取实际变换。挂点名称表在 `src/equipment/sockets.js`。脚蹼、手套等对称件应由生成器连接左右肢体。也可以做两个独立挂件分别安装。
+Socket 默认使用 Promask 当前侧口局部轴。佩戴 MCU-2/P 或 MSA Millennium 时，Socket 使用相应滤罐侧的斜置接口，试装挂件时可先隐藏自带滤罐。切换左右侧后要核对方向。其他挂点可从 `src/equipment/anchors.js` 读取实际变换。挂点名称表在 `src/equipment/sockets.js`。脚蹼、手套等对称件应由生成器连接左右肢体。也可以做两个独立挂件分别安装。
 
 ## 5　把一款加入所有人的离线装备库
 

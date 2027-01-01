@@ -71,6 +71,7 @@
  </section>
  <section id=stageLook hidden>
   <div class=row><h2>三点布光</h2><label><input type=checkbox id=light_shadows>投影</label></div>
+  <button id=lightingAdvice class="accent gap">智能布光建议 · 对照试光</button>
   <div class="row gap sceneButtons"><button data-light="studio">标准棚光</button><button data-light="rim">侧逆轮廓</button><button data-light="noon">正午顶光</button><button data-light="cinema">冷暖戏剧</button></div>
   <div class="formGrid gap">
    <label>坐标系<select id=light_space><option value=camera>跟随镜头</option><option value=world>锁定世界</option></select></label>
@@ -127,6 +128,11 @@
   <label class=stack id=cardMemo>人物备注<input type=text maxlength=72 id=memo></label>
   <label class="row gap" id=alphaChoice><input type=checkbox id=clearBg>透明背景</label>
   <p class=hint id=printHint></p>
+  <div id=printOcclusion hidden>
+   <div class=occlusionHead><b id=printOcclusionTitle>出图遮挡提示</b><span id=printOcclusionMethod>离屏分区估算 · 不改画面</span></div>
+   <ul id=printOcclusionRows></ul>
+   <div id=printOcclusionNote role=status></div>
+  </div>
   <button id=makePNG class=accent>导出 PNG ↓</button>
   <p id=printStatus role=status></p>
  </section>
@@ -182,6 +188,24 @@
 </div>
 <p class=hint>移动单位为毫米，旋转单位为度。隐藏物件不参与出图和整场 GLB 导出。</p>
 </section>
+<section id=sceneFitSection>
+ <div class="row gap"><h2>场景互穿检查</h2><button id=sceneFitScan>检查互穿</button></div>
+ <p class=hint id=sceneFitReport role=status>检查人物、道具和物件之间的表面互穿与完全包裹。地面不参与检查。</p>
+ <div id=sceneFitResult hidden>
+  <div class="row gap"><select id=sceneFitGroup aria-label="按类型筛选"></select><select id=sceneFitPart aria-label="按部位或物件筛选"></select></div>
+  <select class=gap id=sceneFitPair aria-label="互穿位置"></select>
+  <label id=sceneFitMatchRow hidden>同一处<select id=sceneFitMatch aria-label="同一处的部位组合"></select></label>
+  <p class=hint id=sceneFitInside hidden></p>
+  <details id=sceneFitDetail hidden><summary id=sceneFitOwners></summary><p id=sceneFitNodes></p><p id=sceneFitOthers hidden></p></details>
+  <div class="row gap"><button class=tiny id=sceneFitPrev>上一处</button><button class="tiny grow" id=sceneFitLocate>定位互穿点</button><button class=tiny id=sceneFitNext>下一处</button><button class=tiny id=sceneFitClear>清除</button></div>
+  <div class="row gap"><label class=fitToggle><input type=checkbox id=sceneFitIgnore>忽略浅层贴合</label><button class=tiny id=sceneFitBack hidden>返回原视角</button></div>
+  <div id=sceneFitMovePanel hidden>
+   <div class=row><strong>自动避让</strong><select id=sceneFitMove aria-label="要移开的独立物件"></select><button class=tiny id=sceneFitApply>采纳移动</button></div>
+   <label class=fitToggle><input type=checkbox id=sceneFitPreview checked>叠加预览拟移动位置</label>
+   <p class=hint id=sceneFitMoveNote aria-live=polite></p>
+  </div>
+ </div>
+</section>
 <section>
  <div class="row">
 <h2>人物位置 <em>mm</em></h2><button class=tiny id=resetPlacement>回到原点</button>
@@ -206,6 +230,13 @@
 </div>
 <div id=slots>
 </div>
+<div id=rainOptions class=optNote hidden>
+<div class=row><strong>Hunter · Original Tall</strong><button id=rainCloseup class=tiny>雨靴特写</button></div>
+<div id=rainPalette role=group aria-label="雨靴配色"></div>
+其他颜色可用下方「鞋靴」色板自选。
+</div>
+<div id=divatorHint class="row optNote" hidden><span>自带呼吸阀，选 BCD 可接软管。<br>下方「面罩」可改面裙颜色。</span><button id=tuneDivator class=tiny>面裙与镜框</button></div>
+<div id=gasHint class="row optNote" hidden><span>下方「面罩」可改面体颜色。<br>在调校中换侧、隐藏或调整滤罐。</span><button id=tuneGas class=tiny>面体、镜片与滤罐</button></div>
 <div id=swatches>
 </div>
 <div class="row gap"><button class=grow id=pinLook>存为我的套装</button><button class=grow id=jumpOwned>个人装备库</button>
@@ -246,6 +277,7 @@
 <div class=row><input type=color id=hairColor title=发色><button id=hairReset class=tiny>恢复发型</button>
 </div>
 </div>
+<button type=button id=lookAiOpen class="sideAction">发型与配色建议</button>
 <div class="choices gap" id=cuts>
 </div>
 <div id=hairScan><div id=fitCheck>
@@ -342,6 +374,7 @@
 <div class="tabs gap"><button data-neck="-22">短颈</button><button data-neck="-12">默认</button><button data-neck="0">V4 原长</button><button data-neck="12">长颈</button>
 </div>
 <button type=button id=adviceOpen class="gap sideAction">预览本地调整建议</button>
+<button type=button id=figureAiOpen class="gap sideAction">体型参数建议</button>
 <p class=hint>以旧版为零点。头部和装备跟随移动，腿长同步补偿以保持站立身高。</p>
 </div>
 <div id=lookTools class=gap><button id=faceCheck class=sideAction>侧面核对胸围</button><button id=bodyAll>恢复全身</button>
@@ -372,8 +405,10 @@
 <section>
 <h2>姿势预设</h2>
 <div id=posebody>
+<button type=button id=poseAiOpen class="sideAction">AI 文字摆姿</button>
 <div class="choices gap"><button data-pose=stand>自然站立</button><button data-pose=walk>迈步</button><button data-pose=crouch>半蹲</button><button data-pose=tpose>T 形</button><button data-pose=check>双手扶面罩</button><button data-pose=carry>手持调节器</button><button data-pose=rest>放松站立</button><button data-pose=swim>水平游动</button>
 </div>
+<div class="row gap"><button class=grow id=poseMirror title="左右互换并镜像角度，适合做相反侧的姿势">镜像左右</button><button class=grow id=poseCopy title="把当前人物的姿势应用到场景中的其他人物">复制姿势给其他人</button></div>
 <label class=gap id=griprow><input type=checkbox id=grip>调节器随接口同侧手掌移动</label>
 <div class=divider>
 </div>
@@ -397,6 +432,13 @@
 <p class=hint>切换预设会替换关节角度。可点「撤销」找回上一步。</p>
 </div>
 </section>
+<section id=poseShelf>
+ <div class=row><h2>个人姿势库</h2><span class=muted id=poseShelfStatus></span></div>
+ <div class="row gap"><input type=text id=posePresetName maxlength=72 placeholder="预设名称（留空自动命名）" aria-label="姿势预设名称"><button id=savePosePreset class=accent>＋ 存为预设</button></div>
+ <div class="row gap"><input type=search id=qPose placeholder="搜索我的姿势预设" aria-label="搜索个人姿势"><button id=exportPoses class=tiny>导出姿势</button><button id=importPoses class=tiny>导入</button></div>
+ <div id=poseOwned></div>
+ <p class=hint>保存全部 15 个关节的有效角度，套用或镜像套用均不改变装备与面罩接口侧。与个人装备库共用本机存储及库文件备份。</p>
+</section>
 </div>
 <div id=equipment>
 <section>
@@ -405,10 +447,22 @@
 </div>
 <div id=gearScan></div>
 <div id=slotNotes class=optNote>
-</div><span class=muted>Promask / SCBA 快速组合</span>
+</div><div id=quickPromask><span class=muted>Promask / SCBA 快速组合</span>
 <div class="tabs gap" id=modes><button data-mode=scba>SCBA</button><button data-mode=filter>滤毒罐</button><button data-mode=bare>空接口</button><button data-mode=pack>背架</button><button data-mode=none>卸下</button>
 </div>
-<div id=palette class="row gap"><button class=swatch data-color="#ffb125"><i class=dot style="--c:#ffb125"></i>安全黄</button><button class=swatch data-color="#23252b"><i class=dot style="--c:#23252b"></i>石墨黑</button><input id=color type=color title=自选面罩颜色>
+</div>
+<div id=gasHeading class=row hidden><strong id=gasModel></strong><button id=gasReset class=tiny>恢复原色</button></div>
+<div id=divatorHeading class=row hidden><strong>DIVATOR · 面裙</strong><span class=muted>预设或自选颜色</span></div>
+<div id=palette class="row gap"><button class=swatch data-color="#ffb125"><i class=dot style="--c:#ffb125"></i>安全黄</button><button class=swatch data-color="#23252b"><i class=dot style="--c:#23252b"></i>石墨黑</button><button id=divatorGrey class=swatch data-color="#91979e" hidden><i class=dot style="--c:#91979e"></i>岩灰</button><input id=color type=color title=自选面罩颜色 aria-label="自选面罩颜色">
+</div>
+<div id=gasDyes class="row gap" hidden>
+ <label for=gasLens>镜片</label><input id=gasLens type=color title="镜片颜色">
+ <label for=gasCan>滤罐</label><input id=gasCan type=color title="滤罐颜色">
+ <label><input id=gasShow type=checkbox>显示滤罐</label>
+</div>
+<div id=divatorDyes hidden>
+<div class="row gap"><label for=divatorFrame>镜框颜色</label><input id=divatorFrame type=color title="自选镜框颜色"><button id=resetDivatorFrame class=tiny>恢复黑框</button></div>
+<p class=hint>自带偏置呼吸阀。在「装备库 → 背负」选择 BCD 可接上软管。</p>
 </div>
 <div class="row gap" id="details"><span class=muted>特写</span>
 <div class="tabs grow"><button data-detail=visor>镜窗</button><button data-detail=valve>格栅与阀</button><button data-detail=socket>接口</button><button data-detail=web>头带</button>
@@ -472,6 +526,102 @@
 </aside>
 </main>
 
+<dialog id=figureAiDialog aria-labelledby=figureAiTitle>
+<div class="row adviceHeading"><div><h2 id=figureAiTitle tabindex="-1" autofocus>体型参数建议</h2><span id=figureAiActor></span></div>
+<select id=figureAiMode aria-label="建议方式"><option value=phrase>离线短语 · 规则匹配</option><option value=model>浏览器本机模型</option><option value=manual>其他 AI · 粘贴结果</option></select></div>
+<div class=poseAiInput>
+<textarea id=figureAiText maxlength=320 rows=2 aria-label="体型描述" placeholder="描述身高、体重、肩宽、三围或颈长，用逗号分隔"></textarea>
+<button id=figureAiRun class=accent>生成预览</button>
+</div>
+<div id=figureAiExamples class=row><span>试一试</span><button id=figureAiTall>增高加宽肩</button><button id=figureAiSlim>减重收腰</button><button id=figureAiNeck>缩短颈长</button>
+<details><summary>短语用法</summary><p>可写身高172、体重减4、肩宽加2、胸围90、腰围减小、臀围加2、颈长缩短4、短颈、长颈。</p>
+<p>改身高或体重时，未固定的肩宽和三围会按原规则联动。手动写出的围度会固定该项。单张图不能准确测量这些尺寸，估计值只作参考。不改性别、姿势、发型或服装。</p></details></div>
+<div id=figureAiLocal hidden>
+<p>只调用浏览器已就绪的模型，不下载模型。输入包括描述、编号、当前体型，以及经你确认的图片。仅看图建议时请清空描述。单张图的尺寸估计不可当作实测。</p>
+<div class=row><label>参考图（可选） <input id=figureAiFile type=file accept="image/png,image/jpeg,image/webp"></label>
+<canvas hidden id=figureAiPhoto aria-label="本次使用的参考图"></canvas>
+<label id=figureAiConsent hidden><input type=checkbox id=figureAiAllow>允许本机模型读取此图</label><button id=figureAiClear hidden>移除图片</button></div>
+</div>
+<div id=figureAiManual hidden>
+<p>复制提示词给你选择的 AI，再粘贴它返回的 JSON。提示词含描述、请求和角色编号、当前体型。工作台不会自动发送，复制前请检查描述中的个人信息。</p>
+<div class=poseAiExchange><div><button id=figureAiCopy>复制提示词</button><textarea id=figureAiPrompt rows=4 readonly aria-label="本次体型提示词"></textarea></div>
+<label>粘贴 AI 结果<textarea id=figureAiJSON rows=4 spellcheck=false placeholder="请粘贴完整的 JSON 对象" aria-label="体型结果 JSON"></textarea></label></div>
+</div>
+<div class=poseAiGrid>
+<div><div class=comparePanels>
+<figure><figcaption>当前体型</figcaption><canvas id=figureAiBefore aria-label="当前体型"></canvas></figure>
+<figure><figcaption>勾选后</figcaption><canvas id=figureAiAfter aria-label="候选体型"></canvas><span id=figureAiEmpty>等待预览</span></figure>
+</div><div class="row poseAiCaption"><select id=figureAiView aria-label="预览方向"><option value=iso>斜前方</option><option value=front>正面</option><option value=right>右视</option><option value=back>背面</option></select><span>仅预览当前人物及穿戴。改身高或体重时，未固定围度会一起变化。</span></div></div>
+<div><div class="row poseAiListHead"><strong class=grow>调整项目</strong><button id=figureAiAll>全选</button><button id=figureAiNone>清空</button></div>
+<small>身高、肩宽和三围为厘米，体重为千克，颈长为毫米</small>
+<div id=figureAiItems></div></div>
+</div>
+<div class=adviceActions><span id=figureAiStatus role=status></span><button id=figureAiClose>取消</button><button id=figureAiApply class=accent disabled>采纳调整</button></div>
+</dialog>
+<dialog id=lookAiDialog aria-labelledby=lookAiTitle>
+<div class="row adviceHeading"><div><h2 id=lookAiTitle tabindex="-1" autofocus>发型与配色建议</h2><span id=lookAiActor></span></div>
+<select id=lookAiMode aria-label="建议方式"><option value=phrase>离线短语 · 规则匹配</option><option value=model>浏览器本机模型</option><option value=manual>其他 AI · 粘贴结果</option></select></div>
+<div class=poseAiInput>
+<textarea id=lookAiText maxlength=320 rows=2 aria-label="发型或配色描述" placeholder="描述发型、发色或服装颜色，用逗号分隔"></textarea>
+<button id=lookAiRun class=accent>生成预览</button>
+</div>
+<div id=lookAiExamples class=row><span>试一试</span><button id=lookAiLong>长发深棕</button><button id=lookAiPony>马尾黑发</button><button id=lookAiRain>短发猎绿靴</button>
+<details><summary>短语用法</summary><p>可写发型名，如中分长发、高马尾、短碎发、盘发、无发。颜色可写深棕、黑色、藏蓝、猎绿，或 #392a29。</p>
+<p>指定部位，如发色深棕、上装藏蓝、雨靴猎绿、面罩石墨黑。也可写发长120、蓬松度80、发际升高8。未穿戴的手套、头套或面罩不能改色。</p></details></div>
+<div id=lookAiLocal hidden>
+<p>只调用浏览器已就绪的模型，不下载模型。输入包括描述、编号、当前发型和配色，以及经你确认的图片。仅看图建议时请清空描述。</p>
+<div class=row><label>参考图（可选） <input id=lookAiFile type=file accept="image/png,image/jpeg,image/webp"></label>
+<canvas hidden id=lookAiPhoto aria-label="本次使用的参考图"></canvas>
+<label id=lookAiConsent hidden><input type=checkbox id=lookAiAllow>允许本机模型读取此图</label><button id=lookAiClear hidden>移除图片</button></div>
+</div>
+<div id=lookAiManual hidden>
+<p>复制提示词给你选择的 AI，再粘贴它返回的 JSON。提示词含描述、请求和角色编号、当前发型与配色。工作台不会自动发送，复制前请检查描述中的个人信息。</p>
+<div class=poseAiExchange><div><button id=lookAiCopy>复制提示词</button><textarea id=lookAiPrompt rows=4 readonly aria-label="本次发型与配色提示词"></textarea></div>
+<label>粘贴 AI 结果<textarea id=lookAiJSON rows=4 spellcheck=false placeholder="请粘贴完整的 JSON 对象" aria-label="发型与配色结果 JSON"></textarea></label></div>
+</div>
+<div class=poseAiGrid>
+<div><div class=comparePanels>
+<figure><figcaption>当前造型</figcaption><canvas id=lookAiBefore aria-label="当前造型"></canvas></figure>
+<figure><figcaption>勾选后</figcaption><canvas id=lookAiAfter aria-label="候选造型"></canvas><span id=lookAiEmpty>等待预览</span></figure>
+</div><div class="row poseAiCaption"><select id=lookAiView aria-label="预览方向"><option value=iso>斜前方</option><option value=front>正面</option><option value=right>右视</option><option value=back>背面</option></select><span>仅预览当前人物及穿戴，不改姿势、装备款式或站位。</span></div></div>
+<div><div class="row poseAiListHead"><strong class=grow>调整项目</strong><button id=lookAiAll>全选</button><button id=lookAiNone>清空</button></div>
+<small>颜色使用六位十六进制，发型使用内置款式名</small>
+<div id=lookAiItems></div></div>
+</div>
+<div class=adviceActions><span id=lookAiStatus role=status></span><button id=lookAiClose>取消</button><button id=lookAiApply class=accent disabled>采纳调整</button></div>
+</dialog>
+<dialog id=poseAiDialog aria-labelledby=poseAiTitle>
+<div class="row adviceHeading"><div><h2 id=poseAiTitle tabindex="-1" autofocus>AI 文字摆姿</h2><span id=poseAiActor></span></div>
+<select id=poseAiMode aria-label="摆姿方式"><option value=phrase>离线短语 · 规则匹配</option><option value=model>浏览器本机模型</option><option value=manual>其他 AI · 粘贴结果</option></select></div>
+<div class=poseAiInput>
+<textarea id=poseAiText maxlength=320 rows=2 aria-label="动作描述" placeholder="按人物自身的左右描述动作，用逗号分隔"></textarea>
+<button id=poseAiRun class=accent>生成预览</button>
+</div>
+<div id=poseAiExamples class=row><span>试一试</span><button id=poseAiWave>挥手回望</button><button id=poseAiReach>半蹲前伸</button><button id=poseAiWalk>迈步举手</button>
+<details><summary>短语用法</summary><p>全身动作选一个，如站立、放松站立、迈步、半蹲、双手扶面罩、水平游动。省略时沿用当前姿势。</p>
+<p>再用逗号分隔局部动作，如左手挥手、右手举高、双臂前伸、双手平举、弯曲右臂、抬左膝。头部和上身可指定角度，如低头、向右看30度、上身前倾15度、身体左转。按人物自身区分左右。</p></details></div>
+<div id=poseAiLocal hidden>
+<p>只调用浏览器已就绪的模型，不下载模型。输入包括动作描述、编号、关节角和经你确认的图片。仅看图摆姿时请清空描述。</p>
+<div class=row><label>参考图（可选） <input id=poseAiFile type=file accept="image/png,image/jpeg,image/webp"></label>
+<canvas hidden id=poseAiPhoto aria-label="本次使用的参考图"></canvas>
+<label id=poseAiConsent hidden><input type=checkbox id=poseAiAllow>允许本机模型读取此图</label><button id=poseAiClear hidden>移除图片</button></div>
+</div>
+<div id=poseAiManual hidden>
+<p>复制提示词给你选择的 AI，再粘贴它返回的 JSON。提示词含动作描述、请求和角色编号、当前关节角。工作台不会自动发送，复制前请检查描述中的个人信息。</p>
+<div class=poseAiExchange><div><button id=poseAiCopy>复制提示词</button><textarea id=poseAiPrompt rows=4 readonly aria-label="本次摆姿提示词"></textarea></div>
+<label>粘贴 AI 结果<textarea id=poseAiJSON rows=4 spellcheck=false placeholder="请粘贴完整的 JSON 对象" aria-label="摆姿结果 JSON"></textarea></label></div>
+</div>
+<div class=poseAiGrid>
+<div><div class=comparePanels>
+<figure><figcaption>当前姿势</figcaption><canvas id=poseAiBefore aria-label="原姿势"></canvas></figure>
+<figure><figcaption>勾选后</figcaption><canvas id=poseAiAfter aria-label="候选姿势"></canvas><span id=poseAiEmpty>等待预览</span></figure>
+</div><div class="row poseAiCaption"><select id=poseAiView aria-label="预览方向"><option value=front>正面</option><option value=iso>斜前方</option><option value=right>右视</option><option value=back>背面</option></select><span>仅预览当前人物及穿戴，采纳后请检查手持物和场景碰撞。</span></div></div>
+<div><div class="row poseAiListHead"><strong class=grow>关节变化</strong><select id=poseAiAmount aria-label="动作幅度"><option value=100>幅度 100%</option><option value=75>幅度 75%</option><option value=50>幅度 50%</option><option value=25>幅度 25%</option></select><button id=poseAiAll>全选</button><button id=poseAiNone>清空</button></div>
+<small>按人物自身区分左右 · X / Y / Z（度）</small>
+<div id=poseAiItems></div></div>
+</div>
+<div class=adviceActions><span id=poseAiStatus role=status></span><button id=poseAiClose>取消</button><button id=poseAiApply class=accent disabled>采纳姿势</button></div>
+</dialog>
 <dialog id=adviceDialog aria-labelledby=adviceTitle>
 <div class="row adviceHeading"><div><h2 id=adviceTitle tabindex="-1" autofocus>调整建议</h2><span id=adviceActor></span></div><span class=localBadge>本地模拟 · 不联网</span></div>
 <div class=adviceGrid>
@@ -535,6 +685,12 @@
   </div>
   <div id=directorReason></div>
   <div id=directorCaution></div>
+  <div id=directorOcclusion hidden>
+   <div class=occlusionHead><b>遮挡检查</b><span>离屏分区估算 · 被挡与出框分开统计</span></div>
+   <ul id=directorOcclusionRows></ul>
+   <div id=directorOcclusionNote></div>
+   <button id=directorAngleFix hidden></button>
+  </div>
  </div>
  <div class=directorSide>
   <div id=directorChoices aria-label="候选机位"></div>
@@ -549,6 +705,33 @@
  </div>
 </div>
 <div class=adviceActions><span id=directorStatus role=status></span><button id=directorSheet>导出分镜 PNG</button><button id=directorClose>取消</button><button id=directorBatch>保存整组</button><button id=directorApply class=accent>采纳为新机位</button></div>
+</dialog>
+<dialog id=lightLab aria-labelledby=lightLabTitle>
+<div class="row adviceHeading"><div><h2 id=lightLabTitle tabindex="-1" autofocus>智能布光建议</h2><span id=lightLabSubject></span></div><span class=localBadge>本地测光 · 离线</span></div>
+<div class=lightLabGrid>
+ <div class=lightLabLeft>
+  <div id=lightStage>
+   <div id=lightGate>
+    <canvas id=lightBefore aria-label="原始光照"></canvas><canvas id=lightAfter aria-label="建议光照"></canvas>
+    <div id=lightSplit><span>‹ ›</span></div>
+    <input id=lightWipe type=range min=0 max=100 value=45 aria-label="拖动分界线比较原始光照和建议光照">
+   </div>
+   <span class=lightTag id=lightOldTag>原光</span><span class=lightTag id=lightNewTag>建议</span>
+  </div>
+  <div class="row lightModes"><button id=lightOriginal>原光</button><button id=lightCompare>滑动对照</button><button id=lightProposed>建议</button><small id=lightSample></small></div>
+  <div id=lightMeter></div>
+ </div>
+ <div class=lightLabRight>
+  <div id=lightOptions aria-label="布光方案"></div>
+  <p id=lightRationale></p>
+  <div class="row lightPower"><label for=lightAmount>方案强度</label><input type=range id=lightAmount min=0 max=100 step=1 value=100><b id=lightPercent></b></div>
+  <div class="row lightSettings"><label><input type=checkbox id=lightMirror>左右换光</label><label><input type=checkbox id=lightPreserve>保留原灯色</label></div>
+  <div id=lightParts aria-label="选择要采纳的灯组"></div>
+  <details id=lightAngles><summary>查看灯位和灯色</summary><div id=lightDiagram><canvas id=lightMap width=286 height=286 aria-label="从上方看主光、补光和轮廓光的方向"></canvas><div id=lightVectors></div></div></details>
+  <p id=lightScope>采纳会改变全场灯光，所有机位共享。灯光坐标系和投影开关保持不变。</p>
+ </div>
+</div>
+<div class=adviceActions><span id=lightLabStatus role=status></span><button id=lightExport>导出对照 PNG</button><button id=lightLabCancel>取消</button><button id=lightLabApply class=accent disabled>采纳布光</button></div>
 </dialog>
 <script type="application/json" id="localPack"></script>
 <script type="module" src="../src/main.js"></script>

@@ -38,8 +38,8 @@ test('old rubber swatch remains the fallback and independent glove and boot dyes
 const newWorkwear=['feet.trail','feet.rain','feet.chemical','hands.mechanic','hands.gauntlet','upper.canvas','upper.shell','lower.canvas','lower.storm'];
 const envelope={format:'fitgear',schema:1,id:'extra.testSample',slot:'extra',name:'校验样本',order:1,version:'1.0.0',source:'Fit Studio V5',license:'MIT',anchor:'Belt',compatibleMasks:[],parameters:['offset','rotation','scale','stretch','center'],defaults:{offset:[0,0,0],rotation:[0,0,0],scale:100,stretch:[100,100,100],center:false},thumbnail:'iso'};
 
-test('all 49 equipment records validate and 9 new workwear pieces isolate, export GLB and keep actors separate',()=>{
-  assert.equal(items.length,49);
+test('all equipment records validate and 9 workwear pieces isolate, export GLB and keep actors separate',()=>{
+  assert.equal(items.length,52);
   for(const rec of items){
     validateItem(rec);
     if(rec.model.kind!=='empty'){
@@ -107,7 +107,7 @@ test('catalogue filters, displays metadata, applies workwear dyes and exports cu
 
   $('gearRecords').open=true;
   app.gearFiles.render();
-  assert.equal($('gearCount').textContent,'44 / 44');
+  assert.equal($('gearCount').textContent,'47 / 47');
   assert.equal($('gearMeta').hidden,false);
   assert.equal($('gearMeta').children.length,14);
   assert($('gearMeta').children.some(el=>el.textContent==='橡胶与透明镜片'));
@@ -115,11 +115,11 @@ test('catalogue filters, displays metadata, applies workwear dyes and exports cu
 
   $('gearSlot').value='feet';
   $('gearSlot').onchange();
-  assert.equal($('gearCount').textContent,'6 / 44');
+  assert.equal($('gearCount').textContent,'6 / 47');
 
   $('gearSearch').value='模压橡胶';
   $('gearSearch').oninput();
-  assert.equal($('gearCount').textContent,'1 / 44');
+  assert.equal($('gearCount').textContent,'1 / 47');
   assert.equal($('gearRecord').value,'feet.chemical');
 
   const priorFeet=app.state.kit.feet;
@@ -145,7 +145,7 @@ test('catalogue filters, displays metadata, applies workwear dyes and exports cu
 
   $('gearSearch').value='不存在的装备xyz';
   $('gearSearch').oninput();
-  assert.equal($('gearCount').textContent,'0 / 44');
+  assert.equal($('gearCount').textContent,'0 / 47');
   assert.equal($('wearRecord').disabled,true);
   assert.equal($('exportPiece').disabled,true);
   assert.equal($('exportRecord').disabled,true);

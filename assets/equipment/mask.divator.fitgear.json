@@ -1,0 +1,38 @@
+{
+  "format": "fitgear",
+  "schema": 1,
+  "id": "mask.divator",
+  "name": "AGA DIVATOR 全面罩",
+  "slot": "mask",
+  "material": "硅胶面裙、透明视窗、橡胶头带与金属扣",
+  "description": "AGA Interspiro DIVATOR Full Face Mask 潜水全面罩，含口鼻内罩、五点头带与偏置呼吸阀。调校可分开改面裙和镜框颜色，选 BCD 可连接供气软管。",
+  "order": 6,
+  "version": "1.0.0",
+  "source": "Fit Studio V5 · 参照 Interspiro 产品图原创建模",
+  "license": "MIT",
+  "anchor": "Eyes",
+  "model": {
+    "kind": "parametric",
+    "base": "divator"
+  },
+  "compatibleMasks": [],
+  "parameters": [
+    "kit.divatorBody",
+    "kit.divatorFrame",
+    "fitX",
+    "fitY",
+    "fitZ",
+    "showStrap",
+    "glass"
+  ],
+  "defaults": {
+    "kit.divatorBody": "#ffb125",
+    "kit.divatorFrame": "#252831",
+    "fitX": 100,
+    "fitY": 100,
+    "fitZ": 100,
+    "showStrap": true,
+    "glass": 21
+  },
+  "thumbnail": "iso"
+}

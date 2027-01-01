@@ -31,7 +31,7 @@ export function sampleLayer(session,actor,rec,mesh){
     if(Object.keys(data).length)nodes.push({name:'Item_'+n.name,t:world(n),meta:{},data});
   }
   // Rigid snapshot for DCCs. Parametric sources stay editable in the catalogue.
-  const layer={transform:xf(),model:{nodes,mats:model.mats}};
+  const layer={gearId:rec.id,transform:xf(),model:{nodes,mats:model.mats}};
   const {center}=boundsOf(layer);
   for(const n of nodes)n.t={...n.t,p:sub(n.t.p,center)};
   return layer;

@@ -17,8 +17,13 @@ const recipes=[
 ];
 const normalize=s=>s.trim().toLowerCase().replace(/\s+/g,'');
 const aliases=new Map(Object.entries({
+  'mcu-2/p':'mask.mcu2p','mcu2p':'mask.mcu2p','mcu-2p':'mask.mcu2p',
+  'msamillennium':'mask.millennium','millennium':'mask.millennium','千禧年':'mask.millennium',
+  'aga':'mask.divator','divator':'mask.divator','interspiro':'mask.divator','agadivator':'mask.divator',
+  'interspirodivator':'mask.divator','againterspirodivator':'mask.divator','againterspirodivatorfullfacemask':'mask.divator',
   '面罩':'mask.pro','promask':'mask.pro','滤毒罐':'air.filter','调节器':'air.ldv','背架':'pack.scba',
   '头套':'head.hood','潜水面镜':'mask.sakura','脚蹼':'feet.fins','雨靴':'feet.rain','气瓶':'pack.bcd',
+  '长筒雨靴':'feet.rain','hunter':'feet.rain','hunter雨靴':'feet.rain','hunteroriginaltall':'feet.rain',
   '呼吸管':'air.snorkel','二级头':'air.sas','设备箱':'extra.fieldCase','手表':'extra.Wrist_L',
   '露出头发':'head.none','不要头套':'head.none','不要手套':'hands.none','不要背负':'pack.none',
   '不要面罩':'mask.none','不要呼吸配件':'air.none'
@@ -103,6 +108,8 @@ export function recommend(index,id,query='',current){
     else missing.push(wardrobe[slot][0]+'（无可用款式）');
   }
   const extras=[...new Set([...plan.extras,...add])].filter(k=>!omit.has(k));
+  // A requested full-face system replaces the separate regulator of a dive look.
+  if(overrides.mask==='divator' && overrides.air===undefined)kit.air='none';
   return {plan,kit,extras,missing};
 }
 
@@ -129,9 +136,10 @@ export function outfitNotes(doc,s,changed){
   const notes=[],kit=s.kit;
   if(kit.head==='hood')notes.push('头套会遮住发型，发束微调仍保留');
   if(kit.feet==='fins')notes.push('脚蹼较长，坐姿或屈膝时请检查脚尖');
-  const tank=tanks[modelKey('air',kit.air)];
-  if(tank && kit.pack!==tank)notes.push('原造型的管线仍未接到对应背架');
-  if(tank && kit.pack===tank)notes.push(wardrobe.air[1][kit.air]+' → '+wardrobe.pack[1][kit.pack]);
+  const integrated=modelKey('mask',kit.mask)==='divator';
+  const tank=integrated?'bcd':tanks[modelKey('air',kit.air)];
+  if(tank && kit.pack!==tank)notes.push(integrated?'DIVATOR 自带呼吸阀，选 BCD 可接供气软管':'原造型的管线仍未接到对应背架');
+  if(tank && kit.pack===tank)notes.push((integrated?'DIVATOR 呼吸阀':wardrobe.air[1][kit.air])+' → '+wardrobe.pack[1][kit.pack]);
   if(tank && !s.showHose)notes.push('当前已隐藏软管');
   if(changed.includes('mask')||changed.includes('air'))notes.push('面部配件按新款复位'+(activeActor(doc).state.grip?'，解除调节器手持':''));
   if(changed.includes('pack'))notes.push('背架按新款复位');

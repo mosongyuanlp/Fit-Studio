@@ -1,6 +1,18 @@
 import { fittedHair } from '../core/defaults.js';
 import { preset } from './poses.js';
 import { I, deg, mm, rot, xf } from '../core/math.js';
+import { gasDyes } from '../equipment/standard.js';
+
+// Side-canister colors and visibility only affect equipment built after dress().
+function bodyKit(kit) {
+  if (!kit) return kit;
+  const copy = {...kit};
+  for (const key of gasDyes) delete copy[key];
+  delete copy.showCanister;
+  // garmentColors refreshes the shoe materials on a cache hit.
+  delete copy.bootColor;
+  return copy;
+}
 
 function createCache(ctx) {
   const {
@@ -19,7 +31,7 @@ function createCache(ctx) {
   function dress(s) {
     const {points,...style}=s.hair;
     const sculptKey=JSON.stringify(points);
-    let signature = JSON.stringify([s.sex, s.height, s.weight, s.bust, s.waistCm, s.hips, s.shoulders, s.grip && s.side, s.caseHands, style, s.shape, s.kit, s.variants, s.suit, s.skin, fittedHair(s)]);
+    let signature = JSON.stringify([s.sex, s.height, s.weight, s.bust, s.waistCm, s.hips, s.shoulders, s.grip && s.side, s.caseHands, style, s.shape, bodyKit(s.kit), bodyKit(s.variants), s.suit, s.skin, fittedHair(s)]);
     let data = ctx.previousBody?.key === signature ? ctx.previousBody : null;
     if (!data) {
       makeBody(s);

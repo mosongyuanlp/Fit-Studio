@@ -1,0 +1,44 @@
+{
+  "format": "fitgear",
+  "schema": 1,
+  "id": "mask.millennium",
+  "name": "MSA Millennium 防毒面具",
+  "slot": "mask",
+  "material": "黑色弹性面体、透明弧面镜窗、织带",
+  "description": "千禧年全面罩，配深色口鼻杯、金属色传声环、下置饮水管、六点头带和圆肩侧罐。面体、镜片、滤罐可分开调色，滤罐可换侧或隐藏。",
+  "order": 8,
+  "version": "1.0.0",
+  "source": "Fit Studio V5 · 参照公开实物照片原创建模",
+  "license": "MIT",
+  "anchor": "Eyes",
+  "model": {
+    "kind": "parametric",
+    "base": "millennium"
+  },
+  "compatibleMasks": [],
+  "parameters": [
+    "kit.millenniumBody",
+    "kit.millenniumLens",
+    "kit.millenniumCan",
+    "kit.showCanister",
+    "side",
+    "fitX",
+    "fitY",
+    "fitZ",
+    "showStrap",
+    "glass"
+  ],
+  "defaults": {
+    "kit.millenniumBody": "#252930",
+    "kit.millenniumLens": "#b7d4df",
+    "kit.millenniumCan": "#30373e",
+    "kit.showCanister": true,
+    "side": 1,
+    "fitX": 100,
+    "fitY": 100,
+    "fitZ": 100,
+    "showStrap": true,
+    "glass": 21
+  },
+  "thumbnail": "iso"
+}

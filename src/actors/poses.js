@@ -97,4 +97,31 @@ function preset(id, side = 1) {
   return p;
 }
 
-export { preset, poses, jointNames };
+// Left-right mirror: swap the _L/_R joints and flip the yaw and roll
+// components. Every joint frame shares its parent's orientation, so
+// reflecting the sagittal plane maps Rx(a)·Ry(b)·Rz(c) to Rx(a)·Ry(-b)·Rz(-c).
+function mirrorJoints(joints = {}) {
+  const out = {};
+  for (const name of Object.keys(jointNames)) {
+    const swap = name.endsWith('_L') ? name.slice(0, -2) + '_R' : name.endsWith('_R') ? name.slice(0, -2) + '_L' : name;
+    const a = joints[swap] || [0, 0, 0];
+    out[name] = [a[0], -a[1] || 0, -a[2] || 0];
+  }
+  return out;
+}
+function effectivePose(stance, side = 1, joints = {}) {
+  const base = preset(Object.hasOwn(poses, stance) ? stance : 'stand', side);
+  const out = {};
+  for (const name of Object.keys(jointNames)) {
+    const a = Object.hasOwn(joints, name) ? joints[name] : base[name];
+    out[name] = [a[0] || 0, a[1] || 0, a[2] || 0];
+  }
+  return out;
+}
+// Mirror the effective pose (preset plus overrides), not only the overrides,
+// so asymmetric presets such as walk or rest flip sides as well.
+function mirrorPose(stance, side, joints = {}) {
+  return mirrorJoints(effectivePose(stance, side, joints));
+}
+
+export { preset, poses, jointNames, effectivePose, mirrorJoints, mirrorPose };

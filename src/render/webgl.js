@@ -119,7 +119,8 @@ void main(){
  float a=max(0.,dot(n,key)),b=max(0.,dot(n,fill)),c=max(0.,dot(n,rim));
  vec3 env=reflect(vec3(0.,0.,-1.),n);
  float f=pow(1.-n.z,3.);
- float r=rough;float l=(glass==1 || useShadow==0)?1.:lit(a);float oc=.58+.42*l;
+ bool visor=glass==1 || glass==5;
+ float r=rough;float l=(visor || useShadow==0)?1.:lit(a);float oc=.58+.42*l;
  a*=.18+.82*l;b*=.68+.32*l;
  vec3 kd=pow(col.rgb,vec3(2.2));
  vec3 dc=kd*(vec3(1.,.993,1.05)*ambient*oc+.096*(ambient/.3)*n.y+a*keyCol+b*fillCol+c*rimCol);
@@ -147,10 +148,11 @@ void main(){
     +vec3(.038*(1.-rough)+.13*metal*(.25+strip))*oc*envScale;
  }
  float opacity=col.a;
- if(glass==1){
+ if(visor){
   float hl=.50*rect(env.xy-vec2(-.61,.27),vec2(.05,.51),.052)+.24*rect(env.xy-vec2(-.45,.35),vec2(.019,.46),.033)+.22*rect(env.xy-vec2(.42,.46),vec2(.25,.062),.064)+.32*rect(env.xy-vec2(.81,.35),vec2(.04,.48),.035);
   hl*=mix(.22,1.,smoothstep(-.32,.2,env.z));hl+=.13*rect(env.xy-vec2(-.04,.64),vec2(.38,.11),.124);
   light=envScale*mix(vec3(.38,.43,.49),vec3(1.),clamp(hl*2.+f,0.,1.));
+  if(glass==5)light=envScale*mix(kd*.68,vec3(1.),clamp(hl*1.8+f,0.,1.));
   opacity=clamp(col.a*(.59+hl*2.87+f*1.72+.16*env.y),.014,.95);
  }
  if(glass==3){light=mix(light,kd*envScale*vec3(1.0,.891,.88),.29);light+=.04*kd*envScale*vec3(.85,.24,.14);}
@@ -412,7 +414,8 @@ void main(){
       gl.deleteVertexArray(p.va);
       p.b.forEach(x=>gl.deleteBuffer(x));
     }
-    parts.sort((a, b) => (b.key == 'Visor' ? 0 : b.mat.alpha) - (a.key == 'Visor' ? 0 : a.mat.alpha));
+    const fade=p=>p.layer.ghost?.38:p.mat.alpha;
+    parts.sort((a, b) => (b.key == 'Visor' ? 0 : fade(b)) - (a.key == 'Visor' ? 0 : fade(a)));
   }
   function partWorld(p) {
     return compose(p.layer.transform, world(p.n));
@@ -481,7 +484,7 @@ void main(){
       gl.uniformMatrix3fv(su('lamp'), false, lamp);
       gl.uniform1f(su('span'), sSpan);
       for (let p of parts) {
-        if (p.layer.ground || p.mat.alpha < 1 || typeof showPart == "function" && !showPart(p)) continue;
+        if (p.layer.ground || p.layer.ghost || p.mat.alpha < 1 || typeof showPart == "function" && !showPart(p)) continue;
         const t = drawTransform(p);
         gl.bindVertexArray(p.va);
         gl.uniformMatrix3fv(su('m'), false, t.matrix);
@@ -513,6 +516,8 @@ void main(){
       if (pass.kind === 'depth') gl.uniform2f(un('depthSpan'), pass.nearVz, pass.farVz);
       for (let p of parts) {
         if (typeof showPart == "function" && !showPart(p)) continue;
+        // Optional per-pass filter (e.g. the isolated subject) without re-uploading.
+        if (pass.filter && !pass.filter(p)) continue;
         const t = drawTransform(p);
         gl.bindVertexArray(p.va);
         gl.uniformMatrix3fv(un('m'), false, t.matrix);
@@ -546,8 +551,9 @@ void main(){
       for (let p of parts) {
         if (typeof showPart == "function" && !showPart(p)) continue;
         let m = p.mat,
-          t = drawTransform(p);
-        if (!tr && m.alpha < 1) {
+          t = drawTransform(p),
+          alpha = p.layer.ghost ? Math.min(m.alpha,.38) : m.alpha;
+        if (!tr && alpha < 1) {
           gl.enable(gl.BLEND);
           gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
           tr = true;
@@ -555,7 +561,7 @@ void main(){
         gl.bindVertexArray(p.va);
         gl.uniformMatrix3fv(un('m'), false, t.matrix);
         gl.uniform3fv(un('trans'), t.p);
-        gl.uniform4fv(un('col'), [...colorRgb(m.c), m.alpha]);
+        gl.uniform4fv(un('col'), [...colorRgb(m.c), alpha]);
         gl.uniform1f(un('rough'), m.rough);
         gl.uniform1f(un('metal'), m.metal);
         const g=p.layer.ground;
@@ -564,7 +570,7 @@ void main(){
           gl.uniform3fv(un('minorLine'),colorRgb(g.minor));
           gl.uniform3fv(un('majorLine'),colorRgb(g.major));
         }
-        gl.uniform1i(un('glass'), g ? 4 : p.key == 'Visor' ? 1 : p.key == 'SoftCup' ? 2 : p.key == 'PM_Skin' ? 3 : 0);
+        gl.uniform1i(un('glass'), g ? 4 : p.key == 'Visor' ? (m.tinted?5:1) : p.key == 'SoftCup' ? 2 : p.key == 'PM_Skin' ? 3 : 0);
         gl.drawElements(gl.TRIANGLES, p.count, p.type, 0);
       }
     }

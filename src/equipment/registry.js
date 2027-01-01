@@ -41,6 +41,15 @@ const colorKeys={hands:'gloveColor',feet:'bootColor'};
 export function hoodColor(s){
   return modelKey('upper',s.kit.upper)==='haz' && !s.kit.hoodOverride ? s.suit : s.kit.rubber;
 }
+export function maskColor(s){
+  const base=modelKey('mask',s.kit.mask),rec=itemsById['mask.'+base],key='kit.'+base+'Body';
+  return rec?.parameters.includes(key)?parameterValue(s,rec,key):s.color;
+}
+export function setMaskColor(s,value){
+  const base=modelKey('mask',s.kit.mask),key=base+'Body';
+  if(itemsById['mask.'+base]?.parameters.includes('kit.'+key))s.kit[key]=value;
+  else s.color=value;
+}
 export function setHoodColor(s,value){
   const c=s.kit;
   // Old saves shared this swatch. Resolve inherited colors before overwriting it.
@@ -50,6 +59,7 @@ export function setHoodColor(s,value){
   c.hoodOverride=true;
 }
 export function parameterValue(s,rec,key){
+  if(rec.slot==='mask'&&key.startsWith('kit.'))return s.kit[key.slice(4)]??rec.defaults[key];
   if(key==='kit.rubber' && rec.slot==='head')return hoodColor(s);
   if(key==='kit.rubber' && colorKeys[rec.slot])return s.kit[colorKeys[rec.slot]]??s.kit.rubber;
   return key.startsWith('kit.')?s.kit[key.slice(4)]:s[key];

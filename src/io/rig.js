@@ -101,11 +101,17 @@ function createRig(ctx) {
             ns = a.n;
           a.joints = new Uint16Array(v.length / 3 * 4);
           a.weights = new Float32Array(a.joints.length);
+          const joint=bones.indexOf(n),parent=a.parentWeights?bones.indexOf(n.up):0;
           for (let i = 0; i < v.length; i += 3) {
             v.set(at(t, v.subarray(i, i + 3)), i);
             ns.set(norm(mv(t.r, ns.subarray(i, i + 3))), i);
-            a.joints[i / 3 * 4] = bones.indexOf(n);
-            a.weights[i / 3 * 4] = 1;
+            const k=i / 3 * 4, w=a.parentWeights?.[i / 3]??0;
+            a.joints[k] = joint;
+            a.weights[k] = 1-w;
+            if(w){
+              a.joints[k+1]=parent;
+              a.weights[k+1]=w;
+            }
           }
         }
       }

@@ -2,10 +2,61 @@ import { $, all, on, uiButton } from './dom.js';
 import { O, atan2, inverse, max, min, mv, norm, world, xf } from '../core/math.js';
 import { boundsOf } from '../render/framing.js';
 import { legacyKit } from '../equipment/catalog.js';
+import { gasMasks } from '../equipment/standard.js';
+import { itemsById, parameterValue, setMaskColor } from '../equipment/registry.js';
 import { chinLimits, initialChin } from '../core/defaults.js';
 import { inspectionParts, setSeparation, spreadParts } from '../equipment/inspection.js';
 
 function createGear(app) {
+  const divator=itemsById['mask.divator'];
+  const frame=$('divatorFrame');
+  function maskPanel(base){
+    const visible=base==='divator',gas=gasMasks.includes(base);
+    for(const id of ['divatorDyes','divatorGrey','divatorHeading'])$(id).hidden=!visible;
+    $('quickPromask').hidden=visible||gas;
+    $('palette').hidden=!app.tools.proNow()&&!visible&&!gas;
+    $('gasHeading').hidden=$('gasDyes').hidden=!gas;
+    if(gas){
+      const rec=itemsById['mask.'+base];
+      $('gasModel').textContent=rec.name.replace(' 防毒面具','')+' · 面体';
+      for(const part of ['Lens','Can'])$('gas'+part).value=parameterValue(app.state,rec,'kit.'+base+part);
+      $('gasShow').checked=parameterValue(app.state,rec,'kit.showCanister');
+    }
+    if(visible)frame.value=parameterValue(app.state,divator,'kit.divatorFrame');
+  }
+  frame.onpointerdown=app.history.record;
+  frame.onkeydown=e=>{if(e.key==='Enter'||e.key===' ')app.history.record()};
+  for(const part of ['Lens','Can']){
+    const input=$('gas'+part);
+    input.onpointerdown=app.history.record;
+    input.onkeydown=frame.onkeydown;
+    input.oninput=()=>{
+      const base=itemsById['mask.'+app.state.kit.mask].model.base;
+      if(!gasMasks.includes(base))return;
+      app.state.kit[base+part]=input.value;
+      app.tools.requestBuild();
+    };
+  }
+  $('gasShow').onchange=()=>{
+    app.history.record();
+    app.state.kit.showCanister=$('gasShow').checked;
+    app.camera.rebuild();
+  };
+  on('gasReset',()=>{
+    const base=itemsById['mask.'+app.state.kit.mask].model.base;
+    app.history.record();
+    for(const part of ['Body','Lens','Can'])delete app.state.kit[base+part];
+    app.camera.rebuild();
+  });
+  frame.oninput=()=>{
+    app.state.kit.divatorFrame=frame.value;
+    app.tools.requestBuild();
+  };
+  on('resetDivatorFrame',()=>{
+    app.history.record();
+    delete app.state.kit.divatorFrame;
+    app.camera.rebuild();
+  });
   function sizeSliders() {
     $('glassBox').replaceChildren();
     $('sizing').replaceChildren();
@@ -36,7 +87,7 @@ function createGear(app) {
     $('how').textContent = {
       dive: app.selected.startsWith('Cartridge_')?'左右滤罐可单独移动和旋转。点击复位可对齐该侧接口。':'移动或旋转一级头、主副二级头和仪表，软管端点会跟随。',
       fit: '按人物调位置与朝向。面罩与背架可分别跟随头部、躯干摆放。',
-      strap: '固定片带动五条头带。各带中点也可以单独拖动，前扣保持连接。',
+      strap: '后脑固定片带动各条头带。各带中点也可以单独拖动，前扣保持连接。',
       pack: '沿局部坐标移动肩带或胸前扣。建议开启试戴人台检查贴合。',
       attach: app.tools.packOnly() ? '悬挂调节器可单独移动。供气管末端会跟随。' : app.state.grip ? '调节器以手掌为参照，点击吸附到接口可以重新安装。' : '以侧接口为原点，沿局部 Z 轴拔出。开启控制点即可拖动，单位 mm。',
       hose: '拖动软管控制点改变走向。两端随各自的连接部件更新。'
@@ -67,7 +118,8 @@ function createGear(app) {
   for (let key of ['mode', 'color', 'side', 'tank']) for (let el of all('[data-' + key + ']')) el.onclick = () => {
     app.history.record();
     if (key == 'mode') app.state.grip = false;
-    app.state[key] = key == 'side' ? +el.dataset[key] : el.dataset[key];
+    if (key==='color') setMaskColor(app.state,el.dataset.color);
+    else app.state[key] = key == 'side' ? +el.dataset[key] : el.dataset[key];
     if (key === 'mode' && app.state.mode === 'none') {
       app.tools.turnOn();
       app.scope = 'both';
@@ -79,6 +131,7 @@ function createGear(app) {
     if (key == 'mode' || key == 'side') {
       app.tools.resetPart('LDV');
       app.tools.resetPart('FILTER');
+      app.tools.resetPart('Gas_Canister');
       app.selected = app.tools.attachment() || (app.tools.packOnly() ? 'BACK_SCBA' : 'HEAD_PM');
       app.editing = false;
     }
@@ -95,9 +148,14 @@ function createGear(app) {
     app.camera.pins();
   };
   $('color').onpointerdown = app.history.record;
+  $('color').onkeydown=frame.onkeydown;
   $('color').oninput = () => {
-    app.state.color = $('color').value;
-    all('[data-color]').forEach(x => x.classList.toggle('active', x.dataset.color == app.state.color));
+    setMaskColor(app.state,$('color').value);
+    for (const x of all('[data-color]')) {
+      const selected=x.dataset.color===$('color').value;
+      x.classList.toggle('active',selected);
+      x.setAttribute('aria-pressed',selected);
+    }
     app.tools.requestBuild();
   };
   $('target').onchange = () => choose($('target').value);
@@ -171,8 +229,12 @@ function createGear(app) {
     const box=$('connectionViews');
     box.replaceChildren();
     const options=[
+      ['Gas_Visor','弧面镜窗',-.35*app.state.side,.08],['Gas_Voice','传声盘',-.32*app.state.side,-.12],
+      ['Gas_Exhale','饮水管与阀罩',-.78*app.state.side,-.48],['Gas_Canister','侧置滤罐',1.24*app.state.side,-.34],
       ['Cartridge_L','左滤罐',.58,0],['Cartridge_R','右滤罐',-.58,0],
       ['Dive_Twin','双窗面镜',.42,.1],['Sakura','潜水面镜',.44,.15],
+      ['Divator','整罩',-.59,.13],['Divator_Visor','视窗',-.28,.08],['Divator_Valve','呼吸阀',-.78,-.17],
+      ['Divator_Connector','通信口盖',.38,-.2],
       ['Ocean_Full','全面罩',.65,-.12],['Primary','主二级头',-.52,.15],
       ['SC_04_Valve','气瓶阀',2.62,-.26],['FirstStage','一级头',2.63,.33],
       ['Octopus','备用二级头',-.62,.05],['Console','仪表',.63,.13]
@@ -238,6 +300,7 @@ function createGear(app) {
     app.camera.rebuild();
   });
   return {
+    maskPanel,
     openStudy,
     targetControls,
     sizeSliders,

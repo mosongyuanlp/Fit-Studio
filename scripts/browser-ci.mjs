@@ -156,7 +156,42 @@ async function checkPage() {
       document.querySelector('[data-detail='+id+']').click();
       assertUI(opaque(assembly())>4500 && gl.getError()===gl.NO_ERROR,'Promask close-up failed '+id);
     }
+    app.closet.lookBtns.ocean.click();
+    const maskChoice=app.closet.clothIds.mask;
+    maskChoice.value='divator';
+    maskChoice.dispatchEvent(new Event('change'));
+    const yellowMask=assembly().toDataURL();
+    ui('divatorGrey').click();
+    const greyMask=assembly().toDataURL();
+    assertUI(!ui('divatorDyes').hidden && app.state.kit.divatorBody==='#91979e' && greyMask!==yellowMask,'DIVATOR skirt color did not change');
+    ui('divatorFrame').value='#ae452b';
+    ui('divatorFrame').dispatchEvent(new Event('input'));
+    app.camera.flush();
+    assertUI(app.engine.mats.DivatorFrame.c==='#ae452b' && assembly().toDataURL()!==greyMask,'DIVATOR frame did not change');
+    [...ui('connectionViews').children].find(b=>b.textContent==='呼吸阀').click();
+    assertUI(app.selected==='Divator_Valve' && opaque(assembly())>4500 && gl.getError()===gl.NO_ERROR,'DIVATOR valve close-up failed');
+    for(const id of ['mcu2p','millennium']){
+      maskChoice.value=id;
+      maskChoice.dispatchEvent(new Event('change'));
+      assertUI(!ui('gasDyes').hidden && ui('divatorDyes').hidden && ui('gasShow').checked,'Missing gas mask controls');
+      const original=assembly().toDataURL();
+      const recolor=(key,value)=>{
+        ui(key).value=value;
+        ui(key).dispatchEvent(new Event('input'));
+        app.camera.flush();
+        return assembly().toDataURL();
+      };
+      const body=recolor('color','#1b685e'),lens=recolor('gasLens','#ee8106'),can=recolor('gasCan','#c44222');
+      assertUI(new Set([original,body,lens,can]).size===4,'Mask, lens or canister did not change pixels: '+id);
+      ui('gasReset').click();
+      assertUI(assembly().toDataURL()===original,'Gas mask colors were not restored: '+id);
+      ui('gasShow').click();
+      assertUI(!app.engine.handles.Gas_Canister&&assembly().toDataURL()!==original,'Visible canister after removal');
+      ui('undo').click();
+      assertUI(!!app.engine.handles.Gas_Canister && gl.getError()===gl.NO_ERROR,'Canister undo failed');
+    }
     app.closet.lookBtns.dive.click();
+    assertUI(ui('divatorDyes').hidden,'DIVATOR color controls still visible');
     document.querySelector('[data-tab=gear]').click();
     const spare=[...ui('connectionViews').children].find(b=>b.textContent==='备用二级头');
     spare.click();
@@ -397,7 +432,7 @@ async function checkPage() {
     assertUI(ui('adviceApply').disabled && right.hidden,'Invalid proposal kept old approval');
     ui('adviceClose').click();
     assertUI(live()===proposalBaseline && gl.getError()===gl.NO_ERROR,'Preview leaked into the live scene');
-    result='PASS '+dark+' foreground samples, '+silhouette+' actor pixels, alpha, ground, camera, views, card, 15 joints, '+(withObjects-withoutObjects)+' prop pixels, '+carried+' held pixels, handoff, reload, 44-item catalogue, Promask, dive gear, hair drag, multi-region fit check, occlusion, asset GC, '+fg+'-px aligned depth/ID/silhouette passes ('+seen.size+' segs), 3-point lighting (red R-G '+(fgRed.r-fgRed.g).toFixed(1)+', world front-back '+(wfMean.r-wbMean.r).toFixed(1)+'), PNG/JPEG/WebP, backdrop reload, depth-aware DoF ('+sharpness+', raw RGBA identical), isolated advice and invalid proposal rejection';
+    result='PASS '+dark+' foreground samples, '+silhouette+' actor pixels, alpha, ground, camera, views, card, 15 joints, '+(withObjects-withoutObjects)+' prop pixels, '+carried+' held pixels, handoff, reload, equipment catalogue, Promask, DIVATOR, dive gear, hair drag, multi-region fit check, occlusion, asset GC, '+fg+'-px aligned depth/ID/silhouette passes ('+seen.size+' segs), 3-point lighting (red R-G '+(fgRed.r-fgRed.g).toFixed(1)+', world front-back '+(wfMean.r-wbMean.r).toFixed(1)+'), PNG/JPEG/WebP, backdrop reload, depth-aware DoF ('+sharpness+', raw RGBA identical), isolated advice and invalid proposal rejection';
   } catch (err) {
     result='FAIL '+String(err.message).slice(0,400);
   }

@@ -1,6 +1,9 @@
 import { PI, rot } from '../core/math.js';
+import { gasMasks } from './standard.js';
+import { gasMask } from './gas-mask.js';
 
 function createEquipment(ctx) {
+  const gasMeshes = {};
   const {
     material,
     pivot,
@@ -36,7 +39,8 @@ function createEquipment(ctx) {
       refineChin(s);
       if (s.showStrap) straps(mask);
       ports(mask, s);
-    } else diveMask(s, mask);
+    } else if(gasMasks.includes(k.mask)) gasMask(ctx,mask,s,gasMeshes[k.mask] ??= {});
+    else diveMask(s, mask);
     if (k.pack === 'scba') {
       backpack(pack, s);
       if (s.mode === 'pack' && k.air === 'ldv' && !ctx.roots.ldv) {
